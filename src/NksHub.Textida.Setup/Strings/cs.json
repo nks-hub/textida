@@ -59,5 +59,6 @@
   "uninstall.done": "Textida byla odebrána. Vaše nastavení v {data} zůstalo.",
   "uninstall.doneAll": "Textida i s nastavením byla odebrána.",
   "menu.label": "Otevřít v Textidě",
+  "menu.newWindowLabel": "Otevřít v Textidě v novém okně",
   "menu.folderLabel": "Otevřít v Textidě jako projekt"
 }

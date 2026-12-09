@@ -72,6 +72,30 @@ public class ShellIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void The_new_window_entry_sits_beside_the_menu_entry_and_goes_away_with_it()
+    {
+        var before = Snapshot();
+        var shell = new ShellIntegration(_root!, Exe);
+        shell.AddMenu("Open with Textida", "Open with Textida in new window");
+
+        using (var verb = _root!.OpenSubKey(@"*\shell\Textida.NewWindow")!)
+        {
+            Assert.Equal("Open with Textida in new window", verb.GetValue(""));
+            Assert.Equal($"\"{Exe}\",0", verb.GetValue("Icon"));
+            using var command = verb.OpenSubKey("command")!;
+            Assert.Equal($"\"{Exe}\" --new-window \"%1\"", command.GetValue(""));
+        }
+        using (var open = _root.OpenSubKey(@"*\shell\Textida\command")!) Assert.Equal($"\"{Exe}\" \"%1\"", open.GetValue(""));
+
+        shell.RemoveMenu();
+        Assert.Equal(before, Snapshot());
+
+        shell.AddMenu("x", "y");
+        shell.RemoveAll(); // what the uninstaller runs
+        Assert.Equal(before, Snapshot());
+    }
+
+    [Fact]
     public void Removing_the_menu_leaves_the_root_as_it_was()
     {
         var before = Snapshot();

@@ -21,6 +21,8 @@ public sealed partial class ShellIntegration(RegistryKey classes, string exePath
 
     private const string MenuPath = @"*\shell\" + ProductName;
 
+    private const string NewWindowMenuPath = MenuPath + ".NewWindow";
+
     private const string FolderVerb = ProductName + ".Project";
 
     private const string FolderMenuPath = @"Directory\shell\" + FolderVerb;
@@ -35,11 +37,23 @@ public sealed partial class ShellIntegration(RegistryKey classes, string exePath
 
     public static RegistryKey OpenUserClasses() => Registry.CurrentUser.CreateSubKey(@"Software\Classes");
 
-    public void AddMenu(string label) => WriteVerb(MenuPath, label, Command);
+    /// <summary>The command of the entry that opens the clicked file in a window of its own (<c>--new-window</c>).</summary>
+    public string NewWindowCommand => $"\"{exePath}\" --new-window \"%1\"";
+
+    /// <summary>Adds the entry of files and, when <paramref name="newWindowLabel"/> is given, the entry next to it that opens the file in a new window.</summary>
+    public void AddMenu(string label, string newWindowLabel = "")
+    {
+        WriteVerb(MenuPath, label, Command);
+        if (newWindowLabel.Length > 0) WriteVerb(NewWindowMenuPath, newWindowLabel, NewWindowCommand);
+    }
 
     public bool HasMenu() { using var verb = classes.OpenSubKey(MenuPath); return verb is not null; }
 
-    public void RemoveMenu() => RemoveVerb(MenuPath, @"*\shell", "*");
+    public void RemoveMenu()
+    {
+        RemoveVerb(NewWindowMenuPath, @"*\shell", "*");
+        RemoveVerb(MenuPath, @"*\shell", "*");
+    }
 
     /// <summary>The entry "Open in Textida as project" on a folder and on the background of an open folder: the folder becomes the root of the window (<c>--project</c>).</summary>
     public void AddFolderMenu(string label)

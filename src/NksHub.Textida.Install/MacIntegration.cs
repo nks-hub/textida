@@ -95,6 +95,9 @@ public sealed class MacIntegration(MacLocations locations, string executablePath
     /// <summary>The folder name of the quick action that opens a folder as the project of a window.</summary>
     public const string ProjectActionFolderName = "Open in Textida as Project";
 
+    /// <summary>The folder name of the quick action that opens files in a new window; it is added and removed with <see cref="ActionFolderName"/>.</summary>
+    public const string NewWindowActionFolderName = "Open in Textida in New Window";
+
     private string ActionFolder(string name) => Path.Combine(locations.ServicesDir, name + ".workflow");
 
     /// <summary>Whether the quick action is there and was written by Textida.</summary>
@@ -108,11 +111,15 @@ public sealed class MacIntegration(MacLocations locations, string executablePath
         return File.Exists(workflow) && File.ReadAllText(workflow).Contains(MacBundle.ActionMarker, StringComparison.Ordinal);
     }
 
-    /// <summary>Writes (or writes again, pointing at this program) the quick action, which Finder shows as <paramref name="label"/>. Needs the application bundle; <see cref="InvalidOperationException"/> when the program runs from elsewhere.</summary>
-    public void AddFinderAction(string label)
+    /// <summary>
+    /// Writes (or writes again, pointing at this program) the quick action, which Finder shows as <paramref name="label"/>, and with <paramref name="newWindowLabel"/> the one next to it
+    /// that opens the chosen files in a new window. Needs the application bundle; <see cref="InvalidOperationException"/> when the program runs from elsewhere.
+    /// </summary>
+    public void AddFinderAction(string label, string newWindowLabel = "")
     {
         var bundle = BundlePath ?? throw new InvalidOperationException("The program does not run from an application bundle.");
         WriteAction(ActionFolderName, MacBundle.FinderActionFiles(label, bundle));
+        if (newWindowLabel.Length > 0) WriteAction(NewWindowActionFolderName, MacBundle.NewWindowActionFiles(newWindowLabel, executablePath));
     }
 
     /// <summary>Writes the quick action "Open in Textida as project" for folders, shown as <paramref name="label"/>; it runs this program with <c>--project</c>.</summary>
@@ -131,7 +138,11 @@ public sealed class MacIntegration(MacLocations locations, string executablePath
         RefreshServices();
     }
 
-    public void RemoveFinderAction() => RemoveAction(ActionFolderName);
+    public void RemoveFinderAction()
+    {
+        RemoveAction(NewWindowActionFolderName);
+        RemoveAction(ActionFolderName);
+    }
 
     public void RemoveProjectAction() => RemoveAction(ProjectActionFolderName);
 

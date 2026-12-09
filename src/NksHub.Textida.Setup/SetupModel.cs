@@ -142,7 +142,7 @@ internal sealed class SetupModel
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return e.Message; }
     }
 
-    public InstallOptions ToOptions() => new(Dir, StartMenu, Desktop, ContextMenu, [.. ShellIntegration.Extensions.Where(Extensions.Contains)], Text.Get(S.MenuLabel), Env.SetupExe, FolderMenu, Text.Get(S.FolderMenuLabel));
+    public InstallOptions ToOptions() => new(Dir, StartMenu, Desktop, ContextMenu, [.. ShellIntegration.Extensions.Where(Extensions.Contains)], Text.Get(S.MenuLabel), Env.SetupExe, FolderMenu, Text.Get(S.FolderMenuLabel), Text.Get(S.NewWindowMenuLabel));
 
     public InstallResult Install(Action<SetupStage, double>? progress = null)
     {

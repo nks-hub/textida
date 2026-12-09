@@ -71,6 +71,7 @@ internal static class S
     public const string UninstallDone = "uninstall.done";
     public const string UninstallDoneAll = "uninstall.doneAll";
     public const string MenuLabel = "menu.label";
+    public const string NewWindowMenuLabel = "menu.newWindowLabel";
     public const string FolderMenuLabel = "menu.folderLabel";
 }
 
