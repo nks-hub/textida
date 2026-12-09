@@ -560,13 +560,14 @@ Soubor PNG, JPEG, GIF, BMP, WebP nebo ICO, který se pozná podle prvních bajt�
 - Bajty, které změníte v hexu, obrázek ukáže po návratu, ať jsou uložené, nebo ne.
 
 ## [view.svg] SVG: náhled, úpravy a kód
+commands: nks.view.modeSvgPreview, nks.view.modeSvgEdit, nks.view.modeSvgCode
 Soubor SVG (soubor s příponou `.svg`) se otevře jako kód s vykresleným obrázkem vedle. Obrázek se kreslí z textu v editoru, takže ukazuje i neuložené změny, a chvíli po dopsání se nakreslí znovu.
-1. Lišta nad dokumentem nabízí Náhled, Úpravy a Kód. Náhled vyplní kartu obrázkem, Úpravy ukážou editor s obrázkem vedle a Kód jen text. Ctrl+K a pak Ctrl+V (Zobrazit, Režim zobrazení, Přepnout režim zobrazení) přejde na další režim. Okno si režim souboru pamatuje, dokud se nezavře.
+1. Lišta nad dokumentem nabízí Náhled, Úpravy a Kód. Náhled vyplní kartu obrázkem, Úpravy ukážou editor s obrázkem vedle a Kód jen text. Ctrl+K a pak Ctrl+V (Zobrazit, Režim zobrazení, Přepnout režim zobrazení) přejde na další režim. Okno si režim souboru pamatuje, dokud se nezavře. Příkazy SVG: náhled, SVG: úpravy a SVG: kód ve stejné nabídce vyberou režim přímo. Karta obnovená po spuštění se vrátí jako Kód a obrázek se nakreslí, až režim přepnete.
 2. V obrázku klávesa 0 obrázek přizpůsobí kartě, 1 ho ukáže v původní velikosti, plus a mínus přibližují a oddalují a šipky, Page Up, Page Down, Home a End s ním posouvají. Ctrl+kolečko přibližuje kolem ukazatele a tažení myší obrázek posouvá. Obrázek se pro každé přiblížení nakreslí znovu, takže zůstává ostrý. V Náhledu na obrázek působí i příkazy Zobrazit, Lupa, Přiblížit, Oddálit a Původní velikost.
-3. V Náhledu stavový řádek ukazuje rozměry v bodech, velikost souboru a přiblížení. Čtečka obrazovky přečte režim, když se změní, a v Náhledu obrázek, když se objeví, a přiblížení, když se změní.
-- Kreslení nikdy neopustí dokument. Skripty a atributy událostí se zahodí a obrázek, styl, písmo ani prvek z webu nebo z jiného souboru se nestahuje ani nečte. Odkazy uvnitř dokumentu (`#id`) a vložené obrázky (`data:` s PNG, JPEG, GIF, BMP nebo WebP) se kreslí.
-- Text, který není platné XML, ukáže místo obrázku hlášku s řádkem a sloupcem chyby a kód zůstává v režimech Kód a Úpravy. Hlášku ukáže i obrázek, který je vnořený příliš hluboko, odkazuje sám na sebe, násobí odkazy do příliš mnoha prvků nebo má víc bodů, než je limit.
-- Soubor příliš velký pro náhled se otevře jako kód s hláškou. Kde je obrázek průhledný, prosvítá šachovnice. Animace se nepřehrávají a styl, který obsahuje zpětné lomítko, se ignoruje.
+3. V Náhledu stavový řádek ukazuje rozměry v bodech, velikost souboru a přiblížení. Čtečka obrazovky přečte režim, když se změní, a v Náhledu i v Úpravách obrázek, když se objeví, hlášku, když ho nejde nakreslit, a přiblížení, když se změní.
+- Kreslení nikdy neopustí dokument. Kreslí se jen prvky a atributy, které něco kreslí; skripty, atributy událostí, animace, vložený cizí obsah a písma SVG se zahodí a obrázek, styl, písmo ani prvek z webu nebo z jiného souboru se nestahuje ani nečte. Odkazy uvnitř dokumentu (`#id`) a vložené obrázky (`data:` s PNG, JPEG, GIF, BMP nebo WebP) se kreslí.
+- Text, který není platné XML, ukáže místo obrázku hlášku s řádkem a sloupcem chyby a kód zůstává v režimech Kód a Úpravy. Hlášku ukáže i obrázek, který je vnořený příliš hluboko, odkazuje sám na sebe, dá kreslení příliš mnoho práce (mnoho odkazů, vzorů, textů nebo kroků filtru) nebo má víc bodů či delší stranu, než je limit.
+- Soubor příliš velký pro náhled se otevře jako kód s hláškou. Kde je obrázek průhledný, prosvítá šachovnice. Animace se nepřehrávají. Ze stylů platí vlastnosti vzhledu pod selektory z názvů prvků, tříd a id; pravidla se zavináčem (`@media`, `@import`), pseudotřídy, `var()` a styl se zpětným lomítkem se ignorují.
 
 ## [tools.keys] Cesty klíčů v YAML a JSON
 commands: nks.tools.copyKeyPath, nks.tools.showKeys, nks.tools.goToKey, nks.tools.compareKeys

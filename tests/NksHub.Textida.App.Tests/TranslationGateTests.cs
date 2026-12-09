@@ -97,6 +97,7 @@ public class TranslationGateTests
         ["update.title"] = "de",
         ["viewmode.text"] = "cs sk de",
         ["viewmode.hex"] = "cs sk de",
+        ["viewmode.code"] = "de", // Code is the German word for it
         ["structure.mode.graph"] = "de", // The graph theory term is the same in German.
         ["structure.scope.name"] = "de",
         ["structure.scope.queryJson"] = "cs sk de",
@@ -126,6 +127,7 @@ public class TranslationGateTests
         ["menu.html"] = "cs sk de",
         ["menu.hex"] = "cs sk de",
         ["cmd.view.toggleTerminal"] = "de",
+        ["cmd.view.modeSvgCode"] = "de", // Code is the German word for it
         ["cat.log"] = "cs sk de",
         ["submenu.markdown"] = "cs sk de",
         ["submenu.log"] = "cs sk de",

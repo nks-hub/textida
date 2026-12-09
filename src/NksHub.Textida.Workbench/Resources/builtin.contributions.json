@@ -1379,6 +1379,30 @@
       "enablement": "hasDocument"
     },
     {
+      "id": "nks.view.modeSvgPreview",
+      "title": "cmd.view.modeSvgPreview",
+      "category": "cat.view",
+      "icon": "image",
+      "when": "fileKind == 'image' && language == 'xml'",
+      "enablement": "hasDocument"
+    },
+    {
+      "id": "nks.view.modeSvgEdit",
+      "title": "cmd.view.modeSvgEdit",
+      "category": "cat.view",
+      "icon": "pencil",
+      "when": "fileKind == 'image' && language == 'xml'",
+      "enablement": "hasDocument"
+    },
+    {
+      "id": "nks.view.modeSvgCode",
+      "title": "cmd.view.modeSvgCode",
+      "category": "cat.view",
+      "icon": "code",
+      "when": "fileKind == 'image' && language == 'xml'",
+      "enablement": "hasDocument"
+    },
+    {
       "id": "nks.view.modeImage",
       "title": "cmd.view.modeImage",
       "category": "cat.view",
@@ -4701,6 +4725,27 @@
       "group": "3_mode/01.02",
       "submenu": "mode",
       "order": 200
+    },
+    {
+      "menu": "view",
+      "command": "nks.view.modeSvgPreview",
+      "group": "3_mode/01.02",
+      "submenu": "mode",
+      "order": 202
+    },
+    {
+      "menu": "view",
+      "command": "nks.view.modeSvgEdit",
+      "group": "3_mode/01.02",
+      "submenu": "mode",
+      "order": 204
+    },
+    {
+      "menu": "view",
+      "command": "nks.view.modeSvgCode",
+      "group": "3_mode/01.02",
+      "submenu": "mode",
+      "order": 206
     },
     {
       "menu": "view",

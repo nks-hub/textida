@@ -435,6 +435,9 @@ internal static class AppCommands
         On("nks.view.modeRead", w => w.PickMode(ViewMode.Read));
         On("nks.view.modeEdit", w => w.PickMode(ViewMode.Edit));
         On("nks.view.modeSource", w => w.PickMode(ViewMode.Text));
+        On("nks.view.modeSvgPreview", w => w.PickMode(ViewMode.Read));
+        On("nks.view.modeSvgEdit", w => w.PickMode(ViewMode.Edit));
+        On("nks.view.modeSvgCode", w => w.PickMode(ViewMode.Text));
         On("nks.view.modeImage", w => w.PickMode(ViewMode.Image));
         On("nks.view.modeText", w => w.PickMode(ViewMode.Text));
         Do("nks.file.openAsHex", w => _ = w.OpenAsHexDialogAsync());
