@@ -52,7 +52,8 @@ internal sealed partial class MainWindow
     /// <summary>
     /// Reopens the tabs, groups and order of the last session and the work the journal kept; after a crash a bar says what came back. The setting
     /// <c>files.restoreTabs</c> decides which tabs return: all of them (<c>always</c>), all only after a run that did not end normally (<c>afterCrash</c>,
-    /// the default), or none (<c>never</c>). Unsaved work kept in the journal comes back with every choice.
+    /// the default), or none (<c>never</c>). Unsaved work kept in the journal comes back with every choice. An SVG tab comes back as code and is drawn when the user asks: a picture that
+    /// brought the program down while it was drawn must not do it again at every start.
     /// </summary>
     internal void RestoreFrom(JournalService journal)
     {
@@ -80,7 +81,6 @@ internal sealed partial class MainWindow
                 try { od.ChooseMode(mode); }
                 catch (Exception e) when (e is NotSupportedException or InvalidOperationException or OutOfMemoryException) { } // the tab stays text, and the bar offers the picture
             }
-            else if (OffersSvgModes(od) && CanShow(od, ViewMode.Edit)) od.ChooseMode(ViewMode.Edit); // the editor stays, so text that was not saved is there
             Adopt(od);
             return opened[rd.DocId] = od;
         }
