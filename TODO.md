@@ -670,6 +670,12 @@ Běžná práce s textem nad AvaloniaEdit. Chování editoru vychází z rozboru
   - **Hotovo, když:** klik na kódování, EOL a jazyk otevře volbu; u neúplného indexu je číslo řádku označené „≈“.
   - **Závisí na:** P1.1.3
   - **Odhad:** bez odhadu
+- [ ] **P1.4.9** Otevřít soubor nebo kartu v novém okně
+  - **Co a proč:** Požadavek majitele z 9. 12. 2026. Dnes otevře „Nové okno“ (`nks.window.new`) jen prázdné okno; soubor v novém okně jde otevřít jen z příkazové řádky (`--new-window`, P1.1.4). „Přesunout kartu do jiné skupiny“ zůstává ve stejném okně. Chybí cesta z uživatelského rozhraní: místní nabídka karty „Otevřít v novém okně“ a „Přesunout do nového okna“, stejná volba ve stromu souborů a projektu a v místní nabídce Průzkumníka (dnes jen `shell\open`) a v rychlé akci Finderu. Vytažení karty mimo okno je volitelné.
+  - **Funkce:** F005 (částečně: akce karty), F114 (částečně: nové okno z rozhraní a shellu)
+  - **Hotovo, když:** „Otevřít v novém okně“ z karty i ze stromu otevře soubor v novém okně a původní karta zůstane; „Přesunout do nového okna“ přenese kartu i s neuloženými změnami, kurzorem a historií undo a ve starém okně karta zmizí; volba v Průzkumníku a ve Finderu otevře soubor v novém okně běžící instance; nové texty existují v cs, en, sk a de (P1.1.7).
+  - **Závisí na:** P1.1.4, P1.4.5
+  - **Odhad:** bez odhadu
 
 ### P1.5 Žurnál, hot exit a zálohy
 
