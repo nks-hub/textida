@@ -173,6 +173,7 @@ public class CommandAndTextTests
     {
         var app = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Repo.Root, "src", "NksHub.Textida.App", "Strings", tag + ".json")))!;
         Assert.Equal(app["shell.menu.label"], new SetupText(tag).Get(S.MenuLabel));
+        Assert.Equal(app["shell.menu.newWindowLabel"], new SetupText(tag).Get(S.NewWindowMenuLabel));
     }
 
     // ---- the D5 look ----

@@ -463,7 +463,7 @@ public class NavigationTests : IDisposable
         Assert.Equal("Panel souborů", AutomationProperties.GetName(_w.FilePanelControl));
         var menu = _w.FileList.ContextMenu!;
         var titles = menu.Items.OfType<MenuItem>().Select(m => (string)m.Header!).ToList();
-        Assert.Equal(["Nový soubor ve složce...", "Nová složka...", "Duplikovat", "Přejmenovat...", "Přesunout...", "Smazat do koše", "Místní historie", "Obnovit soubory", "Přidat k oblíbeným", "Oblíbené...", "Zvláštní otevření"], titles);
+        Assert.Equal(["Nový soubor ve složce...", "Nová složka...", "Duplikovat", "Přejmenovat...", "Přesunout...", "Smazat do koše", "Místní historie", "Obnovit soubory", "Přidat k oblíbeným", "Oblíbené...", "Otevřít v novém okně", "Zvláštní otevření"], titles);
     }
 
     [AvaloniaFact]

@@ -120,6 +120,10 @@ internal sealed class OpenDocument : IDisposable
     /// <summary>Raised when the whole document was swapped (reload), so views must bind again.</summary>
     public event Action? Replaced;
 
+    /// <summary>Forgets everyone who listens to the events of the document. The window that held it calls this once its views are closed and the document goes to another window, which listens anew.</summary>
+    internal void DropListeners() =>
+        (Changed, Edited, Replaced, LanguageChanged, LogLevelsChanged, LogHighlightChanged, ExternalChangeDetected, HistoryProblem) = (null, null, null, null, null, null, null, null);
+
     public AvaloniaEditBackend? TextBackend => _doc.Backend as AvaloniaEditBackend;
     /// <summary>Opened in the paged backend: shown and edited on the paged surface.</summary>
     public bool IsLarge => TextBackend is null && !_switchedForHex;

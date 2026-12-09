@@ -30,7 +30,7 @@ internal sealed partial class MainWindow
     [SupportedOSPlatform("windows")]
     private static string AddMenu(SystemIntegration shell)
     {
-        shell.SetMenu(true, Loc.Get(K.ShellMenuLabel));
+        shell.SetMenu(true, Loc.Get(K.ShellMenuLabel), Loc.Get(K.ShellMenuNewWindowLabel));
         return K.ShellMenuAdded;
     }
 

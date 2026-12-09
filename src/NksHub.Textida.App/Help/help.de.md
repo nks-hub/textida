@@ -938,6 +938,18 @@ commands: nks.window.new
 2. Ein zweites Programmfenster öffnet sich. Jedes Fenster hat eigene Dokumente und Tabs.
 - Beim Schließen eines Fensters bleibt ungespeicherte Arbeit im Journal und kommt beim nächsten Start zurück.
 
+## [window.otherWindow] Datei oder Tab in einem neuen Fenster
+commands: nks.files.openInNewWindow
+1. Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie In neuem Fenster öffnen. Die Datei öffnet sich in einem neuen Fenster, der ursprüngliche Tab bleibt.
+2. Soll ein Tab samt ungespeicherten Änderungen umziehen, wählen Sie im Menü des Tabs In neues Fenster verschieben. Der Tab verlässt das alte Fenster, und das neue Fenster zeigt dasselbe Dokument: Text, Cursor, Auswahl und Rückgängig-Verlauf. Auf die Festplatte wird nichts geschrieben. Ein Dokument mit mehreren Ansichten zieht als Ganzes um und hat im neuen Fenster eine Ansicht.
+3. Klicken Sie im Panel Dateien mit der rechten Maustaste auf eine Datei und wählen Sie In neuem Fenster öffnen. Ein Ordner öffnet sich im neuen Fenster als Wurzel eines Projekts.
+- Jedes Fenster liest eine Datei selbst von der Festplatte. Ein Tab mit ungespeicherten Änderungen bietet In neuem Fenster öffnen deshalb nicht an, denn die Kopie hätte die Änderungen nicht. Verwenden Sie In neues Fenster verschieben.
+- Suchergebnisse, ein Vergleich, der Tab eines Plugins, ein Tab, der gerade gespeichert wird oder den ein Vergleich oder ein anderer Tab verwendet, und das einzige Dokument eines Fensters lassen sich nicht verschieben. Der Eintrag fehlt dann im Menü.
+- Die Freigabe des Tabs für einen Assistenten und die Live-Ansicht eines Logs enden mit dem Verschieben; schalten Sie sie im neuen Fenster wieder ein.
+- Im Explorer erhalten Dateien neben Mit Textida öffnen den Eintrag Mit Textida in neuem Fenster öffnen, im Finder gibt es die Schnellaktion In Textida in neuem Fenster öffnen. Sie werden zusammen mit dem Eintrag Mit Textida öffnen hinzugefügt und entfernt. Auf der Befehlszeile leistet `textida --new-window Datei` dasselbe.
+- Eine Datei mit ungespeicherten Änderungen, die Sie aus dem Explorer oder von der Befehlszeile in ein neues Fenster schicken, bleibt in ihrem Fenster, und die Statusleiste sagt warum.
+- Lässt sich die Datei nicht lesen, öffnet sich kein neues Fenster, und die Statusleiste nennt den Grund.
+
 ## [window.split] Geteilte Ansicht
 commands: nks.window.splitView, nks.window.moveToOtherGroup
 1. Strg+\ zeigt eine zweite Ansicht desselben Dokuments in der Gruppe rechts. Beide Ansichten teilen sich Text und Rückgängig-Verlauf.
@@ -1980,7 +1992,7 @@ Eine Liste der MCP-Server, mit denen Ihre Coding-Agenten eingerichtet sind. Text
 ## [tools.shell] Explorer-Menü und Dateizuordnungen
 commands: nks.tools.shellMenuAdd, nks.tools.shellAssociate, nks.tools.shellRemove
 Nur Windows. Textida kann sich in das Kontextmenü des Explorers Ihres Benutzers und in die Liste Öffnen mit eintragen. Dafür sind keine Administratorrechte nötig, und es werden nur Schlüssel von Textida unter HKEY_CURRENT_USER\Software\Classes geschrieben. Schlüssel anderer Programme, auch von PSPad, werden weder gelesen noch geändert. Beide Befehle funktionieren in der installierten Textida.exe.
-1. Schalten Sie ihn auf der Seite System im Einstellungsfenster ein, oder wählen Sie in der Befehlspalette Textida zum Explorer-Menü hinzufügen. Dateien erhalten den Eintrag Mit Textida öffnen; er startet Textida mit der Datei oder gibt die Datei an die bereits laufende Textida weiter. Unter Windows 11 steht der Eintrag unter Weitere Optionen anzeigen.
+1. Schalten Sie ihn auf der Seite System im Einstellungsfenster ein, oder wählen Sie in der Befehlspalette Textida zum Explorer-Menü hinzufügen. Dateien erhalten den Eintrag Mit Textida öffnen; er startet Textida mit der Datei oder gibt die Datei an die bereits laufende Textida weiter. Unter Windows 11 steht der Eintrag unter Weitere Optionen anzeigen. Daneben kommt der Eintrag Mit Textida in neuem Fenster öffnen, der die Datei in einem neuen Fenster öffnet.
 2. Wählen Sie auf der Seite System im Einstellungsfenster, oder mit Dateizuordnungen in der Befehlspalette, Endungen. Die Wahl einer Endung in der Liste fügt Textida in deren Liste Öffnen mit hinzu oder entfernt es; Escape schließt die Liste. Solange Sie keine Endung wählen, wird nichts zugeordnet.
 3. Damit Textida das Standardprogramm einer Endung wird, nutzen Sie im Explorer Öffnen mit, Andere App auswählen. Diese Wahl verwaltet Windows selbst.
 4. Wählen Sie in der Befehlspalette Textida aus dem Explorer entfernen: Der Menüeintrag und alle Zuordnungen, die Textida angelegt hat, werden gelöscht. Das Deinstallationsprogramm tut dasselbe.
@@ -1996,7 +2008,7 @@ commands: nks.tools.macIntegration, nks.tools.macRemove
 Nur für macOS, in der installierten Textida (Textida.app). Textida fügt Ihrem Mac nichts hinzu, bis Sie einen Eintrag einschalten, und schreibt nur in Ihre eigenen Ordner; keine Änderung verlangt ein Administratorkennwort.
 1. Wählen Sie in der Befehlspalette macOS-Integration. Ein Fenster listet die drei Einträge auf; ein Schalter wirkt sofort und zeigt, was der Mac sagt. Dieselben Schalter stehen auf der Seite System im Einstellungsfenster.
 2. Der Befehl textida ist ein Link namens textida auf das Programm, in /usr/local/bin, wenn Sie dort schreiben dürfen, sonst in ~/bin. Im Terminal öffnet `textida datei.txt` die Datei in der laufenden Textida, `textida --wait datei.txt` wartet, bis ihr Tab geschlossen ist, `textida --diff a b` vergleicht zwei Dateien. Findet das Terminal den Befehl nicht, zeigt das Fenster die Zeile, die in ~/.zprofile gehört.
-3. Die Schnellaktion In Textida öffnen ist eine Datei in ~/Library/Services. Klicken Sie im Finder mit der rechten Maustaste auf eine Datei oder einen Ordner, dann auf Schnellaktionen und In Textida öffnen. Fehlt sie dort, schalten Sie sie in den Systemeinstellungen unter Datenschutz & Sicherheit, Erweiterungen, Finder ein.
+3. Die Schnellaktion In Textida öffnen ist eine Datei in ~/Library/Services. Klicken Sie im Finder mit der rechten Maustaste auf eine Datei oder einen Ordner, dann auf Schnellaktionen und In Textida öffnen. Fehlt sie dort, schalten Sie sie in den Systemeinstellungen unter Datenschutz & Sicherheit, Erweiterungen, Finder ein. Mit ihr kommt die Schnellaktion In Textida in neuem Fenster öffnen, die es nur bei Dateien gibt und die sie in einem neuen Fenster öffnet.
 4. Dateitypen: Textida wird die Anwendung, die die angehakten Endungen öffnet. Davor merkt sich der Mac die Anwendung, die jede Endung hatte; schalten Sie eine Endung aus, bekommt sie diese zurück. Dateien werden in der bereits laufenden Textida geöffnet.
 5. Wählen Sie in der Befehlspalette Textida aus macOS entfernen (oder Alles entfernen im Fenster), um den Link, die Schnellaktion und jede Zuordnung zu löschen, die Textida hinzugefügt hat.
 - Ein Link oder eine Aktion wird nur entfernt, wenn sie wirklich von Textida stammt: Ein Befehl textida, der zu einem anderen Programm führt, und eine Aktion, die Textida nicht geschrieben hat, bleiben unberührt.

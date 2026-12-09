@@ -447,6 +447,13 @@
       "enablement": "fileSelected"
     },
     {
+      "id": "nks.files.openInNewWindow",
+      "title": "cmd.files.openInNewWindow",
+      "category": "cat.file",
+      "icon": "window-new",
+      "enablement": "fileSelected"
+    },
+    {
       "id": "nks.remote.open",
       "title": "cmd.remote.open",
       "category": "cat.file",

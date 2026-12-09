@@ -224,12 +224,13 @@ public class TabsTests : IDisposable
     {
         var a = Open("a.txt");
         var labels = ContextLabels(a);
-        Assert.Equal(["Zavřít", "Rozdělit pohled", "Kopírovat cestu", "Historie souboru"], labels);
+        Assert.Equal(["Zavřít", "Rozdělit pohled", "Otevřít v novém okně", "Kopírovat cestu", "Historie souboru"], labels);
 
         var b = Open("b.txt");
         labels = ContextLabels(b);
         Assert.Contains("Zavřít ostatní", labels);
         Assert.Contains("Přesunout do jiné skupiny", labels);
+        Assert.Contains("Přesunout do nového okna", labels);
 
         var untitled = _w.NewDocument();
         Assert.DoesNotContain("Kopírovat cestu", ContextLabels(untitled));

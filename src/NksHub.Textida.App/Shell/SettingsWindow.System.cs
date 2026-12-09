@@ -78,7 +78,7 @@ internal sealed partial class SettingsWindow
         if (integration is not null)
         {
             stack.Children.Add(Toggle(Loc.Get(K.SettingsSystemMenu, ("label", Loc.Get(K.ShellMenuLabel))), integration.HasMenu(), integration, problem,
-                on => integration.SetMenu(on, Loc.Get(K.ShellMenuLabel))));
+                on => integration.SetMenu(on, Loc.Get(K.ShellMenuLabel), Loc.Get(K.ShellMenuNewWindowLabel))));
             stack.Children.Add(Toggle(Loc.Get(K.SettingsSystemFolderMenu, ("label", Loc.Get(K.ShellFolderMenuLabel))), integration.HasFolderMenu(), integration, problem,
                 on => integration.SetFolderMenu(on, Loc.Get(K.ShellFolderMenuLabel))));
 

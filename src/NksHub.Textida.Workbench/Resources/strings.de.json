@@ -171,6 +171,7 @@
   "cmd.file.historySearch": "Im Verlauf suchen...",
   "cmd.file.historyPanel": "Panel Lokaler Verlauf",
   "cmd.files.history": "Lokaler Verlauf",
+  "cmd.files.openInNewWindow": "In neuem Fenster öffnen",
   "cmd.edit.selectLine": "Zeile auswählen",
   "cmd.edit.toggleBlockSelect": "Blockauswahl",
   "cmd.edit.joinLines": "Zeilen verbinden",

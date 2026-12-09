@@ -338,6 +338,14 @@ public sealed partial class App : Application
         return CreateWindow(g);
     }
 
+    /// <summary>Opens the file in a new window, or the folder as the root of one, the way <c>--new-window</c> does; what could not be opened is said in the status bar.</summary>
+    internal async void OpenInNewWindow(string path)
+    {
+        var request = Directory.Exists(path) ? new IpcRequest { NewWindow = true, Project = path } : new IpcRequest { NewWindow = true, Files = [new IpcFile { Path = path }] };
+        try { await OpenRequestAsync(request); }
+        catch (IOException e) { ActiveWindow?.SetStatusMessage(e.Message); }
+    }
+
     internal void WindowClosed(MainWindow window)
     {
         SaveWindowState(window);
@@ -419,13 +427,16 @@ public sealed partial class App : Application
 
     /// <summary>
     /// Runs on the UI thread. The returned task completes when every requested tab is closed if <see cref="IpcRequest.Wait"/> is set, otherwise at once.
-    /// Fails with the first file that could not be read, after opening the others.
+    /// Fails with the first file that could not be read, after opening the others. A file that is open already is shown where it is; a request for a new window
+    /// opens it there a second time, the way opening it from another window does, unless it holds unsaved changes: the copy would not have them, so it stays where it is.
     /// </summary>
     internal Task OpenRequestAsync(IpcRequest request)
     {
         var project = request.Project is { } asked ? Path.GetFullPath(asked) : null;
         if (project is not null && !Directory.Exists(project)) return Task.FromException(new DirectoryNotFoundException(Loc.Get(K.FilesErrorOpenFolder, ("reason", project))));
+        var before = _active;
         var window = project is not null ? WindowForProject(project, request.NewWindow) : request.NewWindow || _active is null ? NewWindow(_active) : _active;
+        var made = project is null && request.NewWindow && before is not null ? window : null;
         var waits = new List<Task>();
         if (project is not null && !string.Equals(window.FileRootFolder, project, MainWindow.PathComparison)) waits.Add(window.ShowFolderAsync(project));
         Exception? failure = null;
@@ -433,10 +444,15 @@ public sealed partial class App : Application
         {
             try
             {
-                var owner = _windows.FirstOrDefault(w => w.Tabs.Any(t => string.Equals(t.Path, Path.GetFullPath(f.Path), MainWindow.PathComparison))) ?? window;
+                string path = Path.GetFullPath(f.Path);
+                var owner = _windows.FirstOrDefault(w => w.Documents.Any(d => string.Equals(d.Path, path, MainWindow.PathComparison) && (!request.NewWindow || d.Doc.IsModified))) ?? window;
                 var tab = owner.OpenFile(f.Path, f.Line);
                 if (f.Hex) tab = owner.OpenHex(tab, f.Offset);
-                if (!ReferenceEquals(owner, window)) window = owner;
+                if (!ReferenceEquals(owner, window))
+                {
+                    window = owner;
+                    if (request.NewWindow) owner.SetStatusMessage(Loc.Get(K.StatusNewWindowUnsaved, ("title", tab.Title)));
+                }
                 if (request.Wait) waits.Add(tab.Closed.Task);
             }
             catch (IOException e) { failure ??= e; }
@@ -450,6 +466,13 @@ public sealed partial class App : Application
                 if (request.Wait) waits.Add(compare.Closed.Task);
             }
             catch (IOException e) { failure ??= e; }
+        }
+
+        // none of the files went into the window made for them (unsaved changes kept them where they are, or they could not be read): it would stay empty
+        if (made is not null && request.Files.Count > 0 && !made.Tabs.Any())
+        {
+            if (ReferenceEquals(window, made)) window = before!;
+            made.Close();
         }
 
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
