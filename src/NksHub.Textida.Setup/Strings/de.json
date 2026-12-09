@@ -59,5 +59,6 @@
   "uninstall.done": "Textida wurde entfernt. Ihre Einstellungen in {data} blieben erhalten.",
   "uninstall.doneAll": "Textida und seine Einstellungen wurden entfernt.",
   "menu.label": "Mit Textida öffnen",
+  "menu.newWindowLabel": "Mit Textida in neuem Fenster öffnen",
   "menu.folderLabel": "In Textida als Projekt öffnen"
 }

@@ -473,12 +473,15 @@ internal sealed partial class MainWindow
             // a save, or the adoption for a newer check, may have made the document hold that file while it was compared
             if (!_docs.Contains(od) || (od.Doc.Fingerprint is { HasHash: true } now && change.Actual is { HasHash: true } there && now.Sha256 == there.Sha256)) return;
         }
-        ShowExternalChange(od, change);
+        ShowExternalChange(od, change.Kind);
     }
 
-    private void ShowExternalChange(OpenDocument od, ExternalChange change)
+    /// <summary>The help topic of the bar of a file that changed on disk; it also tells that bar from the other bars of a tab.</summary>
+    private const string ExternalChangeTopic = "conflict";
+
+    private void ShowExternalChange(OpenDocument od, ExternalChangeKind kind)
     {
-        bool reviewable = change.Kind == ExternalChangeKind.Modified && od.Views.FirstOrDefault() is { } first && ReviewTarget(first);
+        bool reviewable = kind == ExternalChangeKind.Modified && od.Views.FirstOrDefault() is { } first && ReviewTarget(first);
         if (reviewable && _app.Workbench.Settings.GetBool("review.autoKeep"))
         {
             _ = KeepExternalAsync(od.Views[0]);
@@ -487,14 +490,14 @@ internal sealed partial class MainWindow
         foreach (var tab in od.Views.ToList())
         {
             var t = tab;
-            IReadOnlyList<(string, Action)> actions = change.Kind == ExternalChangeKind.Missing
+            IReadOnlyList<(string, Action)> actions = kind == ExternalChangeKind.Missing
                 ? [(Loc.Get(K.BarKeep), () => DismissBars(od)), (Loc.Get(K.BarCloseTab), () => { DismissBars(od); _ = CloseTabAsync(t); })]
                 : [(Loc.Get(K.BarReload), () => _ = ReloadAsync(t)), (Loc.Get(K.BarKeepMine), () => { DismissBars(od); SetStatusMessage(Loc.Get(K.StatusKeptMine)); }), (Loc.Get(K.BarCompare), () => CompareWithDisk(t))];
             if (reviewable) actions = [(Loc.Get(K.ReviewBar), () => { DismissBars(od); _ = StartReviewAsync(t); }), .. actions];
-            var message = change.Kind == ExternalChangeKind.Missing
+            var message = kind == ExternalChangeKind.Missing
                 ? Loc.Get(K.BarMissing, ("title", od.Title))
                 : Loc.Get(K.BarChanged, ("title", od.Title));
-            t.ShowBar(new InfoBar(message, actions, warning: true, onClose: () => DismissBars(od), helpTopic: "conflict"));
+            t.ShowBar(new InfoBar(message, actions, warning: true, onClose: () => DismissBars(od), helpTopic: ExternalChangeTopic));
         }
     }
 

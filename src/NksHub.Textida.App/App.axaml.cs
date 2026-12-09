@@ -185,6 +185,8 @@ public sealed partial class App : Application
                 Plugins.ActivateStartup();
                 first.CheckUpdatesOnStart();
                 first.StartGitAutoFetch();
+                string menuLabel = Loc.Get(K.ShellMenuNewWindowLabel), actionLabel = Loc.Get(K.MacNewWindowActionLabel);
+                _ = Task.Run(() => CompleteSystemIntegration(menuLabel, actionLabel));
                 if (ctx.Args.Files.Count > 0 || ctx.Args.Diff is not null) RunStartupOpen(ctx.Args);
                 else if (first.Active is null) first.NewDocument(); // nothing to open or restore: start with an empty document, not an empty window
                 _ = Remote.PruneCopiesAsync(PathsInUse());
@@ -338,6 +340,13 @@ public sealed partial class App : Application
         return CreateWindow(g);
     }
 
+    /// <summary>Opens the file in a new window the way <c>--new-window</c> does; what could not be opened is said in the status bar of <paramref name="from"/>, the window that asked.</summary>
+    internal async Task OpenInNewWindowAsync(string path, MainWindow from)
+    {
+        try { await OpenRequestAsync(new IpcRequest { NewWindow = true, Files = [new IpcFile { Path = path }] }); }
+        catch (IOException e) { from.SetStatusMessage(e.Message); }
+    }
+
     internal void WindowClosed(MainWindow window)
     {
         SaveWindowState(window);
@@ -419,29 +428,41 @@ public sealed partial class App : Application
 
     /// <summary>
     /// Runs on the UI thread. The returned task completes when every requested tab is closed if <see cref="IpcRequest.Wait"/> is set, otherwise at once.
-    /// Fails with the first file that could not be read, after opening the others.
+    /// Fails with the first file that could not be read, after opening the others. A file that is open already is shown where it is; a request for a new window
+    /// opens it there a second time, the way opening it from another window does, unless it holds unsaved changes: the copy would not have them, so it stays where it is.
     /// </summary>
     internal Task OpenRequestAsync(IpcRequest request)
     {
         var project = request.Project is { } asked ? Path.GetFullPath(asked) : null;
         if (project is not null && !Directory.Exists(project)) return Task.FromException(new DirectoryNotFoundException(Loc.Get(K.FilesErrorOpenFolder, ("reason", project))));
-        var window = project is not null ? WindowForProject(project, request.NewWindow) : request.NewWindow || _active is null ? NewWindow(_active) : _active;
+        var before = _active;
+        // where a file that is not open yet goes; a file that stays in the window it is open in does not send the others there
+        var target = project is not null ? WindowForProject(project, request.NewWindow) : request.NewWindow || _active is null ? NewWindow(_active) : _active;
+        var made = project is null && request.NewWindow && before is not null ? target : null;
+        MainWindow? kept = null;
         var waits = new List<Task>();
-        if (project is not null && !string.Equals(window.FileRootFolder, project, MainWindow.PathComparison)) waits.Add(window.ShowFolderAsync(project));
+        if (project is not null && !string.Equals(target.FileRootFolder, project, MainWindow.PathComparison)) waits.Add(target.ShowFolderAsync(project));
         Exception? failure = null;
         foreach (var f in request.Files)
         {
             try
             {
-                var owner = _windows.FirstOrDefault(w => w.Tabs.Any(t => string.Equals(t.Path, Path.GetFullPath(f.Path), MainWindow.PathComparison))) ?? window;
+                string path = Path.GetFullPath(f.Path);
+                var owner = _windows.FirstOrDefault(w => w.Documents.Any(d => string.Equals(d.Path, path, MainWindow.PathComparison) && (!request.NewWindow || d.Doc.IsModified))) ?? target;
                 var tab = owner.OpenFile(f.Path, f.Line);
                 if (f.Hex) tab = owner.OpenHex(tab, f.Offset);
-                if (!ReferenceEquals(owner, window)) window = owner;
+                if (!ReferenceEquals(owner, target))
+                {
+                    kept = owner;
+                    if (request.NewWindow) owner.SetStatusMessage(Loc.Get(K.StatusNewWindowUnsaved, ("title", tab.Title)));
+                }
                 if (request.Wait) waits.Add(tab.Closed.Task);
             }
             catch (IOException e) { failure ??= e; }
         }
 
+        // the window that comes to the front: the new one that was made for the files, else the one that already had a file of the request
+        var window = made ?? kept ?? target;
         if (request.Diff is { Count: 2 } diff)
         {
             try
@@ -450,6 +471,13 @@ public sealed partial class App : Application
                 if (request.Wait) waits.Add(compare.Closed.Task);
             }
             catch (IOException e) { failure ??= e; }
+        }
+
+        // none of the files went into the window made for them (unsaved changes kept them where they are, or they could not be read): it would stay empty
+        if (made is not null && request.Files.Count > 0 && !made.Tabs.Any())
+        {
+            window = kept ?? before!;
+            made.Close();
         }
 
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
@@ -560,6 +588,21 @@ public sealed partial class App : Application
             PatchAboveBytes = PluginLimits.HistoryPatchAboveBytes,
             MaxPatchPercent = PluginLimits.HistoryPatchMaxPercent,
         };
+    }
+
+    /// <summary>
+    /// An update inside the program replaces the files and leaves the integration as the older version wrote it. Where the user has "Open in Textida" switched on and the entry
+    /// that opens a file in a new window is not there yet, it is written now: the Explorer verb on Windows, the quick action on macOS. Nothing is added where the entry is switched off,
+    /// and a refusal of the system is not an error of the start.
+    /// </summary>
+    internal static void CompleteSystemIntegration(string menuLabel, string actionLabel)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows() && ShellHost.Open() is { } shell && shell.CompleteMenu(menuLabel)) shell.Notify();
+            MacHost.Open()?.CompleteFinderAction(actionLabel);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException or InvalidOperationException) { /* the switch in the settings writes it too */ }
     }
 
     /// <summary>Applies the retention limits to the whole store off the UI thread; a store that cannot be opened is reported when the user next uses the history.</summary>

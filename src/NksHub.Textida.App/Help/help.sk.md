@@ -938,6 +938,18 @@ commands: nks.window.new
 2. Otvorí sa druhé okno programu. Dokumenty a karty má každé okno vlastné.
 - Pri zavretí okna zostane neuložená práca v žurnále a vráti sa pri ďalšom spustení.
 
+## [window.otherWindow] Súbor alebo karta v novom okne
+commands: nks.files.openInNewWindow
+1. Kliknite pravým tlačidlom na kartu a zvoľte Otvoriť v novom okne. Súbor sa otvorí v novom okne a pôvodná karta zostane.
+2. Ak chcete kartu preniesť aj s neuloženými zmenami, zvoľte v ponuke karty Presunúť do nového okna. Karta zo starého okna zmizne a v novom okne je ten istý dokument: text, kurzor, výber aj história Späť. Na disk sa nič nezapíše. Ak má dokument viac pohľadov, presunie sa celý a v novom okne má jeden.
+3. V paneli Súbory kliknite pravým tlačidlom na súbor a zvoľte Otvoriť v novom okne. Pri priečinku položka nie je.
+- Každé okno číta súbor z disku samo. Pri karte s neuloženými zmenami sa preto Otvoriť v novom okne neponúka, kópia by zmeny nemala. Použite Presunúť do nového okna.
+- Presunúť nemožno výsledky hľadania, porovnanie, kartu z pluginu, kartu, ktorá sa práve ukladá alebo ktorú používa porovnanie či iná karta, ani jediný dokument okna. Položka potom v ponuke nie je.
+- Zdieľanie karty s asistentom a živý pohľad na log sa presunom končia; zapnite ich v novom okne znova.
+- V Prieskumníku majú súbory vedľa položky Otvoriť v Textide aj položku Otvoriť v Textide v novom okne, vo Finderi je rovnomenná rýchla akcia. Pridávajú a odoberajú sa spolu s položkou Otvoriť v Textide. Z príkazového riadka to isté urobí `textida --new-window súbor`.
+- Súbor s neuloženými zmenami, ktorý pošlete do nového okna z Prieskumníka alebo z príkazového riadka, zostane v okne, kde je, a stavový riadok povie prečo.
+- Keď súbor nemožno prečítať, nové okno sa neotvorí a dôvod je v stavovom riadku.
+
 ## [window.split] Rozdelené zobrazenie
 commands: nks.window.splitView, nks.window.moveToOtherGroup
 1. Ctrl+\ ukáže druhý pohľad toho istého dokumentu v skupine vpravo. Oba pohľady majú spoločný text a históriu Späť.
@@ -1980,7 +1992,7 @@ Jeden zoznam serverov MCP, s ktorými sú nastavení vaši programovací agenti.
 ## [tools.shell] Ponuka Prieskumníka a asociácie súborov
 commands: nks.tools.shellMenuAdd, nks.tools.shellAssociate, nks.tools.shellRemove
 Len Windows. Textida sa vie pridať do kontextovej ponuky Prieskumníka vášho používateľa a do zoznamu Otvoriť v programe. Nič nevyžaduje práva správcu a zapisujú sa len kľúče Textidy pod HKEY_CURRENT_USER\Software\Classes. Kľúče iných programov, vrátane PSPadu, sa nečítajú ani nemenia. Oba príkazy fungujú v nainštalovanej Textida.exe.
-1. Zapnite ju na stránke Systém v okne nastavení, alebo v palete príkazov zvoľte Pridať Textidu do ponuky Prieskumníka. Súbory dostanú položku Otvoriť v Textide; spustí Textidu so súborom, alebo súbor odovzdá už bežiacej Textide. Vo Windows 11 je položka pod Zobraziť ďalšie možnosti.
+1. Zapnite ju na stránke Systém v okne nastavení, alebo v palete príkazov zvoľte Pridať Textidu do ponuky Prieskumníka. Súbory dostanú položku Otvoriť v Textide; spustí Textidu so súborom, alebo súbor odovzdá už bežiacej Textide. Vo Windows 11 je položka pod Zobraziť ďalšie možnosti. Vedľa nej pribudne položka Otvoriť v Textide v novom okne, ktorá súbor otvorí v novom okne.
 2. Na stránke Systém v okne nastavení, alebo v palete príkazov Asociácie súborov, vyberte prípony. Voľba prípony v zozname pridá alebo odoberie Textidu v jej zozname Otvoriť v programe; Escape zoznam zavrie. Kým príponu nevyberiete, žiadna asociácia sa nevytvorí.
 3. Aby bola Textida predvoleným programom prípony, použite v Prieskumníku Otvoriť v programe, Vybrať inú aplikáciu. Túto voľbu si Windows drží sám.
 4. V palete príkazov zvoľte Odobrať Textidu z Prieskumníka: zmaže položku ponuky a všetky asociácie, ktoré Textida pridala. To isté urobí odinštalátor.
@@ -1996,7 +2008,7 @@ commands: nks.tools.macIntegration, nks.tools.macRemove
 Len pre macOS, v nainštalovanej Textide (Textida.app). Textida nepridá do Macu nič, kým položku nezapnete, a zapisuje len do vašich vlastných priečinkov; žiadna zmena nežiada o heslo správcu.
 1. V palete príkazov zvoľte Integrácia s macOS. Okno ukáže tri položky; prepínač sa prejaví hneď a ukáže, čo hovorí Mac. Rovnaké prepínače sú na stránke Systém v okne nastavení.
 2. Príkaz textida je odkaz menom textida na program, v /usr/local/bin, keď tam smiete zapisovať, inak v ~/bin. V termináli `textida subor.txt` otvorí súbor v bežiacej Textide, `textida --wait subor.txt` počká, kým sa jeho karta zatvorí, `textida --diff a b` porovná dva súbory. Keď terminál príkaz nenájde, okno ukáže riadok, ktorý patrí do ~/.zprofile.
-3. Rýchla akcia Otvoriť v Textide je súbor v ~/Library/Services. Vo Finderi kliknite pravým tlačidlom na súbor alebo priečinok, potom Rýchle akcie a Otvoriť v Textide. Ak tam akcia nie je, zapnite ju v Nastaveniach systému, Súkromie a zabezpečenie, Rozšírenia, Finder.
+3. Rýchla akcia Otvoriť v Textide je súbor v ~/Library/Services. Vo Finderi kliknite pravým tlačidlom na súbor alebo priečinok, potom Rýchle akcie a Otvoriť v Textide. Ak tam akcia nie je, zapnite ju v Nastaveniach systému, Súkromie a zabezpečenie, Rozšírenia, Finder. S ňou sa zapíše rýchla akcia Otvoriť v Textide v novom okne, ktorá je len pri súboroch a otvorí ich v novom okne.
 4. Typy súborov: Textida sa stane aplikáciou, ktorá otvára prípony, ktoré zaškrtnete. Skôr než sa ňou stane, Mac si zapamätá aplikáciu, ktorú prípona mala; vypnutie prípony ju vráti. Súbory sa otvárajú v už bežiacej Textide.
 5. V palete príkazov zvoľte Odobrať Textidu z macOS (alebo Odobrať všetko v okne) a zmažete odkaz, rýchlu akciu aj všetky priradenia, ktoré Textida pridala.
 - Odkaz alebo akcia sa odoberie len vtedy, keď je naozaj od Textidy: príkaz textida, ktorý vedie k inému programu, a akcia, ktorú Textida nenapísala, zostanú.

@@ -171,6 +171,7 @@
   "cmd.file.historySearch": "Hľadať v histórii...",
   "cmd.file.historyPanel": "Panel miestnej histórie",
   "cmd.files.history": "Miestna história",
+  "cmd.files.openInNewWindow": "Otvoriť v novom okne",
   "cmd.edit.selectLine": "Vybrať riadok",
   "cmd.edit.toggleBlockSelect": "Blokový výber",
   "cmd.edit.joinLines": "Spojiť riadky",

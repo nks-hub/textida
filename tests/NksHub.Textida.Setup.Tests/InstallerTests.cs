@@ -94,6 +94,23 @@ public class InstallerTests : IDisposable
     }
 
     [Fact]
+    public void The_menu_option_also_adds_the_new_window_entry_and_the_uninstaller_takes_it_away()
+    {
+        var before = _box.ClassesSnapshot();
+        Install(options: _box.Options(menu: true, setupExe: _box.FakeSetup()) with { NewWindowMenuLabel = "Open with Textida in new window" });
+
+        using (var verb = _box.Key.OpenSubKey(@"Classes\*\shell\Textida.NewWindow")!)
+        {
+            Assert.Equal("Open with Textida in new window", verb.GetValue(""));
+            using var command = verb.OpenSubKey("command")!;
+            Assert.Equal($"\"{_box.Exe}\" --new-window \"%1\"", command.GetValue(""));
+        }
+
+        _box.Installer().Uninstall(_box.Dir, deleteUserData: false);
+        Assert.Equal(before, _box.ClassesSnapshot());
+    }
+
+    [Fact]
     public void Switched_off_options_leave_nothing_behind()
     {
         var before = _box.ClassesSnapshot();

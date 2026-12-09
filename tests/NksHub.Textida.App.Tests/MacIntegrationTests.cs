@@ -135,6 +135,20 @@ public class MacBundleTests
     }
 
     [Fact]
+    public void The_new_window_action_is_offered_on_files_and_runs_the_program_once_with_new_window_and_the_chosen_files()
+    {
+        var files = MacBundle.NewWindowActionFiles("Open in Textida in New Window", "/Applications/Text ida.app/Contents/MacOS/Textida");
+        foreach (var xml in files.Values) AssertPropertyList(xml);
+
+        var entries = Entries(Entries(XDocument.Parse(files["Contents/Info.plist"]).Root!.Element("dict")!)["NSServices"].Element("dict")!);
+        Assert.Equal("Open in Textida in New Window", Entries(entries["NSMenuItem"])["default"].Value);
+        Assert.Equal(["public.data"], entries["NSSendFileTypes"].Elements().Select(e => e.Value));
+        var workflow = Entries(XDocument.Parse(files["Contents/document.wflow"]).Root!.Element("dict")!);
+        var script = Entries(Entries(Entries(workflow["actions"].Element("dict")!)["action"])["ActionParameters"])["COMMAND_STRING"].Value;
+        Assert.Equal(MacBundle.ActionMarker + "\n'/Applications/Text ida.app/Contents/MacOS/Textida' --new-window \"$@\" >/dev/null 2>&1 &\n", script);
+    }
+
+    [Fact]
     public void A_label_or_a_path_with_markup_characters_stays_text_and_a_quote_in_a_path_stays_one_word_of_the_shell()
     {
         var files = MacBundle.FinderActionFiles("Open <in> \"T&T\"", "/Users/o'brien/Apps/T&T.app");
@@ -276,6 +290,53 @@ public class MacIntegrationTests : IDisposable
         integration.RemoveFinderAction();
         Assert.False(Directory.Exists(folder));
         Assert.False(integration.HasFinderAction());
+    }
+
+    [Fact]
+    public void The_new_window_action_is_written_beside_the_quick_action_and_taken_away_with_it()
+    {
+        var integration = Integration();
+        integration.AddFinderAction("Open in Textida", "Open in Textida in New Window");
+
+        var folder = Path.Combine(_locations.Home, "Library", "Services", "Open in Textida in New Window.workflow");
+        var workflow = File.ReadAllText(Path.Combine(folder, "Contents", "document.wflow"));
+        MacBundleTests.AssertPropertyList(workflow);
+        Assert.Contains(MacBundle.ShellQuote(_exe) + " --new-window", workflow.Replace("&apos;", "'"), StringComparison.Ordinal);
+        Assert.Contains("public.data", File.ReadAllText(Path.Combine(folder, "Contents", "Info.plist")), StringComparison.Ordinal);
+        Assert.True(integration.HasFinderAction());
+
+        integration.RemoveFinderAction();
+        Assert.False(Directory.Exists(folder));
+        Assert.False(integration.HasFinderAction());
+
+        integration.AddFinderAction("Open in Textida", "Open in Textida in New Window");
+        integration.RemoveAll();
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void A_quick_action_written_before_the_new_window_action_existed_gets_it_only_where_it_is_on_and_opens_this_program()
+    {
+        var integration = Integration();
+        var folder = Path.Combine(_locations.Home, "Library", "Services", "Open in Textida in New Window.workflow");
+        Assert.False(integration.CompleteFinderAction("New window")); // the quick action is switched off: nothing is added
+        Assert.False(Directory.Exists(folder));
+
+        integration.AddFinderAction("Open in Textida"); // what a version without the action wrote
+        Assert.False(Directory.Exists(folder));
+        var elsewhere = Integration(exe: Path.Combine(_temp.Path, "Other", "Textida.app", "Contents", "MacOS", "Textida"));
+        Assert.False(elsewhere.CompleteFinderAction("New window")); // the action opens another copy of the program
+        Assert.False(Directory.Exists(folder));
+
+        Assert.True(integration.CompleteFinderAction("New window"));
+        var workflow = File.ReadAllText(Path.Combine(folder, "Contents", "document.wflow"));
+        MacBundleTests.AssertPropertyList(workflow);
+        Assert.Contains(MacBundle.ShellQuote(_exe) + " --new-window", workflow.Replace("&apos;", "'"), StringComparison.Ordinal);
+        Assert.Contains("New window", File.ReadAllText(Path.Combine(folder, "Contents", "Info.plist")), StringComparison.Ordinal);
+        Assert.False(integration.CompleteFinderAction("Another label")); // once: what is there is left alone
+
+        integration.RemoveFinderAction();
+        Assert.False(Directory.Exists(folder));
     }
 
     [Fact]

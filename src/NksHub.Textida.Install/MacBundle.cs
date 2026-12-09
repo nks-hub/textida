@@ -139,6 +139,13 @@ public static class MacBundle
     public static IReadOnlyDictionary<string, string> ProjectActionFiles(string label, string executablePath) =>
         ActionFiles(label, $"{ActionMarker}\nfor f in \"$@\"; do\n  {ShellQuote(executablePath)} --project \"$f\" >/dev/null 2>&1 &\ndone\n", "public.folder");
 
+    /// <summary>
+    /// The files of the quick action "Open in Textida in new window", offered on files only. It runs the program once with <c>--new-window</c> and the chosen files, the way the project action
+    /// passes <c>--project</c>: a running Textida gets them through its single-instance channel and opens them in one new window.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> NewWindowActionFiles(string label, string executablePath) =>
+        ActionFiles(label, $"{ActionMarker}\n{ShellQuote(executablePath)} --new-window \"$@\" >/dev/null 2>&1 &\n", "public.data");
+
     private static IReadOnlyDictionary<string, string> ActionFiles(string label, string script, string sendType)
     {
         var info = new StringBuilder(Header);
@@ -160,6 +167,9 @@ public static class MacBundle
 
     /// <summary>The single quotes keep a path with spaces and quotes in it one word of the shell.</summary>
     internal static string ShellQuote(string text) => "'" + text.Replace("'", "'\\''") + "'";
+
+    /// <summary>A path the way the script of a quick action holds it in the workflow file: one word of the shell, escaped for the property list.</summary>
+    internal static string QuotedInWorkflow(string path) => Escape(ShellQuote(path));
 
     private static string Workflow(string script)
     {

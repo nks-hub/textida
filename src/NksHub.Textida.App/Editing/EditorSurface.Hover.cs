@@ -32,9 +32,11 @@ internal sealed partial class EditorSurface
             if (!first) return;
             TextArea.TextView.PointerMoved += OnHoverPointerMoved;
             TextArea.TextView.PointerExited += (_, _) => ClearHover();
-            Document.TextChanged += (_, _) => _hover = null;
+            Document.TextChanged += OnHoverTextChanged;
         }
     }
+
+    private void OnHoverTextChanged(object? sender, EventArgs e) => _hover = null;
 
     /// <summary>The description shown now, or null.</summary>
     internal HoverText? Hover => _hover;

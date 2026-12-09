@@ -29,13 +29,19 @@ public sealed class SystemIntegration(SystemLocations locations, string exePath)
 
     public bool HasMenu() => WithShell(s => s.HasMenu());
 
-    /// <summary>Adds the entry with <paramref name="label"/>, or removes it. Adding again points an existing entry at this program.</summary>
-    public void SetMenu(bool enabled, string label) => WithShell(s =>
+    /// <summary>
+    /// Adds the entry with <paramref name="label"/> and, when <paramref name="newWindowLabel"/> is given, the entry that opens the file in a new window; or removes both.
+    /// Adding again points an existing entry at this program.
+    /// </summary>
+    public void SetMenu(bool enabled, string label, string newWindowLabel = "") => WithShell(s =>
     {
-        if (enabled) s.AddMenu(label);
+        if (enabled) s.AddMenu(label, newWindowLabel);
         else s.RemoveMenu();
         return 0;
     });
+
+    /// <summary>Adds the new-window entry to an entry of files that an older version wrote without it (<see cref="ShellIntegration.CompleteMenu"/>). True when it was written.</summary>
+    public bool CompleteMenu(string newWindowLabel) => WithShell(s => s.CompleteMenu(newWindowLabel));
 
     public bool HasFolderMenu() => WithShell(s => s.HasFolderMenu());
 

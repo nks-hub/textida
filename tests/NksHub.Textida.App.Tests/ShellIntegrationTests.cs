@@ -72,6 +72,69 @@ public class ShellIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void The_new_window_entry_sits_beside_the_menu_entry_and_goes_away_with_it()
+    {
+        var before = Snapshot();
+        var shell = new ShellIntegration(_root!, Exe);
+        shell.AddMenu("Open with Textida", "Open with Textida in new window");
+
+        using (var verb = _root!.OpenSubKey(@"*\shell\Textida.NewWindow")!)
+        {
+            Assert.Equal("Open with Textida in new window", verb.GetValue(""));
+            Assert.Equal($"\"{Exe}\",0", verb.GetValue("Icon"));
+            using var command = verb.OpenSubKey("command")!;
+            Assert.Equal($"\"{Exe}\" --new-window \"%1\"", command.GetValue(""));
+        }
+        using (var open = _root.OpenSubKey(@"*\shell\Textida\command")!) Assert.Equal($"\"{Exe}\" \"%1\"", open.GetValue(""));
+
+        shell.RemoveMenu();
+        Assert.Equal(before, Snapshot());
+
+        shell.AddMenu("x", "y");
+        shell.RemoveAll(); // what the uninstaller runs
+        Assert.Equal(before, Snapshot());
+    }
+
+    [Fact]
+    public void An_entry_written_before_the_new_window_entry_existed_gets_it_only_where_it_is_on_and_names_this_program()
+    {
+        var shell = new ShellIntegration(_root!, Exe);
+        var before = Snapshot();
+        Assert.False(shell.CompleteMenu("New window")); // the menu is switched off: nothing is added
+        Assert.Equal(before, Snapshot());
+
+        shell.AddMenu("Open with Textida"); // what a version without the entry wrote
+        Assert.Null(_root!.OpenSubKey(@"*\shell\Textida.NewWindow"));
+        Assert.False(new ShellIntegration(_root, @"C:\Elsewhere\Textida.exe").CompleteMenu("New window")); // the entry is of another copy of the program
+        Assert.Null(_root.OpenSubKey(@"*\shell\Textida.NewWindow"));
+
+        Assert.True(shell.CompleteMenu("New window"));
+        using (var verb = _root.OpenSubKey(@"*\shell\Textida.NewWindow")!)
+        {
+            Assert.Equal("New window", verb.GetValue(""));
+            using var command = verb.OpenSubKey("command")!;
+            Assert.Equal($"\"{Exe}\" --new-window \"%1\"", command.GetValue(""));
+        }
+        Assert.False(shell.CompleteMenu("Another label")); // once: what is there is left alone
+        using (var verb = _root.OpenSubKey(@"*\shell\Textida.NewWindow")!) Assert.Equal("New window", verb.GetValue(""));
+    }
+
+    [Fact]
+    public void The_start_of_the_program_completes_the_entry_and_a_refusal_of_the_registry_does_not_reach_it()
+    {
+        ShellHost.LocationsOverride = new SystemLocations { OpenClasses = () => _root!.CreateSubKey("Classes"), NotifyExplorer = false };
+        ShellHost.ExeOverride = Exe;
+        using (var classes = _root!.CreateSubKey("Classes")) new ShellIntegration(classes, Exe).AddMenu("Open with Textida");
+
+        App.CompleteSystemIntegration("New window", "unused here");
+
+        using (var command = _root.OpenSubKey(@"Classes\*\shell\Textida.NewWindow\command")!) Assert.Equal($"\"{Exe}\" --new-window \"%1\"", command.GetValue(""));
+
+        ShellHost.LocationsOverride = new SystemLocations { OpenClasses = () => throw new UnauthorizedAccessException("refused"), NotifyExplorer = false };
+        App.CompleteSystemIntegration("New window", "unused here"); // nothing is thrown into the start
+    }
+
+    [Fact]
     public void Removing_the_menu_leaves_the_root_as_it_was()
     {
         var before = Snapshot();

@@ -12,6 +12,7 @@ using NksHub.Textida.App.Text;
 using NksHub.Textida.AvaloniaEditAdapter;
 using NksHub.Textida.Core.Documents;
 using NksHub.Textida.Core.Journal;
+using NksHub.Textida.Workbench.Commands;
 
 namespace NksHub.Textida.App.Shell;
 
@@ -81,7 +82,8 @@ internal sealed partial class MainWindow
     /// <summary>The setting <c>advanced.undoLimit</c>: the most undo steps a document keeps; 0 keeps all.</summary>
     private int UndoLimit => (int)Math.Clamp(_app.Workbench.Settings.GetInt("advanced.undoLimit"), 0, int.MaxValue);
 
-    private void Adopt(OpenDocument od)
+    /// <summary>Makes the document one of this window. A document that <paramref name="moved"/> here from another window keeps the lock and the indentation it came with.</summary>
+    private void Adopt(OpenDocument od, bool moved = false)
     {
         _docs.Add(od);
         od.Doc.UndoLimit = UndoLimit;
@@ -92,7 +94,7 @@ internal sealed partial class MainWindow
         od.LanguageChanged += () => OnLanguageChangedForModes(od);
         od.HistoryProblem += ReportHistory;
         long t = Core.TypingTrace.Begin();
-        AcquireLock(od);
+        if (!moved) AcquireLock(od);
         Core.TypingTrace.End("open.adopt.lock", t);
         t = Core.TypingTrace.Begin();
         if (od.Path is { } localPath) od.RemoteCopy ??= _app.Remote.Copies.FindByLocalPath(localPath);
@@ -108,7 +110,7 @@ internal sealed partial class MainWindow
         Core.TypingTrace.End("open.adopt.review", t);
         t = Core.TypingTrace.Begin();
         TrackEdits(od);
-        DetectIndentation(od);
+        if (!moved) DetectIndentation(od);
         ConfigureAutosave(od);
         TrackLogHeat(od);
         Core.TypingTrace.End("open.adopt.rest", t);
@@ -356,12 +358,99 @@ internal sealed partial class MainWindow
         _app.SessionChanged();
     }
 
+    // ---- another window ----
+
+    /// <summary>The document is a file or a new text shown as it is: not the results, a comparison, a fragment, a plugin's view, nor a file that came through a converter or a plugin source.</summary>
+    private static bool IsPlainDocument(OpenDocument od) => od is { IsResults: false, IsVirtual: false, TitleOverride: null, Converted: null, Source: null };
+
+    /// <summary>
+    /// True when the document of the tab can go to a new window as it is: a plain document that is not being saved or sent to its server, that no comparison, fragment or change review of this window reads,
+    /// and that is not the only document here (the new window would only replace this one).
+    /// </summary>
+    internal bool CanMoveToNewWindow(DocTab tab)
+    {
+        var od = tab.Doc;
+        return _docs.Count > 1 && IsPlainDocument(od) && !od.Doc.IsSaving && !od.SaveInFlight && od.BackgroundSave is not { IsCompleted: false }
+            && !(od.RemoteCopy is not null && _remoteTransfer is not null) // a transfer of this window may be sending it
+            && !_docs.Any(d => ReferenceEquals(d.FragmentParent, od))
+            && !CompareViews.Any(v => ReferenceEquals(v.Session.Left.Document, od) || ReferenceEquals(v.Session.Right.Document, od))
+            && !ReferenceEquals(_reviewTab?.Doc, od);
+    }
+
+    /// <summary>
+    /// Moves the document of the tab to a new window. It is the same document there, with its unsaved changes, undo history, bookmarks, journal record, lock and file watch, so nothing is read
+    /// and nothing is written. Every view of it here closes and the new window shows one, with the caret, the selection and the place of <paramref name="tab"/>.
+    /// Null, with the reason in the status bar, when the document has to stay.
+    /// </summary>
+    internal DocTab? MoveToNewWindow(DocTab tab)
+    {
+        if (!CanMoveToNewWindow(tab))
+        {
+            SetStatusMessage(Loc.Get(K.StatusMoveToWindowRefused, ("title", tab.Title)));
+            return null;
+        }
+        var od = tab.Doc;
+        var (anchor, caret) = CaptureOffsets(tab);
+        double? top = TopLineOf(tab);
+        bool changedOnDisk = od.Views.Any(v => v.Bar is { } bar && Help.HelpContext.Of(bar) == ExternalChangeTopic);
+        var target = _app.NewWindow(this); // made first: when it cannot be made, the tab is still here
+        foreach (var view in od.Views.ToList())
+        {
+            var group = view.Group!;
+            group.Remove(view);
+            od.Views.Remove(view);
+            view.Close();
+            view.ShowBar(null);
+            RemoveGroupIfEmpty(group);
+        }
+        // Back and the last edits of this window must not lead to the file: it would be read from the disk as a second document beside the one that moved
+        _edits.Drop(od.Doc);
+        _jumps.Drop(od.Doc);
+        FindDocumentClosed(od.Doc);
+        DropLogSession(od);
+        if (_spellJobs.Remove(od, out var spelling)) spelling.Cancel();
+        if (_heatJobs.Remove(od, out var heat)) heat.Cancel();
+        _acceptedServerVersion.Remove(od);
+        _docs.Remove(od);
+        _app.Plugins.Forget(od.Doc);
+        od.Autosave?.Dispose(); // it saves through this window
+        od.Autosave = null;
+        if (!_groups.Contains(_activeGroup)) _activeGroup = _groups[0];
+        OnActiveTabChanged();
+        od.DropListeners();
+        return target.Receive(od, anchor, caret, top, changedOnDisk);
+    }
+
+    private DocTab Receive(OpenDocument od, long anchor, long caret, double? top, bool changedOnDisk)
+    {
+        Adopt(od, moved: true);
+        var tab = AddView(od, _activeGroup);
+        ApplyOffsets(tab, anchor, caret);
+        if (top is { } line) ApplyTopLine(tab, line);
+        // the document reports a state of its file once, so the bar the old window showed for it is put up again here
+        if (changedOnDisk && od.Path is { } path) ShowExternalChange(od, File.Exists(path) ? ExternalChangeKind.Modified : ExternalChangeKind.Missing);
+        Activate();
+        FocusView(tab);
+        return tab;
+    }
+
+    /// <summary>The command <c>nks.files.openInNewWindow</c>: the file chosen in the file panel opens in a new window. Not for a folder: a folder shown on its own would end the project of the program.</summary>
+    internal CommandOutcome OpenSelectedFileInNewWindow()
+    {
+        if (SelectedFileRow is not { Entry.IsDirectory: false } row) return CommandOutcome.NotHandled;
+        _ = _app.OpenInNewWindowAsync(row.Entry.Path, this);
+        return CommandOutcome.Handled;
+    }
+
     private IReadOnlyList<(string Label, Action Run)> TabContextActions(DocTab tab)
     {
         var actions = new List<(string, Action)> { (Loc.Get(K.TabMenuClose), () => _ = CloseTabAsync(tab)) };
         if (tab.Group!.Tabs.Count > 1) actions.Add((Loc.Get(K.TabMenuCloseOthers), () => _ = CloseOthersAsync(tab)));
         actions.Add((Loc.Get(K.TabMenuSplit), () => { SelectTab(tab); SplitView(); }));
         if (_groups.Count > 1 || tab.Group.Tabs.Count > 1) actions.Add((Loc.Get(K.TabMenuMove), () => { SelectTab(tab); MoveToOtherGroup(); }));
+        // a second window reads the file from the disk again, so a copy of a document with unsaved changes would not have them: that one can only move
+        if (tab.Path is { } file && IsPlainDocument(tab.Doc) && !tab.Doc.Doc.IsModified) actions.Add((Loc.Get(K.TabMenuOpenInNewWindow), () => _ = _app.OpenInNewWindowAsync(file, this)));
+        if (CanMoveToNewWindow(tab)) actions.Add((Loc.Get(K.TabMenuMoveToNewWindow), () => MoveToNewWindow(tab)));
         if (tab.Path is { } path) actions.Add((Loc.Get(K.TabMenuCopyPath), () => _ = Clipboard?.SetTextAsync(path)));
         if (tab.Custom is null && tab.Path is { } historyPath) actions.Add((Loc.Get(K.TabMenuHistory), () => OpenHistoryPanel(tab, historyPath)));
         return actions;

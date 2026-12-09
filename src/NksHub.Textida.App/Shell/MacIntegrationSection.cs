@@ -50,7 +50,7 @@ internal sealed class MacIntegrationSection : StackPanel
         });
         _finder.IsCheckedChanged += (_, _) => Apply(() =>
         {
-            if (_finder.IsChecked == true) _integration.AddFinderAction(Loc.Get(K.MacActionLabel));
+            if (_finder.IsChecked == true) _integration.AddFinderAction(Loc.Get(K.MacActionLabel), Loc.Get(K.MacNewWindowActionLabel));
             else _integration.RemoveFinderAction();
         });
         _project.IsCheckedChanged += (_, _) => Apply(() =>

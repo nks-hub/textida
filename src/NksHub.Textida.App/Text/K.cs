@@ -59,6 +59,8 @@ public static partial class K
     public const string StatusSaveProgress = "status.saveProgress";
     public const string StatusSaveBusy = "status.saveBusy";
     public const string StatusSaveWaiting = "status.saveWaiting";
+    public const string StatusNewWindowUnsaved = "status.newWindowUnsaved";
+    public const string StatusMoveToWindowRefused = "status.moveToWindowRefused";
     public const string StatusReloaded = "status.reloaded";
     public const string StatusKeptMine = "status.keptMine";
     public const string StatusRereadAs = "status.rereadAs";
@@ -215,6 +217,8 @@ public static partial class K
     public const string A11yHistoryMode = "a11y.history.mode";
     public const string A11yHistoryDetails = "a11y.history.details";
     public const string TabMenuHistory = "tab.menu.history";
+    public const string TabMenuOpenInNewWindow = "tab.menu.openInNewWindow";
+    public const string TabMenuMoveToNewWindow = "tab.menu.moveToNewWindow";
     public const string CommitTitle = "commit.title";
     public const string CommitBranch = "commit.branch";
     public const string CommitNoBranch = "commit.noBranch";
@@ -2713,6 +2717,7 @@ public static partial class K
     public const string RecipeFilesSkipped = "recipeFiles.skipped";
     public const string ShellMenuLabel = "shell.menu.label";
     public const string ShellFolderMenuLabel = "shell.folderMenu.label";
+    public const string ShellMenuNewWindowLabel = "shell.menu.newWindowLabel";
     public const string ShellMenuAdded = "shell.menu.added";
     public const string ShellRemoved = "shell.removed";
     public const string ShellFailed = "shell.failed";
@@ -2745,6 +2750,7 @@ public static partial class K
     public const string MacFinder = "mac.finder";
     public const string MacFinderNote = "mac.finderNote";
     public const string MacActionLabel = "mac.actionLabel";
+    public const string MacNewWindowActionLabel = "mac.newWindowActionLabel";
     public const string MacProjectFinder = "mac.projectFinder";
     public const string MacAssoc = "mac.assoc";
     public const string MacAssocItem = "mac.assocItem";

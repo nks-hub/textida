@@ -27,11 +27,10 @@ internal sealed partial class EditorSurface
     /// <summary>The lines edited since the last save changed (settled a moment after the typing).</summary>
     public event Action? EditedLinesChanged;
 
-    private void InitEditMarks()
-    {
-        Document.Changed += OnEditedText;
-        Doc.Doc.Saved += (_, _) => ForgetEdits();
-    }
+    private void InitEditMarks() => Document.Changed += OnEditedText;
+
+    /// <summary>A save forgets the marks; hooked with the other handlers of the document (<see cref="HookCoreDocument"/>).</summary>
+    private void OnSavedForEditMarks(object? sender, EventArgs e) => ForgetEdits();
 
     private void OnEditedText(object? sender, DocumentChangeEventArgs e)
     {

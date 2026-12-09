@@ -102,12 +102,13 @@ internal sealed partial class MainWindow
     {
         var wb = _app.Workbench;
         var menu = new ContextMenu();
-        foreach (var id in new[] { "nks.files.newFile", "nks.files.newFolder", "nks.files.duplicate", "nks.files.rename", "nks.files.move", "nks.files.delete", "nks.files.history", "nks.files.refresh", "nks.favorite.add", "nks.favorite.open" })
+        foreach (var id in new[] { "nks.files.newFile", "nks.files.newFolder", "nks.files.duplicate", "nks.files.rename", "nks.files.move", "nks.files.delete", "nks.files.history", "nks.files.refresh", "nks.favorite.add", "nks.favorite.open", "nks.files.openInNewWindow" })
         {
             if (!wb.Commands.TryGet(id, out var command)) continue;
             var item = new MenuItem { Header = wb.Strings.Get(command.TitleKey) };
             string commandId = id;
             item.Click += (_, _) => _ = wb.Commands.ExecuteAsync(commandId, new ShellContext(this, forMenu: true));
+            if (id == "nks.files.openInNewWindow") menu.Opening += (_, _) => item.IsVisible = SelectedFileRow is { Entry.IsDirectory: false }; // a file only
             menu.Items.Add(item);
         }
         var special = new MenuItem { Header = Loc.Get(K.SpecialMenu) };

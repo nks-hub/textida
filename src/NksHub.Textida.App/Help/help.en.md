@@ -938,6 +938,18 @@ commands: nks.window.new
 2. A second program window opens. Each window has its own documents and tabs.
 - When a window is closed, unsaved work stays in the journal and comes back at the next start.
 
+## [window.otherWindow] A file or a tab in a new window
+commands: nks.files.openInNewWindow
+1. Right-click a tab and choose Open in New Window. The file opens in a new window and the original tab stays.
+2. To take a tab along with its unsaved changes, choose Move to New Window in the menu of the tab. The tab leaves the old window and the new window holds the same document: text, caret, selection and undo history. Nothing is written to disk. A document shown in several views moves as a whole and has one view in the new window.
+3. In the Files panel, right-click a file and choose Open in New Window. A folder does not have the item.
+- Each window reads a file from the disk on its own. A tab with unsaved changes therefore does not offer Open in New Window, because the copy would not have the changes. Use Move to New Window.
+- Search results, a comparison, a tab of a plugin, a tab that is being saved or that a comparison or another tab uses, and the only document of a window cannot move. The menu then does not show the item.
+- Sharing the tab with an assistant and a live log view end with the move; switch them on again in the new window.
+- In Explorer, files get the entry Open with Textida in new window next to Open with Textida, and Finder has the quick action Open in Textida in New Window. They are added and removed together with Open with Textida. On the command line, `textida --new-window file` does the same.
+- A file with unsaved changes that you send to a new window from Explorer or from the command line stays in the window it is in, and the status bar says why.
+- When the file cannot be read, no new window opens and the status bar gives the reason.
+
 ## [window.split] Split view
 commands: nks.window.splitView, nks.window.moveToOtherGroup
 1. Ctrl+\ shows a second view of the same document in the group on the right. Both views share the text and the Undo history.
@@ -1980,7 +1992,7 @@ One list of the MCP servers your coding agents are set up with. Textida reads Cl
 ## [tools.shell] Explorer menu and file associations
 commands: nks.tools.shellMenuAdd, nks.tools.shellAssociate, nks.tools.shellRemove
 Windows only. Textida can add itself to the Explorer context menu of your user and to the Open with list. Nothing needs administrator rights, and only keys of Textida under HKEY_CURRENT_USER\Software\Classes are written. Keys of other programs, PSPad included, are not read or changed. Both commands work in the installed Textida.exe.
-1. Switch it on on the page System of the settings window, or choose Add Textida to the Explorer Menu in the command palette. Files get the entry Open with Textida; it starts Textida with the file, or hands the file to the Textida that is already running. On Windows 11 the entry is under Show more options.
+1. Switch it on on the page System of the settings window, or choose Add Textida to the Explorer Menu in the command palette. Files get the entry Open with Textida; it starts Textida with the file, or hands the file to the Textida that is already running. On Windows 11 the entry is under Show more options. Next to it comes the entry Open with Textida in new window, which opens the file in a new window.
 2. On the page System of the settings window, or with File Associations in the command palette, pick extensions. Choosing an extension in the list adds or removes Textida in its Open with list; Escape closes the list. No extension is associated until you choose it.
 3. To make Textida the default program of an extension, use Open with, Choose another app in Explorer. Windows keeps that choice to itself.
 4. Choose Remove Textida from Explorer in the command palette to delete the menu entry and every association that Textida added. The uninstaller does the same.
@@ -1996,7 +2008,7 @@ commands: nks.tools.macIntegration, nks.tools.macRemove
 macOS only, in the installed Textida (Textida.app). Textida adds nothing to your Mac until you switch an item on, and it writes only in your own folders; no change asks for an administrator password.
 1. Choose macOS Integration in the command palette. A window lists the three items; a switch takes effect at once and shows what the Mac says. The same switches are on the page System of the settings window.
 2. The textida command is a link named textida to the program, in /usr/local/bin when you may write there, otherwise in ~/bin. In the terminal, `textida file.txt` opens the file in the running Textida, `textida --wait file.txt` waits until its tab is closed, `textida --diff a b` compares two files. If the terminal does not find the command, the window shows the line that belongs in ~/.zprofile.
-3. The quick action Open in Textida is a file in ~/Library/Services. In Finder, right-click a file or folder, then Quick Actions, then Open in Textida. If it is not listed, switch it on in System Settings, Privacy & Security, Extensions, Finder.
+3. The quick action Open in Textida is a file in ~/Library/Services. In Finder, right-click a file or folder, then Quick Actions, then Open in Textida. If it is not listed, switch it on in System Settings, Privacy & Security, Extensions, Finder. With it comes the quick action Open in Textida in New Window, which is offered on files only and opens them in a new window.
 4. File types: Textida becomes the application that opens the extensions you tick. Before it does, the Mac remembers the application each extension had; switching an extension off gives it back. Files are opened in the Textida that is already running.
 5. Choose Remove Textida from macOS in the command palette (or Remove all in the window) to delete the link, the quick action and every association that Textida added.
 - A link or an action is removed only when it is Textida's own: a textida command that leads to another program, and an action that Textida did not write, are left alone.
