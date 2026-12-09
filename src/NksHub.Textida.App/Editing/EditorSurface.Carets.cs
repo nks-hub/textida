@@ -73,9 +73,20 @@ internal sealed partial class EditorSurface
     private void HookCoreDocument()
     {
         if (_hooked == Doc.Doc) return;
-        if (_hooked is not null) _hooked.Changed -= OnCoreChanged;
+        UnhookCoreDocument();
         _hooked = Doc.Doc;
         _hooked.Changed += OnCoreChanged;
+        _hooked.Changed += OnPeekTextChanged;
+        _hooked.Saved += OnSavedForEditMarks;
+    }
+
+    private void UnhookCoreDocument()
+    {
+        if (_hooked is null) return;
+        _hooked.Changed -= OnCoreChanged;
+        _hooked.Changed -= OnPeekTextChanged;
+        _hooked.Saved -= OnSavedForEditMarks;
+        _hooked = null;
     }
 
     private void OnCoreChanged(object? sender, NksHub.Textida.Core.Documents.DocumentChangedEventArgs e)
@@ -99,11 +110,19 @@ internal sealed partial class EditorSurface
         InvalidateCarets();
     }
 
-    /// <summary>Releases what the surface holds on the document; called when its tab closes.</summary>
+    /// <summary>
+    /// Releases what the surface holds on the document; called when its tab closes. The document can live on, in another view or another window,
+    /// so every handler of the surface on it is taken off: one left behind would run at each edit and keep the surface and its window alive.
+    /// </summary>
     public void Detach()
     {
         ReleaseTouch();
         EndSnippet();
+        CloseSignature();
+        Document.Changed -= OnEditedText;
+        Document.TextChanged -= OnHoverTextChanged;
+        if (_guarded is not null) _guarded.Changed -= OnTextChangedForWrap;
+        _guarded = null;
         Doc.LanguageChanged -= ApplyLogLevels;
         Doc.LogLevelsChanged -= ApplyLogLevels;
         Doc.LogHighlightChanged -= ApplyLogLevels;
@@ -114,8 +133,7 @@ internal sealed partial class EditorSurface
         }
         _gitMargin.Release();
         TextArea.LeftMargins.Remove(_gitMargin);
-        if (_hooked is not null) _hooked.Changed -= OnCoreChanged;
-        _hooked = null;
+        UnhookCoreDocument();
         Doc.Changed -= OnSecretStateMaybeChanged;
         Doc.LanguageChanged -= OnColorLanguageChanged;
         _blink?.Stop();

@@ -38,12 +38,14 @@ internal sealed partial class EditorSurface
     private void InitGitPeek()
     {
         TextArea.TextView.BackgroundRenderers.Add(new GitChangeStripLayer(this));
-        Doc.Doc.Changed += (_, _) =>
-        {
-            if (_peek is null) return;
-            if (Dispatcher.UIThread.CheckAccess()) CloseGitPeek();
-            else Dispatcher.UIThread.Post(CloseGitPeek);
-        };
+    }
+
+    /// <summary>An edit of the document closes the peek; hooked with the other handlers of the document (<see cref="HookCoreDocument"/>).</summary>
+    private void OnPeekTextChanged(object? sender, NksHub.Textida.Core.Documents.DocumentChangedEventArgs e)
+    {
+        if (_peek is null) return;
+        if (Dispatcher.UIThread.CheckAccess()) CloseGitPeek();
+        else Dispatcher.UIThread.Post(CloseGitPeek);
     }
 
     /// <summary>Updates the names and texts of the margin and of an open peek after the interface language changed.</summary>
