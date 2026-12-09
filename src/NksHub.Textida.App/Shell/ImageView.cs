@@ -37,6 +37,9 @@ internal sealed class ImageView : ScrollViewer, IDisposable
 
     private static readonly IBrush Checker = BuildChecker();
 
+    /// <summary>The turn to draw an SVG. A drawing cannot be stopped once the library has it, so several tabs with slow pictures draw one after another instead of taking every core at once.</summary>
+    internal static readonly SemaphoreSlim Gate = new(1, 1);
+
     private readonly OpenDocument _doc;
     private readonly Image _image = new() { Stretch = Stretch.Fill };
     private readonly Border _paper = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
@@ -210,7 +213,10 @@ internal sealed class ImageView : ScrollViewer, IDisposable
         if (!_rendering) RenderTask = RenderAsync();
     }
 
-    /// <summary>One drawing runs at a time off the UI thread; an edit or a zoom that comes meanwhile is picked up when it ends, so a slow picture never queues work.</summary>
+    /// <summary>
+    /// One view draws one step at a time off the UI thread, and <see cref="Gate"/> lets one view of the whole program draw at a time. An edit or a zoom that comes meanwhile is picked up when the
+    /// step ends, and the text is taken only when the turn of the view comes, so a slow picture never queues work and a view that waited never draws a text that is gone.
+    /// </summary>
     private async Task RenderAsync()
     {
         _rendering = true;
@@ -218,33 +224,42 @@ internal sealed class ImageView : ScrollViewer, IDisposable
         {
             while (!_closing.IsCancellationRequested && (_textDirty || _pixelsDirty))
             {
-                if (_textDirty)
+                await Gate.WaitAsync();
+                try
                 {
-                    _textDirty = false;
-                    _drawnDocument = _doc.Doc; // a reload swaps the document, and the new one counts its revisions from the start
-                    _drawnRevision = _doc.Doc.Revision;
-                    string text = _doc.TextBackend?.TextDocument.Text ?? "";
-                    long bytes = _doc.Doc.ByteLength;
-                    var (drawing, problem) = await Task.Run(() => Draw(text), CancellationToken.None);
-                    if (_closing.IsCancellationRequested) drawing?.Dispose();
-                    else Show(drawing, problem, bytes);
-                    continue;
+                    if (_closing.IsCancellationRequested) break;
+                    if (_textDirty)
+                    {
+                        _textDirty = false;
+                        _drawnDocument = _doc.Doc; // a reload swaps the document, and the new one counts its revisions from the start
+                        _drawnRevision = _doc.Doc.Revision;
+                        string text = _doc.TextBackend?.TextDocument.Text ?? "";
+                        long bytes = _doc.Doc.ByteLength;
+                        var (drawing, problem) = await Task.Run(() => Draw(text), CancellationToken.None);
+                        if (_closing.IsCancellationRequested) drawing?.Dispose();
+                        else Show(drawing, problem, bytes);
+                        continue;
+                    }
+                    _pixelsDirty = false;
+                    if (_drawing is not { } current) continue;
+                    double scale = _zoom * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
+                    Bitmap? pixels = await Task.Run(() =>
+                    {
+                        try { return current.Rasterize(scale); }
+                        catch (Exception) { return null; } // no memory for the pixels, or the library failed on a shape: the message of a damaged picture
+                    }, CancellationToken.None);
+                    if (_closing.IsCancellationRequested) pixels?.Dispose();
+                    else if (pixels is null) Show(null, new Issue(K.SvgBroken), _doc.Doc.ByteLength);
+                    else
+                    {
+                        _image.Source = pixels;
+                        _bitmap?.Dispose();
+                        _bitmap = pixels;
+                    }
                 }
-                _pixelsDirty = false;
-                if (_drawing is not { } current) continue;
-                double scale = _zoom * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
-                Bitmap? pixels = await Task.Run(() =>
+                finally
                 {
-                    try { return current.Rasterize(scale); }
-                    catch (Exception) { return null; } // no memory for the pixels, or the library failed on a shape: the message of a damaged picture
-                }, CancellationToken.None);
-                if (_closing.IsCancellationRequested) pixels?.Dispose();
-                else if (pixels is null) Show(null, new Issue(K.SvgBroken), _doc.Doc.ByteLength);
-                else
-                {
-                    _image.Source = pixels;
-                    _bitmap?.Dispose();
-                    _bitmap = pixels;
+                    Gate.Release();
                 }
             }
         }
@@ -255,11 +270,14 @@ internal sealed class ImageView : ScrollViewer, IDisposable
         }
     }
 
-    /// <summary>Reads the picture of an SVG text under the limits of the preview; the reason when there is none.</summary>
+    /// <summary>Reads the picture of an SVG text under the limits of the preview; the reason when there is none. Never throws, so the view always leaves its loading message.</summary>
     private static (SvgDrawing?, Issue?) Draw(string text)
     {
         if (text.Length > PluginLimits.PreviewLiveMaxChars) return (null, new Issue(K.PreviewLiveTooLarge));
-        var drawing = SvgDrawing.Load(text, out var source);
+        SvgDrawing? drawing;
+        SvgSource source;
+        try { drawing = SvgDrawing.Load(text, out source); }
+        catch (Exception) { return (null, new Issue(K.SvgBroken)); } // no memory, or a fault of the cleaning itself
         if (drawing is null)
             return (null, source.Problem switch
             {
@@ -268,8 +286,8 @@ internal sealed class ImageView : ScrollViewer, IDisposable
                 SvgProblem.TooComplex => new Issue(K.SvgTooComplex),
                 _ => new Issue(K.SvgBroken),
             });
-        if (drawing.Width * drawing.Height <= PluginLimits.PreviewImageMaxPixels) return (drawing, null);
-        var tooMany = new Issue(K.SvgTooManyPixels, ("width", (long)Math.Ceiling(drawing.Width)), ("height", (long)Math.Ceiling(drawing.Height)), ("limit", PluginLimits.PreviewImageMaxPixels / 1_000_000));
+        if (drawing.Fits) return (drawing, null);
+        var tooMany = new Issue(K.SvgTooManyPixels, ("width", (long)Math.Ceiling(drawing.Width)), ("height", (long)Math.Ceiling(drawing.Height)), ("limit", PluginLimits.PreviewImageMaxPixels / 1_000_000), ("side", SvgDrawing.MaxSide));
         drawing.Dispose();
         return (null, tooMany);
     }
@@ -282,7 +300,7 @@ internal sealed class ImageView : ScrollViewer, IDisposable
         _drawing = drawing;
         if (drawing is null)
         {
-            string? before = _problem?.Text;
+            string? before = _problem?.Key;
             _problem = problem ?? new Issue(K.SvgBroken);
             Info = null;
             _image.Source = null;
@@ -291,7 +309,7 @@ internal sealed class ImageView : ScrollViewer, IDisposable
             Cursor = Cursor.Default;
             SetMessage(_problem.Text);
             StateChanged?.Invoke();
-            if (before != _problem.Text) Announced?.Invoke(_problem.Text);
+            if (before != _problem.Key) Announced?.Invoke(_problem.Text); // not again for every place of the same error while the user types
             return;
         }
         _problem = null;

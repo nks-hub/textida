@@ -95,9 +95,10 @@ public class SvgPreviewTests : IDisposable
     }
 
     /// <summary>The pixels of the drawn picture as (blue, green, red, alpha).</summary>
-    private static (int Width, int Height, byte[] Bgra) Pixels(ImageView view)
+    private static (int Width, int Height, byte[] Bgra) Pixels(ImageView view) => Pixels(Assert.IsAssignableFrom<WriteableBitmap>(view.Surface.Source));
+
+    private static (int Width, int Height, byte[] Bgra) Pixels(WriteableBitmap bitmap)
     {
-        var bitmap = Assert.IsAssignableFrom<WriteableBitmap>(view.Surface.Source);
         using var buffer = bitmap.Lock();
         var bytes = new byte[buffer.RowBytes * buffer.Size.Height];
         Marshal.Copy(buffer.Address, bytes, 0, bytes.Length);
@@ -107,19 +108,43 @@ public class SvgPreviewTests : IDisposable
         return (buffer.Size.Width, buffer.Size.Height, packed);
     }
 
-    private static int Count(ImageView view, Func<byte, byte, byte, byte, bool> match)
+    private static int Count(byte[] p, Func<byte, byte, byte, byte, bool> match)
     {
-        var (_, _, p) = Pixels(view);
         int count = 0;
         for (int i = 0; i < p.Length; i += 4)
             if (match(p[i], p[i + 1], p[i + 2], p[i + 3])) count++;
         return count;
     }
 
-    private static int BluePixels(ImageView view) => Count(view, (b, g, r, a) => a > 200 && b > 200 && r < 60 && g < 60);
+    private static int BlueIn(byte[] pixels) => Count(pixels, (b, g, r, a) => a > 200 && b > 200 && r < 60 && g < 60);
 
     /// <summary>Pixels with any red in them: every picture, shape, gradient and style kept outside the document under test is red.</summary>
-    private static int RedPixels(ImageView view) => Count(view, (b, g, r, a) => a > 0 && r > 60 && b < 60 && g < 60);
+    private static int RedIn(byte[] pixels) => Count(pixels, (b, g, r, a) => a > 0 && r > 60 && b < 60 && g < 60);
+
+    private static int BluePixels(ImageView view) => BlueIn(Pixels(view).Bgra);
+
+    private static int RedPixels(ImageView view) => RedIn(Pixels(view).Bgra);
+
+    /// <summary>Draws a text with no view and counts its red and blue pixels; null when there is no picture. A text that is not cleaned goes into the library as it was written.</summary>
+    private static (int Red, int Blue)? Direct(string text, bool cleaned)
+    {
+        using var drawing = cleaned ? SvgDrawing.Load(text, out _) : SvgDrawing.Read(text);
+        if (drawing is not { Fits: true }) return null;
+        using var bitmap = (WriteableBitmap)drawing.Rasterize(1);
+        byte[] pixels = Pixels(bitmap).Bgra;
+        return (RedIn(pixels), BlueIn(pixels));
+    }
+
+    /// <summary>Runs <paramref name="draw"/> while the library may fetch from files and from the network, which the program never lets it; every class that draws SVG is in this collection, so none draws meanwhile.</summary>
+    private static T Fetching<T>(Func<T> draw)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(SvgDrawing).TypeHandle); // its settings are made before they are opened here and put back
+        Svg.SvgDocument.ResolveExternalImages = Svg.SvgDocument.ResolveExternalElements = Svg.SvgDocument.ResolveExternalXmlEntites = Svg.ExternalType.Local | Svg.ExternalType.Remote;
+        try { return draw(); }
+        finally { Svg.SvgDocument.ResolveExternalImages = Svg.SvgDocument.ResolveExternalElements = Svg.SvgDocument.ResolveExternalXmlEntites = Svg.ExternalType.None; }
+    }
+
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
 
     // ---- modes ----
 
@@ -319,6 +344,39 @@ public class SvgPreviewTests : IDisposable
         yield return ["style address", "<rect x=\"20\" width=\"20\" height=\"20\" style=\"fill:url(http://{0}/red.svg#g);background:url({1}/red.png);mask:url(red.svg#m)\"/><style>rect {{ cursor: url(http://{0}/c.cur), auto; }}</style>"];
         yield return ["base address", "<g xml:base=\"http://{0}/\"><image x=\"20\" width=\"20\" height=\"20\" href=\"red.png\"/><use href=\"red.svg#x\"/></g><g xml:base=\"{1}/\"><image x=\"20\" width=\"20\" height=\"20\" href=\"red.png\"/></g>"];
         yield return ["link and foreign content", "<a href=\"http://{0}/link\"><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/></a><foreignObject width=\"20\" height=\"20\"><img xmlns=\"http://www.w3.org/1999/xhtml\" src=\"http://{0}/red.png\"/></foreignObject>"];
+        yield return ["relative path that exists", "<image x=\"20\" width=\"20\" height=\"20\" href=\"{3}/red.png\"/><use x=\"20\" href=\"{3}/red.svg#x\"/>"];
+        yield return ["address in a style", "<image x=\"20\" width=\"20\" height=\"20\" style=\"href:http://{0}/red.png\"/><image x=\"20\" width=\"20\" height=\"20\" style=\"href:{1}/red.png\"/><image x=\"20\" width=\"20\" height=\"20\" style=\"xlink:href:http://{0}/red.png\"/>"
+            + "<use x=\"20\" style=\"href:{1}/red.svg#x\"/><use x=\"20\" style=\"href:http://{0}/red.svg#x\"/>"];
+        yield return ["address in a style sheet", "<style>image {{ href: http://{0}/red.png }} .f {{ href: {1}/red.png }} use {{ href: {1}/red.svg#x }}</style><image x=\"20\" width=\"20\" height=\"20\"/><image class=\"f\" x=\"20\" width=\"20\" height=\"20\"/><use x=\"20\"/>"];
+        yield return ["address without url", "<rect x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\" filter=\"http://{0}/red.svg#f\" clip-path=\"{1}/red.svg#c\" mask=\"http://{0}/red.svg#m\"/><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\" filter=\"{1}/red.svg#f\"/>"
+            + "<path d=\"M20 0L30 10L40 0\" fill=\"none\" stroke=\"#0000ff\" marker-start=\"http://{0}/red.svg#k\" marker-mid=\"{1}/red.svg#k\" marker-end=\"{3}/red.svg#k\"/><path d=\"M20 0L30 10L40 0\" fill=\"none\" style=\"marker-mid:http://{0}/red.svg#k\"/>"];
+        yield return ["base without a namespace", "<g base=\"http://{0}/\"><image x=\"20\" width=\"20\" height=\"20\" href=\"red.png\"/><use x=\"20\" href=\"red.svg#x\"/></g><g base=\"{1}/\"><image x=\"20\" width=\"20\" height=\"20\" href=\"red.png\"/><use x=\"20\" href=\"red.svg#x\"/></g>"];
+        yield return ["another namespace", "<g xmlns:x=\"urn:x\" x:base=\"{1}/\"><image x=\"20\" width=\"20\" height=\"20\" x:href=\"http://{0}/red.png\"/><image x=\"20\" width=\"20\" height=\"20\" x:href=\"{1}/red.png\"/><image x=\"20\" width=\"20\" height=\"20\" href=\"red.png\"/><use x=\"20\" x:href=\"{1}/red.svg#x\"/></g>"];
+        yield return ["animation", "<image x=\"20\" width=\"20\" height=\"20\"><set attributeName=\"href\" to=\"http://{0}/red.png\"/></image><image x=\"20\" width=\"20\" height=\"20\"><animate attributeName=\"href\" values=\"{1}/red.png;{1}/red.png\" dur=\"1s\" fill=\"freeze\"/></image>"
+            + "<use x=\"20\"><set attributeName=\"href\" to=\"{1}/red.svg#x\"/></use><use x=\"20\"><set attributeName=\"xlink:href\" to=\"http://{0}/red.svg#x\"/></use>"];
+        yield return ["variable", "<g style=\"--a: url(http://{0}/red.svg#g); --b: url({1}/red.svg#g)\"><rect x=\"20\" width=\"20\" height=\"20\" fill=\"var(--a)\" stroke=\"var(--b)\"/></g><style>svg {{ --c: url(http://{0}/red.svg#g) }} rect {{ stroke: var(--c) }}</style>"];
+    }
+
+    /// <summary>What the library draws when a text reaches it as it was written and names only things of its own document; the cleaning has to keep each of them from the picture.</summary>
+    public static IEnumerable<object[]> Hidden()
+    {
+        const string Target = "<defs><rect id=\"r\" width=\"20\" height=\"20\" fill=\"red\"/></defs>";
+        string nested = Convert.ToBase64String(Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><rect width=\"20\" height=\"20\" fill=\"red\"/></svg>"));
+        yield return ["address in a style", Target + "<use x=\"20\" style=\"href:#r\"/>"];
+        yield return ["address in a style sheet", Target + "<style>use { href: #r }</style><use x=\"20\"/>"];
+        yield return ["set", Target + "<use x=\"20\"><set attributeName=\"href\" to=\"#r\"/></use>"];
+        yield return ["animate", Target + "<use x=\"20\"><animate attributeName=\"href\" values=\"#r;#r\" dur=\"1s\" fill=\"freeze\"/></use>"];
+        yield return ["set of a paint", "<rect x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"><set attributeName=\"fill\" to=\"red\"/></rect>"];
+        yield return ["filter without url", "<filter id=\"f\"><feFlood flood-color=\"red\"/></filter><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\" filter=\"#f\"/>"];
+        yield return ["marker without url", "<marker id=\"k\" markerWidth=\"20\" markerHeight=\"20\"><rect width=\"20\" height=\"20\" fill=\"red\"/></marker><path d=\"M20 0L30 10L40 0\" fill=\"none\" stroke=\"#0000ff\" marker-mid=\"#k\"/>"];
+        yield return ["id of another namespace", "<defs xmlns:x=\"urn:x\"><rect x:id=\"r\" width=\"20\" height=\"20\" fill=\"red\"/></defs><use x=\"20\" href=\"#r\"/>"];
+        yield return ["first child", "<style>rect:first-child { fill: red }</style><g><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/></g>"];
+        yield return ["not", "<style>g:not(.a) rect { fill: red }</style><g><rect x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/></g>"];
+        yield return ["class outside ASCII", "<style>.č { fill: red }</style><rect class=\"č\" x=\"20\" width=\"20\" height=\"20\" fill=\"#0000ff\"/>"];
+        yield return ["variable", "<g style=\"--x: red\"><rect x=\"20\" width=\"20\" height=\"20\" fill=\"var(--x)\"/></g>"];
+        yield return ["variable in a style sheet", "<style>svg { --x: red } .v { fill: var(--x) }</style><rect class=\"v\" x=\"20\" width=\"20\" height=\"20\"/>"];
+        yield return ["document inside a picture", "<image x=\"20\" width=\"20\" height=\"20\" href=\"data:image/svg+xml;base64," + nested + "\"/>"];
+        yield return ["document inside a picture that is set", "<image x=\"20\" width=\"20\" height=\"20\"><set attributeName=\"href\" to=\"data:image/svg+xml;base64," + nested + "\"/></image>"];
     }
 
     /// <summary>The folder of the document holds a red picture, a red SVG and a style sheet that paints red; a drawing that read any of them shows red.</summary>
@@ -331,20 +389,96 @@ public class SvgPreviewTests : IDisposable
             _temp.Bytes("red.png", data.ToArray());
         }
         _temp.File("red.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><rect id=\"x\" width=\"20\" height=\"20\" fill=\"red\"/>"
-            + "<linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"red\"/></linearGradient></svg>");
+            + "<linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"red\"/></linearGradient>"
+            + "<filter id=\"f\"><feFlood flood-color=\"red\"/></filter><marker id=\"k\" markerWidth=\"20\" markerHeight=\"20\"><rect width=\"20\" height=\"20\" fill=\"red\"/></marker></svg>");
         _temp.File("red.css", ".r, rect { fill: red !important; }");
         _temp.File("red.txt", "red");
+    }
+
+    /// <summary>A listener that answers every address with the red picture, or with the red style sheet.</summary>
+    private CountingServer RedServer()
+    {
+        WriteRedFiles();
+        byte[] red = File.ReadAllBytes(Path.Combine(_temp.Path, "red.png"));
+        return new CountingServer { Respond = line => line.Contains(".css", StringComparison.Ordinal) ? Http.Ok(Encoding.UTF8.GetBytes(".r, rect { fill: red !important; }")) : Http.Ok(red) };
+    }
+
+    private string FolderAddress => new Uri(_temp.Path).AbsoluteUri.TrimEnd('/');
+
+    private string Filled(string body, CountingServer server) => Head + Blue + string.Format(System.Globalization.CultureInfo.InvariantCulture, body, server.Authority, FolderAddress, _temp.Path,
+        Path.GetRelativePath(Environment.CurrentDirectory, _temp.Path).Replace('\\', '/')) + "</svg>";
+
+    [AvaloniaFact]
+    public async Task With_neither_the_cleaning_nor_its_settings_the_library_fetches_and_reads_so_the_cases_below_can_fail()
+    {
+        using var server = RedServer();
+        string web = Head + Blue + "<image x=\"20\" width=\"20\" height=\"20\" href=\"http://" + server.Authority + "/red.png\"/></svg>";
+        string file = Head + Blue + "<image x=\"20\" width=\"20\" height=\"20\" href=\"" + FolderAddress + "/red.png\"/></svg>";
+
+        Assert.True(await Task.Run(() => Fetching(() => Direct(web, cleaned: false))).WaitAsync(Limit) is { Red: > 0 }, "the picture of the listener is drawn");
+        Assert.True(server.Connections > 0);
+        Assert.True(await Task.Run(() => Fetching(() => Direct(file, cleaned: false))).WaitAsync(Limit) is { Red: > 0 }, "the picture of the folder is drawn");
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Outside))]
+    public async Task Either_the_cleaning_or_the_settings_of_the_library_alone_keeps_the_drawing_inside_the_document(string what, string body)
+    {
+        using var server = RedServer();
+        string text = Filled(body, server);
+
+        var cleaned = await Task.Run(() => Fetching(() => Direct(text, cleaned: true))).WaitAsync(Limit); // the library may fetch whatever the cleaning lets through
+        Assert.True(cleaned is { Red: 0, Blue: > 0 }, $"{what}, cleaned and free to fetch: {cleaned}");
+
+        var written = await Task.Run(() => Direct(text, cleaned: false)).WaitAsync(Limit); // the library gets the text as it was written and only its settings hold
+        Assert.True(written is null or { Red: 0 }, $"{what}, not cleaned: {written}");
+
+        await Task.Delay(300); // a fetch that was started would have reached the listener by now
+        Assert.Equal(0, server.Connections);
+    }
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Hidden))]
+    public async Task What_the_library_would_draw_from_a_hidden_reference_is_not_drawn(string what, string body)
+    {
+        string text = Head + Blue + body + "</svg>";
+
+        Assert.True(await Task.Run(() => Direct(text, cleaned: false)).WaitAsync(Limit) is { Red: > 0 }, what + ": the library alone draws it, so the case tests something");
+        var cleaned = await Task.Run(() => Fetching(() => Direct(text, cleaned: true))).WaitAsync(Limit);
+        Assert.True(cleaned is { Red: 0, Blue: > 0 }, $"{what}: {cleaned}");
+
+        var view = await Open("hidden.svg", text);
+        Assert.True(view.Problem is null, $"{what}: {view.Problem}");
+        Assert.Equal(0, RedPixels(view));
+    }
+
+    [AvaloniaFact]
+    public async Task An_embedded_picture_is_drawn_by_its_bytes_and_a_packed_document_inside_one_is_not()
+    {
+        string png;
+        using (var bitmap = new SkiaSharp.SKBitmap(4, 4))
+        {
+            bitmap.Erase(SkiaSharp.SKColors.Blue);
+            using var data = bitmap.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+            png = Convert.ToBase64String(data.ToArray());
+        }
+        var named = await Task.Run(() => Direct(Head + "<image width=\"20\" height=\"20\" href=\"data:image/svg+xml;charset=utf-8;base64," + png + "\"/></svg>", cleaned: true)).WaitAsync(Limit);
+        Assert.True(named is { Blue: > 0 }, "a PNG named as SVG is drawn as the PNG it is");
+
+        using var packed = new MemoryStream();
+        using (var gzip = new System.IO.Compression.GZipStream(packed, System.IO.Compression.CompressionLevel.Optimal, leaveOpen: true))
+            gzip.Write(Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><rect width=\"20\" height=\"20\" fill=\"red\"/></svg>"));
+        string text = Head + Blue + "<image x=\"20\" width=\"20\" height=\"20\" href=\"data:image/png;base64," + Convert.ToBase64String(packed.ToArray()) + "\"/></svg>";
+        Assert.True(await Task.Run(() => Direct(text, cleaned: false)).WaitAsync(Limit) is { Red: > 0 }, "the library alone unpacks and draws it");
+        Assert.True(await Task.Run(() => Direct(text, cleaned: true)).WaitAsync(Limit) is { Red: 0, Blue: > 0 });
     }
 
     [AvaloniaTheory]
     [MemberData(nameof(Outside))]
     public async Task Drawing_connects_nowhere_and_reads_no_other_file(string what, string body)
     {
-        WriteRedFiles();
-        byte[] red = File.ReadAllBytes(Path.Combine(_temp.Path, "red.png"));
-        using var server = new CountingServer { Respond = line => line.Contains(".css", StringComparison.Ordinal) ? Http.Ok(Encoding.UTF8.GetBytes(".r, rect { fill: red !important; }")) : Http.Ok(red) };
-        string folder = new Uri(_temp.Path).AbsoluteUri.TrimEnd('/');
-        string text = Head + Blue + string.Format(System.Globalization.CultureInfo.InvariantCulture, body, server.Authority, folder, _temp.Path) + "</svg>";
+        using var server = RedServer();
+        string text = Filled(body, server);
 
         var side = await Open("outside.svg", text);
         Assert.True(side.Problem is null, $"{what}: {side.Problem}");
@@ -377,6 +511,8 @@ public class SvgPreviewTests : IDisposable
         Assert.Null(view.Problem);
         Assert.True(BluePixels(view) > 0, "the entity of the document itself is used");
         Assert.Equal(0, RedPixels(view));
+        Assert.True(await Task.Run(() => Fetching(() => Direct(external, cleaned: true))).WaitAsync(Limit) is { Red: 0, Blue: > 0 }, "cleaned, with the library free to fetch");
+        Assert.True(await Task.Run(() => Direct(external, cleaned: false)).WaitAsync(Limit) is null or { Red: 0 }, "not cleaned, with the settings of the library alone");
 
         var parameter = await Open("parameter.svg", "<!DOCTYPE svg [<!ENTITY % ext SYSTEM \"http://" + server.Authority + "/ext.dtd\"> %ext;]>" + Head + "<rect width=\"20\" height=\"20\" fill=\"&colour;\"/></svg>");
         Assert.NotNull(parameter.Problem);
@@ -425,8 +561,23 @@ public class SvgPreviewTests : IDisposable
         long before = GC.GetTotalMemory(true);
 
         var huge = await Open("huge.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000000\" height=\"1000000\"><rect width=\"10\" height=\"10\"/></svg>");
-        Assert.Equal(Loc.Get(K.SvgTooManyPixels, ("width", 1000000L), ("height", 1000000L), ("limit", PluginLimits.PreviewImageMaxPixels / 1_000_000)), huge.Problem);
+        Assert.Equal(Loc.Get(K.SvgTooManyPixels, ("width", 1000000L), ("height", 1000000L), ("limit", PluginLimits.PreviewImageMaxPixels / 1_000_000), ("side", SvgDrawing.MaxSide)), huge.Problem);
         Assert.Null(huge.Surface.Source);
+
+        // few pixels, and one side longer than any bitmap takes
+        var thin = await Open("thin.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0.01\" height=\"4e9\"><rect width=\"0.01\" height=\"10\"/></svg>");
+        Assert.Equal(Loc.Get(K.SvgTooManyPixels, ("width", 1L), ("height", 4000000000L), ("limit", PluginLimits.PreviewImageMaxPixels / 1_000_000), ("side", SvgDrawing.MaxSide)), thin.Problem);
+        Assert.Null(thin.Surface.Source);
+        using (var narrow = SvgDrawing.Read("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"0.01\" height=\"30000\"><rect width=\"0.01\" height=\"10\"/></svg>")!)
+        {
+            Assert.True(narrow.Fits);
+            foreach (double scale in new[] { 0.001, 1, 64 })
+            {
+                var size = narrow.PixelsAt(scale);
+                Assert.True(size is { Width: >= 1, Height: >= 1 } && size.Height <= SvgDrawing.MaxSide && (long)size.Width * size.Height <= PluginLimits.PreviewImageMaxPixels, $"{scale}: {size}");
+            }
+            narrow.Rasterize(64).Dispose();
+        }
 
         var box = await Open("box.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1e9 1e9\" width=\"1e9\" height=\"1e9\"><rect width=\"10\" height=\"10\"/></svg>");
         Assert.NotNull(box.Problem);
@@ -447,6 +598,84 @@ public class SvgPreviewTests : IDisposable
 
         Assert.True(GC.GetTotalMemory(true) - before < 256L << 20, "no giant bitmap was made");
         Assert.All(_w.Tabs, t => Assert.NotNull(t.Editor)); // the code of every one of them stays reachable
+    }
+
+    [AvaloniaFact]
+    public async Task Markers_and_patterns_that_multiply_show_the_message_and_a_flood_of_comments_is_drawn_in_time()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        string points = string.Join(' ', Enumerable.Range(0, 100).Select(i => $"{i % 20},{i / 20 % 20}"));
+
+        // measured in the library alone: 31 s
+        var markers = new StringBuilder(Head);
+        for (int k = 1; k <= 3; k++) markers.Append($"<marker id=\"m{k}\" markerWidth=\"2\" markerHeight=\"2\"><polyline points=\"{points}\" fill=\"none\" stroke=\"#0000ff\"{(k > 1 ? $" marker-mid=\"url(#m{k - 1})\"" : "")}/></marker>");
+        var marked = await Open("markers.svg", markers.Append($"<polyline points=\"{points}\" fill=\"none\" stroke=\"#0000ff\" marker-mid=\"url(#m3)\"/></svg>").ToString());
+        Assert.Equal(Loc.Get(K.SvgTooComplex), marked.Problem);
+
+        // measured in the library alone: over 90 s; the fill comes down from the group
+        var patterns = new StringBuilder(Head + "<pattern id=\"p0\" width=\"2\" height=\"2\" patternUnits=\"userSpaceOnUse\"><rect width=\"1\" height=\"1\" fill=\"#0000ff\"/></pattern>");
+        for (int k = 1; k <= 4; k++)
+            patterns.Append($"<pattern id=\"p{k}\" width=\"2\" height=\"2\" patternUnits=\"userSpaceOnUse\"><g fill=\"url(#p{k - 1})\">{string.Concat(Enumerable.Repeat("<rect width=\"1\" height=\"1\"/>", 30))}</g></pattern>");
+        var tiled = await Open("patterns.svg", patterns.Append("<rect width=\"20\" height=\"20\" fill=\"url(#p4)\"/></svg>").ToString());
+        Assert.Equal(Loc.Get(K.SvgTooComplex), tiled.Problem);
+
+        // measured before the fix: 32 s of cleaning
+        var flood = await Open("comments.svg", Head + "<style>" + string.Concat(Enumerable.Repeat("/**/", 200_000)) + "rect { stroke: #0000ff }</style>" + Blue + "</svg>");
+        Assert.Null(flood.Problem);
+        Assert.True(BluePixels(flood) > 0);
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), $"took {watch.Elapsed}");
+    }
+
+    [AvaloniaFact]
+    public async Task In_editing_the_screen_reader_hears_the_picture_and_the_message_when_it_cannot_be_drawn()
+    {
+        var view = await Open("said.svg", Head + Blue + "</svg>");
+        var tab = _w.Active!;
+        Assert.Equal(ViewMode.Edit, tab.Doc.Mode);
+        Assert.Contains("40 × 20 px", _w.AnnouncedText);
+
+        tab.Editor!.Document.Text = "<html/>";
+        await Until(() => view.Problem is not null, "the message of a text that is not SVG");
+        Assert.Equal(Loc.Get(K.SvgNotSvg), _w.AnnouncedText);
+
+        tab.Editor.Document.Text = Head + Blue + "</svg>";
+        await Until(() => view.Problem is null && view.RenderTask.IsCompleted, "the picture to come back");
+        Assert.Contains("40 × 20 px", _w.AnnouncedText);
+    }
+
+    [AvaloniaFact]
+    public async Task One_picture_is_drawn_at_a_time_and_a_tab_closed_while_it_waits_draws_nothing()
+    {
+        ImageView closed, waiting;
+        await ImageView.Gate.WaitAsync().WaitAsync(Limit); // another drawing has the turn
+        try
+        {
+            var gone = _w.OpenFile(_temp.File("gone.svg", Head + Blue + "</svg>"), null);
+            closed = PictureOf(gone);
+            var kept = _w.OpenFile(_temp.File("kept.svg", Head + Blue + "</svg>"), null);
+            waiting = PictureOf(kept);
+            for (int i = 0; i < 30; i++)
+            {
+                Dispatcher.UIThread.RunJobs();
+                await Task.Delay(10);
+            }
+            Assert.True(closed.Loading && waiting.Loading, "nothing is drawn until the turn comes");
+
+            _w.CloseTab(gone);
+            kept.Editor!.Document.Text = (Head + Blue + "</svg>").Replace("#0000ff", "#ff0000");
+        }
+        finally
+        {
+            ImageView.Gate.Release();
+        }
+
+        await Until(() => closed.RenderTask.IsCompleted, "the closed view to give up its turn");
+        Assert.Null(closed.Surface.Source);
+        Assert.Null(closed.Info);
+        Assert.Same(waiting, await Drawn());
+        Assert.True(RedPixels(waiting) > 0 && BluePixels(waiting) == 0, "the text is read when the turn comes, so the text that was replaced is never drawn");
+        Assert.Equal(1, ImageView.Gate.CurrentCount);
     }
 
     [AvaloniaFact]

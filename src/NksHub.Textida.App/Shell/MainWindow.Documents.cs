@@ -166,6 +166,7 @@ internal sealed partial class MainWindow
             AutomationProperties.SetName(surface, Loc.Get(K.A11yEditor));
             surface.Watermark = od.Path is null ? Loc.Get(K.EditorPlaceholder) : "";
             if (od.Mode == ViewMode.Edit) tab.ShowSidePreview(OffersSvgModes(od) ? new ImageView(od, vector: true) : new MarkdownPreview(this, od, surface));
+            if (tab.SidePicture is { } beside) WireImage(tab, beside);
         }
         else if (tab.Hex is { } hex) WireHex(tab, hex);
         else if (tab.Custom is ImageView image) WireImage(tab, image);
