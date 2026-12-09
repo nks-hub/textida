@@ -549,7 +549,7 @@ Eine Markdown-Datei (.md, .markdown) hat drei Modi. Lesen zeichnet die Seite üb
 
 ## [view.image] Bilder
 commands: nks.view.modeImage, nks.view.modeText
-Eine PNG-, JPEG-, GIF-, BMP-, WebP- oder ICO-Datei, die an ihren ersten Bytes und nicht an ihrem Namen erkannt wird, wird als Bild geöffnet. SVG ist Text und wird als Text geöffnet. Ein Bild wird nur angesehen; nichts darin lässt sich bearbeiten.
+Eine PNG-, JPEG-, GIF-, BMP-, WebP- oder ICO-Datei, die an ihren ersten Bytes und nicht an ihrem Namen erkannt wird, wird als Bild geöffnet. Eine SVG-Datei ist Text und hat eine eigene Vorschau, siehe SVG: Vorschau, Bearbeiten und Code. Ein Bild wird nur angesehen; nichts darin lässt sich bearbeiten.
 1. Das Bild wird an die Karte angepasst. Die Taste 0 passt es wieder an, 1 zeigt es in Originalgröße, Plus und Minus zoomen, und die Pfeiltasten, Bild auf, Bild ab, Pos1 und Ende verschieben es. Strg+Mausrad zoomt um den Zeiger, Ziehen mit der Maus verschiebt das Bild, und dasselbe tun die Befehle Ansicht, Vergrößerung, Vergrößern, Verkleinern und Originalgröße; Originalgröße passt das Bild an die Karte an.
 2. Die Leiste über dem Bild bietet Als Bild anzeigen, Als Text anzeigen und Als Hex anzeigen. Die Befehlspalette bietet Als Bild anzeigen und Bild als Text anzeigen; Strg+K und dann Strg+V (Ansicht, Ansichtsmodus, Anzeigemodus wechseln) geht zum nächsten Modus, und Strg+K und dann Strg+H schaltet Hex um. Die Datei wird nicht neu gelesen, Sie können also jederzeit zum Bild zurückkehren.
 3. Die Statusleiste zeigt das Format, die Größe in Pixeln, die Dateigröße und die Vergrößerung. Ein Screenreader liest dasselbe, wenn das Bild geöffnet wird und wenn sich die Vergrößerung ändert, und die Leiste nennt den aktiven Modus.
@@ -558,6 +558,15 @@ Eine PNG-, JPEG-, GIF-, BMP-, WebP- oder ICO-Datei, die an ihren ersten Bytes un
 - Eine Datei über der Grenze des Betrachters, ein Bild mit mehr Pixeln als seine Grenze, eine beschädigte Datei und eine Datei, die kein Bild ist, zeigen anstelle des Bildes eine Meldung, und die Leiste bietet Text und Hex an. Der Editor stürzt nicht ab, und die Pixel einer solchen Datei werden nicht erzeugt.
 - Wenn sich die Datei auf dem Datenträger ändert, wird das Bild sofort neu gelesen. Wird die Datei gelöscht, erscheint die übliche Leiste für eine fehlende Datei.
 - Bytes, die Sie in Hex ändern, zeigt das Bild bei der Rückkehr, gespeichert oder nicht.
+
+## [view.svg] SVG: Vorschau, Bearbeiten und Code
+Eine SVG-Datei (eine Datei mit der Endung `.svg`) wird als Code mit dem gezeichneten Bild daneben geöffnet. Das Bild wird aus dem Text im Editor gezeichnet, zeigt also auch nicht gespeicherte Änderungen, und kurz nach dem Tippen wird es neu gezeichnet.
+1. Die Leiste über dem Dokument bietet Vorschau, Bearbeiten und Code. Vorschau füllt die Karte mit dem Bild, Bearbeiten zeigt den Editor mit dem Bild daneben und Code nur den Text. Strg+K und dann Strg+V (Ansicht, Ansichtsmodus, Anzeigemodus wechseln) geht zum nächsten Modus. Das Fenster merkt sich den Modus der Datei, bis es geschlossen wird.
+2. Im Bild passt die Taste 0 es an die Karte an, 1 zeigt es in Originalgröße, Plus und Minus zoomen, und die Pfeiltasten, Bild auf, Bild ab, Pos1 und Ende verschieben es. Strg+Mausrad zoomt um den Zeiger, und Ziehen mit der Maus verschiebt das Bild. Das Bild wird für jede Vergrößerung neu gezeichnet und bleibt deshalb scharf. In der Vorschau wirken auch die Befehle Ansicht, Vergrößerung, Vergrößern, Verkleinern und Originalgröße auf das Bild.
+3. In der Vorschau zeigt die Statusleiste die Größe in Pixeln, die Dateigröße und die Vergrößerung. Ein Screenreader liest den Modus, wenn er wechselt, und in der Vorschau das Bild, wenn es erscheint, und die Vergrößerung, wenn sie sich ändert.
+- Das Zeichnen verlässt das Dokument nie. Skripte und Ereignisattribute werden verworfen, und ein Bild, ein Stylesheet, eine Schrift oder ein Element aus dem Web oder aus einer anderen Datei wird weder geladen noch gelesen. Verweise im Dokument (`#id`) und eingebettete Bilder (`data:` mit PNG, JPEG, GIF, BMP oder WebP) werden gezeichnet.
+- Text, der kein gültiges XML ist, zeigt statt des Bildes eine Meldung mit Zeile und Spalte des Fehlers, und der Code bleibt in den Modi Code und Bearbeiten. Eine Meldung zeigt auch ein Bild, das zu tief verschachtelt ist, auf sich selbst verweist, seine Verweise zu zu vielen Elementen vervielfacht oder mehr Pixel als die Grenze hat.
+- Eine für die Vorschau zu große Datei wird als Code mit einer Meldung geöffnet. Wo das Bild durchsichtig ist, scheint ein Schachbrett durch. Animationen werden nicht abgespielt, und ein Stil mit einem umgekehrten Schrägstrich wird ignoriert.
 
 ## [tools.keys] Schlüsselpfade in YAML und JSON
 commands: nks.tools.copyKeyPath, nks.tools.showKeys, nks.tools.goToKey, nks.tools.compareKeys

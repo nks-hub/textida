@@ -144,7 +144,7 @@ internal sealed partial class MainWindow
         var tab = od.Mode switch
         {
             ViewMode.Image => new DocTab(od, OptionsFor(od), new ImageView(od)),
-            ViewMode.Read => new DocTab(od, OptionsFor(od), new MarkdownPreview(this, od)),
+            ViewMode.Read => new DocTab(od, OptionsFor(od), OffersSvgModes(od) ? new ImageView(od, vector: true) : new MarkdownPreview(this, od)),
             _ => new DocTab(od, OptionsFor(od)),
         };
         if (tab.Surface is { } surface)
@@ -165,7 +165,7 @@ internal sealed partial class MainWindow
             ScheduleGitGutter(tab);
             AutomationProperties.SetName(surface, Loc.Get(K.A11yEditor));
             surface.Watermark = od.Path is null ? Loc.Get(K.EditorPlaceholder) : "";
-            if (od.Mode == ViewMode.Edit) tab.ShowSidePreview(new MarkdownPreview(this, od, surface));
+            if (od.Mode == ViewMode.Edit) tab.ShowSidePreview(OffersSvgModes(od) ? new ImageView(od, vector: true) : new MarkdownPreview(this, od, surface));
         }
         else if (tab.Hex is { } hex) WireHex(tab, hex);
         else if (tab.Custom is ImageView image) WireImage(tab, image);
@@ -228,7 +228,7 @@ internal sealed partial class MainWindow
                 tab.DropJson(OptionsFor(tab));
                 if (shown) SetJsonPretty(tab, true);
             }
-            if (tab.Surface is { } s && !od.IsLarge && (tab.SidePreview is null) == (od.Mode != ViewMode.Edit))
+            if (tab.Surface is { } s && !od.IsLarge && (tab.SidePreview is null && tab.SidePicture is null) == (od.Mode != ViewMode.Edit))
             {
                 s.BindDocument();
                 s.ApplyOptions(OptionsFor(tab));

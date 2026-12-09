@@ -61,4 +61,21 @@ public class ViewModeSessionTests : IDisposable
         Assert.True(restored.Doc.Doc.IsModified);
         Assert.Equal(3, restored.ModeBar!.Buttons.Count);
     }
+
+    [AvaloniaFact]
+    public void An_svg_tab_with_unsaved_text_comes_back_as_code_with_its_picture()
+    {
+        var w = _app.CreateWindow(null);
+        var logo = w.OpenFile(_temp.File("logo.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"/>"), null);
+        logo.Editor!.Document.Insert(0, "<!-- unsaved -->");
+
+        var w2 = Crash();
+        w2.RestoreFrom(_app.Journal);
+
+        var restored = w2.Tabs.Single(t => t.Path?.EndsWith("logo.svg", StringComparison.Ordinal) == true);
+        Assert.Equal(ViewMode.Edit, restored.Doc.Mode);
+        Assert.StartsWith("<!-- unsaved -->", restored.Editor!.Document.Text);
+        Assert.NotNull(restored.SidePicture);
+        Assert.Equal(3, restored.ModeBar!.Buttons.Count);
+    }
 }

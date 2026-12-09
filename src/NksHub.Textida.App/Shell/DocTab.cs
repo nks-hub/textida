@@ -57,6 +57,7 @@ internal sealed partial class DocTab
         Json?.Dispose();
         Structure?.Dispose();
         SidePreview?.Dispose();
+        SidePicture?.Dispose();
         if (Custom is ImageView or MarkdownPreview) ((IDisposable)Custom).Dispose();
         Minimap?.Dispose();
         Syntax?.Dispose();
@@ -183,10 +184,14 @@ internal sealed partial class DocTab
     /// <summary>The rendered page beside the editor in the editing mode of a Markdown file (P9.3.4); null in every other mode.</summary>
     public MarkdownPreview? SidePreview { get; private set; }
 
-    /// <summary>Puts the rendered page right of the editor, half the width of the tab, with a line between them.</summary>
-    public void ShowSidePreview(MarkdownPreview preview)
+    /// <summary>The drawn picture beside the editor in the editing mode of an SVG file (P9.3.5); null in every other mode.</summary>
+    public ImageView? SidePicture { get; private set; }
+
+    /// <summary>Puts the rendered page or the drawn picture right of the editor, half the width of the tab, with a line between them.</summary>
+    public void ShowSidePreview(Control preview)
     {
-        SidePreview = preview;
+        SidePreview = preview as MarkdownPreview;
+        SidePicture = preview as ImageView;
         var host = new Border { Child = preview, MinWidth = 200, Width = 420, [DockPanel.DockProperty] = Dock.Right };
         host.Classes.Add("splitpreview");
         Root.SizeChanged += (_, e) => host.Width = Math.Max(200, e.NewSize.Width / 2);

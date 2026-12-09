@@ -89,7 +89,7 @@ internal sealed partial class MainWindow
         if (tab.Paged is { } paged) return (paged.CaretOffset, paged.CaretOffset);
         if (tab.Hex is { } hex) return (hex.Editor.Anchor, hex.Editor.Caret);
         if (tab.Custom is MarkdownPreview page) return page.Selection;
-        return (0, 0);
+        return tab.Custom is ImageView picture ? picture.Selection : (0, 0);
     }
 
     /// <summary>Puts a view on byte offsets; in the text view a byte inside a character goes to the start of that character.</summary>
@@ -112,6 +112,7 @@ internal sealed partial class MainWindow
         }
         else if (tab.Paged is { } paged) paged.GoToOffset(caret);
         else if (tab.Custom is MarkdownPreview page) page.Selection = (anchor, caret);
+        else if (tab.Custom is ImageView picture) picture.Selection = (anchor, caret);
     }
 
     /// <summary>

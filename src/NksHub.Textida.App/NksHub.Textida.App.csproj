@@ -26,6 +26,8 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
     <PackageReference Include="Jint" Version="4.17.0" />
+    <!-- 4.9.1 on purpose: 5.0 to 5.1 give trim warnings in Svg.Model, 5.2 needs SkiaSharp 4, which Avalonia does not bring yet -->
+    <PackageReference Include="Svg.Skia" Version="4.9.1" />
     <PackageReference Include="WeCantSpell.Hunspell" Version="7.0.1" />
   </ItemGroup>
 

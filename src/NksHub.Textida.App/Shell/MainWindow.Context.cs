@@ -16,7 +16,7 @@ internal sealed partial class MainWindow
     internal static bool TextViewShown(DocTab? tab) => tab is { Custom: null, Hex: null, OverlayShown: false } && (tab.Surface is not null || tab.Paged is not null);
 
     /// <summary>The document of the tab is shown with a rendered Markdown page: reading, editing with the page beside it, or the live preview under the editor.</summary>
-    internal bool MarkdownPreviewShown(DocTab? tab) => tab is not null && (tab.Doc.Mode is ViewMode.Read or ViewMode.Edit || ReferenceEquals(_liveTab, tab));
+    internal bool MarkdownPreviewShown(DocTab? tab) => tab is not null && (tab.Doc.Mode is ViewMode.Read or ViewMode.Edit && !OffersSvgModes(tab.Doc) || ReferenceEquals(_liveTab, tab));
 
     /// <summary>The values of the keys that decide which items the menu shows, as one text; two equal texts mean the menu built for the first is right for the second.</summary>
     internal string MenuSignature()

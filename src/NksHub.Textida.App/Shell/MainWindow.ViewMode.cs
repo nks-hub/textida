@@ -10,7 +10,8 @@ using NksHub.Textida.Workbench.Commands;
 namespace NksHub.Textida.App.Shell;
 
 /// <summary>
-/// The view modes of a document (P3.6.11, P9.3.4) and the one switcher bar that changes them: a picture file is shown as a picture, as text or as hex; a Markdown file as reading, editing or source. The mode
+/// The view modes of a document (P3.6.11, P9.3.4, P9.3.5) and the one switcher bar that changes them: a picture file is shown as a picture, as text or as hex; a Markdown file as reading, editing or source;
+/// an SVG file as the drawn picture, as the code with the picture beside it, or as code. The mode
 /// belongs to the document, so all its tabs change together, and the window remembers it for the file until it closes. Changing it builds the views again over the same document, as the hex switch does,
 /// and carries the caret and the place on the page over.
 /// </summary>
@@ -36,7 +37,8 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>
-    /// How a file is shown when it is opened from disk: what the window remembers for it, else a picture by <c>files.imageOpen</c>, a Markdown file by <c>markdown.defaultMode</c>, anything else as text.
+    /// How a file is shown when it is opened from disk: what the window remembers for it, else a picture by <c>files.imageOpen</c>, a Markdown file by <c>markdown.defaultMode</c>, an SVG file as code with
+    /// the picture beside it, anything else as text.
     /// <paramref name="image"/> tells that the file starts like a picture.
     /// </summary>
     private ViewMode FirstMode(string path, out bool image)
@@ -46,16 +48,28 @@ internal sealed partial class MainWindow
         ViewMode wanted;
         if (image) wanted = settings.GetString("files.imageOpen") switch { "text" => ViewMode.Text, "hex" => ViewMode.Hex, _ => ViewMode.Image };
         else if (LanguageModes.ForPath(path).Id == "markdown") wanted = settings.GetString("markdown.defaultMode") switch { "edit" => ViewMode.Edit, "source" => ViewMode.Text, _ => ViewMode.Read };
+        else if (IsSvgPath(path)) wanted = ViewMode.Edit;
         else return _rememberedModes.TryGetValue(path, out var dataMode) ? dataMode : ViewMode.Text;
         return _rememberedModes.TryGetValue(path, out var kept) ? kept : wanted;
     }
 
     private static bool OffersMarkdownModes(OpenDocument od) => od.Language.Id == "markdown" && !od.IsResults && !od.IsVirtual && !od.IsLarge;
 
-    /// <summary>The modes the switcher bar of a document offers, in order; none for a document without modes.</summary>
+    private static bool IsSvgPath(string? path) => string.Equals(Path.GetExtension(path), ".svg", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>An SVG file is XML with a <c>.svg</c> name; a text that only looks like one, or a file given another language, is not drawn.</summary>
+    internal static bool OffersSvgModes(OpenDocument od) => od.Language.Id == "xml" && IsSvgPath(od.Path) && !od.IsResults && !od.IsVirtual && !od.IsLarge && !od.IsImageFile;
+
+    /// <summary>The document has a drawn form that fills the tab or stands beside the editor: the page of a Markdown file, the picture of an SVG file.</summary>
+    private static bool OffersPreviewModes(OpenDocument od) => OffersMarkdownModes(od) || OffersSvgModes(od);
+
+    /// <summary>
+    /// The modes the switcher bar of a document offers, in order; none for a document without modes. An SVG file shown as one of the data views of XML has the bar of those views, and its own again when
+    /// it is back in the code.
+    /// </summary>
     internal static IReadOnlyList<ViewMode> ModesOf(OpenDocument od) =>
         od.IsResults || od.IsVirtual ? [] : od.IsImageFile ? [ViewMode.Image, ViewMode.Text, ViewMode.Hex]
-        : OffersMarkdownModes(od) ? [ViewMode.Read, ViewMode.Edit, ViewMode.Text]
+        : OffersMarkdownModes(od) || OffersSvgModes(od) && !IsDataMode(od.Mode) ? [ViewMode.Read, ViewMode.Edit, ViewMode.Text]
         : OffersStructuredModes(od) ? [ViewMode.Text, ViewMode.Tree, ViewMode.Table, ViewMode.Graph, ViewMode.StructureSplit]
         : OffersDelimitedModes(od) ? [ViewMode.Text, ViewMode.Table] : [];
 
@@ -66,7 +80,7 @@ internal sealed partial class MainWindow
     internal static bool CanShow(OpenDocument od, ViewMode mode) => mode switch
     {
         ViewMode.Image => od.IsImageFile,
-        ViewMode.Read or ViewMode.Edit => OffersMarkdownModes(od) && PreviewFits(od),
+        ViewMode.Read or ViewMode.Edit => OffersPreviewModes(od) && PreviewFits(od),
         ViewMode.Tree or ViewMode.Graph or ViewMode.StructureSplit => OffersStructuredModes(od),
         ViewMode.Table => OffersStructuredModes(od) || OffersDelimitedModes(od),
         _ => true,
@@ -75,7 +89,7 @@ internal sealed partial class MainWindow
     /// <summary>The name of a mode for the bar of the document, the status and the screen reader.</summary>
     internal static string ModeName(OpenDocument od, ViewMode mode) => Loc.Get(mode switch
     {
-        ViewMode.Read => K.ViewModeRead,
+        ViewMode.Read => OffersSvgModes(od) ? K.ViewModePreview : K.ViewModeRead,
         ViewMode.Edit => K.ViewModeEdit,
         ViewMode.Hex => K.ViewModeHex,
         ViewMode.Image => K.ViewModeImage,
@@ -83,7 +97,7 @@ internal sealed partial class MainWindow
         ViewMode.Table => K.StructureModeTable,
         ViewMode.Graph => K.StructureModeGraph,
         ViewMode.StructureSplit => K.StructureModeSplit,
-        _ => od.IsImageFile ? K.ViewModeText : K.ViewModeSource,
+        _ => od.IsImageFile ? K.ViewModeText : OffersSvgModes(od) && !IsDataMode(od.Mode) ? K.ViewModeCode : K.ViewModeSource,
     });
 
     private static string ButtonLabel(ViewMode mode) => Loc.Get(mode switch { ViewMode.Image => K.ViewModeShowImage, ViewMode.Hex => K.ViewModeShowHex, _ => K.ViewModeShowText });
@@ -96,7 +110,7 @@ internal sealed partial class MainWindow
         if (tab.Custom is not (null or ImageView or MarkdownPreview) || ModesOf(od) is not { Count: > 0 } modes) return null;
         bool picture = od.IsImageFile;
         var items = modes.Select(m => (m, picture ? ButtonLabel(m) : ModeName(od, m))).ToList();
-        return new ViewModeBar(Loc.Get(K.ViewModeBar, ("mode", ModeName(od, od.Mode))), items, od.Mode, mode => _ = ChooseModeAsync(tab, mode, fromBar: true), picture ? "view.image" : "view.markdownModes");
+        return new ViewModeBar(Loc.Get(K.ViewModeBar, ("mode", ModeName(od, od.Mode))), items, od.Mode, mode => _ = ChooseModeAsync(tab, mode, fromBar: true), picture ? "view.image" : OffersSvgModes(od) ? "view.svg" : "view.markdownModes");
     }
 
     /// <summary>The status line of a picture (size in pixels, format, size of the file, zoom) and of the page of a Markdown file; the mode stands at the right.</summary>
@@ -120,10 +134,10 @@ internal sealed partial class MainWindow
         foreach (var view in od.Views) RefreshModeBar(view);
     }
 
-    /// <summary>The language of a document changed: a file that is Markdown now gets the bar, one that no longer is loses it and its page.</summary>
+    /// <summary>The language of a document changed: a file that is Markdown or SVG now gets the bar, one that no longer is loses it and its page or picture.</summary>
     private void OnLanguageChangedForModes(OpenDocument od)
     {
-        if (od.Mode is ViewMode.Read or ViewMode.Edit && !OffersMarkdownModes(od)
+        if (od.Mode is ViewMode.Read or ViewMode.Edit && (!OffersPreviewModes(od) || od.Views.Any(v => (v.Custom ?? v.SidePicture) is ImageView != OffersSvgModes(od)))
             || IsDataMode(od.Mode) && !CanShow(od, od.Mode)) SetViewMode(od, ViewMode.Text);
         else RefreshModeBars(od);
         RefreshMenuIfContextChanged();
@@ -135,7 +149,7 @@ internal sealed partial class MainWindow
         foreach (var od in _docs) RefreshModeBars(od);
         foreach (var tab in Tabs)
         {
-            (tab.Custom as ImageView)?.Retranslate();
+            (tab.Custom as ImageView ?? tab.SidePicture)?.Retranslate();
             (tab.Custom as MarkdownPreview ?? tab.SidePreview)?.Retranslate();
         }
     }
@@ -280,7 +294,7 @@ internal sealed partial class MainWindow
         if (failure is not null) SetStatusMessage(Loc.Get(K.HexSwitchFailed, ("reason", failure.Message)));
         else
         {
-            if (od.Path is { } path && (od.IsImageFile || od.Language.Id == "markdown")) _rememberedModes[path] = od.Mode;
+            if (od.Path is { } path && (od.IsImageFile || od.Language.Id == "markdown" || OffersSvgModes(od))) _rememberedModes[path] = od.Mode;
             Announce(Loc.Get(K.ViewModeBar, ("mode", ModeName(od, od.Mode))));
         }
         if (activeTab is not null)

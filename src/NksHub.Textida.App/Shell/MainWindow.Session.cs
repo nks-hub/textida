@@ -80,6 +80,7 @@ internal sealed partial class MainWindow
                 try { od.ChooseMode(mode); }
                 catch (Exception e) when (e is NotSupportedException or InvalidOperationException or OutOfMemoryException) { } // the tab stays text, and the bar offers the picture
             }
+            else if (OffersSvgModes(od) && CanShow(od, ViewMode.Edit)) od.ChooseMode(ViewMode.Edit); // the editor stays, so text that was not saved is there
             Adopt(od);
             return opened[rd.DocId] = od;
         }

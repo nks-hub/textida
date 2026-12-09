@@ -1351,7 +1351,7 @@
       "title": "cmd.view.cycleMode",
       "category": "cat.view",
       "icon": "text",
-      "when": "imageFile || language == 'markdown'",
+      "when": "imageFile || language == 'markdown' || fileKind == 'image' && language == 'xml'",
       "enablement": "hasDocument"
     },
     {

@@ -19,10 +19,14 @@ Libraries that ship with Textida: for remote files (`NksHub.Textida.Remote`), fo
 | [Microsoft.ML.Tokenizers](https://github.com/dotnet/machinelearning) | 2.0.1 | MIT, Copyright (c) .NET Foundation and Contributors | Exact token count of the OpenAI preset |
 | [Microsoft.ML.Tokenizers.Data.O200kBase](https://github.com/dotnet/machinelearning) | 2.0.1 | MIT, Copyright (c) .NET Foundation and Contributors | The o200k_base vocabulary of OpenAI tiktoken (MIT, Copyright (c) 2022 OpenAI, Shantanu Jain) |
 | [Google.Protobuf](https://github.com/protocolbuffers/protobuf) | 3.30.2 | BSD-3-Clause, Copyright 2008 Google Inc. | Dependency of Microsoft.ML.Tokenizers |
+| [Svg.Skia](https://github.com/wieslawsoltes/Svg.Skia) | 4.9.1 | MIT, Copyright (c) Wiesław Šoltés | Drawing of SVG files in the preview |
+| [Svg.Model, Svg.SceneGraph, Svg.Animation, ShimSkiaSharp](https://github.com/wieslawsoltes/Svg.Skia) | 4.9.1 | MIT, Copyright (c) Wiesław Šoltés | Parts of Svg.Skia |
+| [Svg.Custom](https://github.com/wieslawsoltes/Svg.Skia) | 4.9.1 | MS-PL, Copyright (c) Wiesław Šoltés; built from the sources of [SVG.NET](https://github.com/svg-net/SVG) (MS-PL) | SVG document model used by Svg.Skia |
+| [ExCSS](https://github.com/TylerBrinks/ExCSS) | 4.3.1 | MIT, Copyright (c) Tyler Brinks | CSS parser used by Svg.Custom |
 
 Test-only (not shipped): FubarDev.FtpServer 3.1.2 (MIT), the in-process FTPS server of the remote tests; paramiko (LGPL-2.1), started as a separate process by the SFTP tests and never linked or distributed.
 
-All MIT licences require the copyright notice and the permission notice to travel with copies of the software; the full texts are in the NuGet packages of the versions above.
+All MIT licences require the copyright notice and the permission notice to travel with copies of the software; the full texts are in the NuGet packages of the versions above. Svg.Custom is under the Microsoft Public License ([MS-PL](https://licenses.nuget.org/MS-PL)) and ships here in compiled form only, under that licence.
 
 ## Plugin validator
 

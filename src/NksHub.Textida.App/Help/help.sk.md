@@ -549,7 +549,7 @@ Súbor Markdown (.md, .markdown) má tri režimy. Čítanie vykreslí stránku c
 
 ## [view.image] Obrázky
 commands: nks.view.modeImage, nks.view.modeText
-Súbor PNG, JPEG, GIF, BMP, WebP alebo ICO, ktorý sa spozná podľa prvých bajtov a nie podľa názvu, sa otvorí ako obrázok. SVG je text a otvorí sa ako text. Obrázok sa len prezerá; nič v ňom nejde upravovať.
+Súbor PNG, JPEG, GIF, BMP, WebP alebo ICO, ktorý sa spozná podľa prvých bajtov a nie podľa názvu, sa otvorí ako obrázok. Súbor SVG je text a má vlastný náhľad, pozri SVG: náhľad, úpravy a kód. Obrázok sa len prezerá; nič v ňom nejde upravovať.
 1. Obrázok je prispôsobený karte. Kláves 0 ho znova prispôsobí, 1 ho ukáže v pôvodnej veľkosti, plus a mínus približujú a odďaľujú a šípky, Page Up, Page Down, Home a End ním posúvajú. Ctrl+koliesko približuje okolo ukazovateľa, ťahanie myšou obrázok posúva a to isté robia príkazy Zobraziť, Lupa, Priblížiť, Oddialiť a Pôvodná veľkosť; Pôvodná veľkosť obrázok prispôsobí karte.
 2. Lišta nad obrázkom ponúka Zobraziť ako obrázok, Zobraziť ako text a Zobraziť ako hex. Paleta príkazov ponúka Zobraziť ako obrázok a Zobraziť obrázok ako text, Ctrl+K a potom Ctrl+V (Zobraziť, Režim zobrazenia, Prepnúť režim zobrazenia) prejde na ďalší režim a Ctrl+K a potom Ctrl+H prepína hex. Súbor sa nečíta znova, takže sa k obrázku môžete kedykoľvek vrátiť.
 3. Stavový riadok ukazuje formát, rozmery v bodoch, veľkosť súboru a priblíženie. Čítačka obrazovky prečíta to isté pri otvorení obrázka a pri zmene priblíženia a lišta pomenuje zapnutý režim.
@@ -558,6 +558,15 @@ Súbor PNG, JPEG, GIF, BMP, WebP alebo ICO, ktorý sa spozná podľa prvých baj
 - Súbor väčší než limit prehliadača, obrázok s viac bodmi než je jeho limit, poškodený súbor a súbor, ktorý nie je obrázok, ukážu namiesto obrázka hlášku a lišta ponúkne text a hex. Editor nepadne a body takého súboru sa nevytvoria.
 - Keď sa súbor na disku zmení, obrázok sa hneď načíta znova. Keď sa súbor zmaže, objaví sa obvyklá lišta chýbajúceho súboru.
 - Bajty, ktoré zmeníte v hexe, obrázok ukáže po návrate, či sú uložené, alebo nie.
+
+## [view.svg] SVG: náhľad, úpravy a kód
+Súbor SVG (súbor s príponou `.svg`) sa otvorí ako kód s vykresleným obrázkom vedľa. Obrázok sa kreslí z textu v editore, takže ukazuje aj neuložené zmeny, a chvíľu po dopísaní sa nakreslí znova.
+1. Lišta nad dokumentom ponúka Náhľad, Úpravy a Kód. Náhľad vyplní kartu obrázkom, Úpravy ukážu editor s obrázkom vedľa a Kód len text. Ctrl+K a potom Ctrl+V (Zobraziť, Režim zobrazenia, Prepnúť režim zobrazenia) prejde na ďalší režim. Okno si režim súboru pamätá, kým sa nezavrie.
+2. V obrázku kláves 0 obrázok prispôsobí karte, 1 ho ukáže v pôvodnej veľkosti, plus a mínus približujú a odďaľujú a šípky, Page Up, Page Down, Home a End ním posúvajú. Ctrl+koliesko približuje okolo ukazovateľa a ťahanie myšou obrázok posúva. Obrázok sa pre každé priblíženie nakreslí znova, takže zostáva ostrý. V Náhľade na obrázok pôsobia aj príkazy Zobraziť, Lupa, Priblížiť, Oddialiť a Pôvodná veľkosť.
+3. V Náhľade stavový riadok ukazuje rozmery v bodoch, veľkosť súboru a priblíženie. Čítačka obrazovky prečíta režim, keď sa zmení, a v Náhľade obrázok, keď sa objaví, a priblíženie, keď sa zmení.
+- Kreslenie nikdy neopustí dokument. Skripty a atribúty udalostí sa zahodia a obrázok, štýl, písmo ani prvok z webu alebo z iného súboru sa nesťahuje ani nečíta. Odkazy vnútri dokumentu (`#id`) a vložené obrázky (`data:` s PNG, JPEG, GIF, BMP alebo WebP) sa kreslia.
+- Text, ktorý nie je platné XML, ukáže namiesto obrázka hlášku s riadkom a stĺpcom chyby a kód zostáva v režimoch Kód a Úpravy. Hlášku ukáže aj obrázok, ktorý je vnorený príliš hlboko, odkazuje sám na seba, násobí odkazy do príliš veľa prvkov alebo má viac bodov, než je limit.
+- Súbor príliš veľký na náhľad sa otvorí ako kód s hláškou. Kde je obrázok priehľadný, presvitá šachovnica. Animácie sa neprehrávajú a štýl, ktorý obsahuje spätnú lomku, sa ignoruje.
 
 ## [tools.keys] Cesty kľúčov v YAML a JSON
 commands: nks.tools.copyKeyPath, nks.tools.showKeys, nks.tools.goToKey, nks.tools.compareKeys

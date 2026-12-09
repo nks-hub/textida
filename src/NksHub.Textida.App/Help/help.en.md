@@ -549,7 +549,7 @@ A Markdown file (.md, .markdown) has three modes. Reading draws the page over th
 
 ## [view.image] Pictures
 commands: nks.view.modeImage, nks.view.modeText
-A PNG, JPEG, GIF, BMP, WebP or ICO file, recognised by its first bytes and not by its name, opens as a picture. SVG is text and opens as text. A picture is view only; nothing in it can be edited.
+A PNG, JPEG, GIF, BMP, WebP or ICO file, recognised by its first bytes and not by its name, opens as a picture. An SVG file is text and has its own preview, see SVG pictures: preview, editing and code. A picture is view only; nothing in it can be edited.
 1. The picture is fitted to the tab. The key 0 fits it again, 1 shows it at its real size, plus and minus zoom, and the arrow keys, Page Up, Page Down, Home and End move it. Ctrl+wheel zooms around the pointer, dragging with the mouse moves the picture, and View, Zoom, Zoom In, Zoom Out and Reset Zoom do the same; Reset Zoom fits the picture to the tab.
 2. The bar above the picture offers Show as picture, Show as text and Show as hex. The command palette has Show as Picture and Show Picture as Text, Ctrl+K then Ctrl+V (View, View Mode, Cycle View Mode) goes to the next mode, and Ctrl+K then Ctrl+H toggles hex. The file is not read again, so you can come back to the picture at any time.
 3. The status bar shows the format, the size in pixels, the size of the file and the zoom. A screen reader reads the same when the picture opens and when the zoom changes, and the bar names the mode that is on.
@@ -558,6 +558,15 @@ A PNG, JPEG, GIF, BMP, WebP or ICO file, recognised by its first bytes and not b
 - A file larger than the limit of the viewer, a picture with more pixels than its limit, a damaged file and a file that is not a picture show a message in place of the picture, and the bar offers text and hex. The editor does not stop, and the pixels of such a file are not made.
 - When the file changes on disk, the picture is read again at once. If the file is deleted, the usual bar of a missing file appears.
 - Bytes you change in hex are what the picture shows when you come back to it, saved or not.
+
+## [view.svg] SVG pictures: preview, editing and code
+An SVG file (a file with the `.svg` name) opens as code with the drawn picture beside it. The picture is drawn from the text in the editor, so it shows changes you have not saved, and it is drawn again a moment after you stop typing.
+1. The bar above the document offers Preview, Editing and Code. Preview fills the tab with the picture, Editing shows the editor with the picture beside it, and Code shows the text only. Ctrl+K then Ctrl+V (View, View Mode, Cycle View Mode) goes to the next mode. The window remembers the mode of the file until it closes.
+2. In the picture the key 0 fits it to the tab, 1 shows it at its real size, plus and minus zoom, and the arrow keys, Page Up, Page Down, Home and End move it. Ctrl+wheel zooms around the pointer and dragging with the mouse moves the picture. The picture is drawn again for each zoom, so it stays sharp. In Preview the commands View, Zoom, Zoom In, Zoom Out and Reset Zoom work on the picture too.
+3. In Preview the status bar shows the size in pixels, the size of the file and the zoom. A screen reader reads the mode when it changes, and in Preview the picture when it appears and the zoom when it changes.
+- The drawing never leaves the document. Scripts and event attributes are dropped, and a picture, a style sheet, a font or an element from the web or from another file is neither fetched nor read. References inside the document (`#id`) and embedded pictures (`data:` with PNG, JPEG, GIF, BMP or WebP) are drawn.
+- Text that is not valid XML shows a message with the line and column of the error in place of the picture, and the code stays in Code and Editing. A picture that nests too deep, refers to itself, multiplies its references into too many elements or has more pixels than the limit shows a message too.
+- A file too large for the preview opens as code with a message. Where the picture is transparent a checkerboard shows through. Animations are not played, and a style that contains a backslash is ignored.
 
 ## [tools.keys] Key paths in YAML and JSON
 commands: nks.tools.copyKeyPath, nks.tools.showKeys, nks.tools.goToKey, nks.tools.compareKeys

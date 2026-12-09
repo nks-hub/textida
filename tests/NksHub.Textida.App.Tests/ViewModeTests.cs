@@ -193,14 +193,14 @@ public class ViewModeTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_svg_stays_text_and_a_file_with_a_picture_name_that_is_not_a_picture_stays_text()
+    public async Task A_svg_keeps_its_editor_and_a_file_with_a_picture_name_that_is_not_a_picture_stays_text()
     {
         var svg = _w.OpenFile(_temp.File("logo.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>"), null);
         Assert.NotNull(svg.Surface);
-        Assert.Equal(ViewMode.Text, svg.Doc.Mode);
+        Assert.Equal(ViewMode.Edit, svg.Doc.Mode); // the code with its picture beside it, see SvgPreviewTests
         Assert.False(svg.Doc.IsImageFile);
         Assert.NotNull(svg.ModeBar);
-        Assert.Contains(ViewMode.Tree, MainWindow.ModesOf(svg.Doc));
+        Assert.True(MainWindow.CanShow(svg.Doc, ViewMode.Tree));
         var fake = _w.OpenFile(_temp.File("fake.png", "BMW is a car maker, and this plain text file begins with two letters of a bitmap."), null);
         Assert.NotNull(fake.Surface);
         Assert.Equal(ViewMode.Text, fake.Doc.Mode);
