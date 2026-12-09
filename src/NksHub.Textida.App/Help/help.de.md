@@ -942,7 +942,7 @@ commands: nks.window.new
 commands: nks.files.openInNewWindow
 1. Klicken Sie mit der rechten Maustaste auf einen Tab und wählen Sie In neuem Fenster öffnen. Die Datei öffnet sich in einem neuen Fenster, der ursprüngliche Tab bleibt.
 2. Soll ein Tab samt ungespeicherten Änderungen umziehen, wählen Sie im Menü des Tabs In neues Fenster verschieben. Der Tab verlässt das alte Fenster, und das neue Fenster zeigt dasselbe Dokument: Text, Cursor, Auswahl und Rückgängig-Verlauf. Auf die Festplatte wird nichts geschrieben. Ein Dokument mit mehreren Ansichten zieht als Ganzes um und hat im neuen Fenster eine Ansicht.
-3. Klicken Sie im Panel Dateien mit der rechten Maustaste auf eine Datei und wählen Sie In neuem Fenster öffnen. Ein Ordner öffnet sich im neuen Fenster als Wurzel eines Projekts.
+3. Klicken Sie im Panel Dateien mit der rechten Maustaste auf eine Datei und wählen Sie In neuem Fenster öffnen. Bei einem Ordner gibt es den Eintrag nicht.
 - Jedes Fenster liest eine Datei selbst von der Festplatte. Ein Tab mit ungespeicherten Änderungen bietet In neuem Fenster öffnen deshalb nicht an, denn die Kopie hätte die Änderungen nicht. Verwenden Sie In neues Fenster verschieben.
 - Suchergebnisse, ein Vergleich, der Tab eines Plugins, ein Tab, der gerade gespeichert wird oder den ein Vergleich oder ein anderer Tab verwendet, und das einzige Dokument eines Fensters lassen sich nicht verschieben. Der Eintrag fehlt dann im Menü.
 - Die Freigabe des Tabs für einen Assistenten und die Live-Ansicht eines Logs enden mit dem Verschieben; schalten Sie sie im neuen Fenster wieder ein.

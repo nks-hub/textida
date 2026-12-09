@@ -364,13 +364,14 @@ internal sealed partial class MainWindow
     private static bool IsPlainDocument(OpenDocument od) => od is { IsResults: false, IsVirtual: false, TitleOverride: null, Converted: null, Source: null };
 
     /// <summary>
-    /// True when the document of the tab can go to a new window as it is: a plain document that is not being saved, that no comparison, fragment or change review of this window reads,
+    /// True when the document of the tab can go to a new window as it is: a plain document that is not being saved or sent to its server, that no comparison, fragment or change review of this window reads,
     /// and that is not the only document here (the new window would only replace this one).
     /// </summary>
     internal bool CanMoveToNewWindow(DocTab tab)
     {
         var od = tab.Doc;
         return _docs.Count > 1 && IsPlainDocument(od) && !od.Doc.IsSaving && !od.SaveInFlight && od.BackgroundSave is not { IsCompleted: false }
+            && !(od.RemoteCopy is not null && _remoteTransfer is not null) // a transfer of this window may be sending it
             && !_docs.Any(d => ReferenceEquals(d.FragmentParent, od))
             && !CompareViews.Any(v => ReferenceEquals(v.Session.Left.Document, od) || ReferenceEquals(v.Session.Right.Document, od))
             && !ReferenceEquals(_reviewTab?.Doc, od);
@@ -391,6 +392,8 @@ internal sealed partial class MainWindow
         var od = tab.Doc;
         var (anchor, caret) = CaptureOffsets(tab);
         double? top = TopLineOf(tab);
+        bool changedOnDisk = od.Views.Any(v => v.Bar is { } bar && Help.HelpContext.Of(bar) == ExternalChangeTopic);
+        var target = _app.NewWindow(this); // made first: when it cannot be made, the tab is still here
         foreach (var view in od.Views.ToList())
         {
             var group = view.Group!;
@@ -400,7 +403,9 @@ internal sealed partial class MainWindow
             view.ShowBar(null);
             RemoveGroupIfEmpty(group);
         }
-        ForgetDocument(od);
+        // Back and the last edits of this window must not lead to the file: it would be read from the disk as a second document beside the one that moved
+        _edits.Drop(od.Doc);
+        _jumps.Drop(od.Doc);
         FindDocumentClosed(od.Doc);
         DropLogSession(od);
         if (_spellJobs.Remove(od, out var spelling)) spelling.Cancel();
@@ -413,25 +418,27 @@ internal sealed partial class MainWindow
         if (!_groups.Contains(_activeGroup)) _activeGroup = _groups[0];
         OnActiveTabChanged();
         od.DropListeners();
-        return _app.NewWindow(this).Receive(od, anchor, caret, top);
+        return target.Receive(od, anchor, caret, top, changedOnDisk);
     }
 
-    private DocTab Receive(OpenDocument od, long anchor, long caret, double? top)
+    private DocTab Receive(OpenDocument od, long anchor, long caret, double? top, bool changedOnDisk)
     {
         Adopt(od, moved: true);
         var tab = AddView(od, _activeGroup);
         ApplyOffsets(tab, anchor, caret);
         if (top is { } line) ApplyTopLine(tab, line);
+        // the document reports a state of its file once, so the bar the old window showed for it is put up again here
+        if (changedOnDisk && od.Path is { } path) ShowExternalChange(od, File.Exists(path) ? ExternalChangeKind.Modified : ExternalChangeKind.Missing);
         Activate();
         FocusView(tab);
         return tab;
     }
 
-    /// <summary>The command <c>nks.files.openInNewWindow</c>: the file chosen in the file panel opens in a new window, a folder becomes the root of one.</summary>
+    /// <summary>The command <c>nks.files.openInNewWindow</c>: the file chosen in the file panel opens in a new window. Not for a folder: a folder shown on its own would end the project of the program.</summary>
     internal CommandOutcome OpenSelectedFileInNewWindow()
     {
-        if (SelectedFileRow is not { } row) return CommandOutcome.NotHandled;
-        _app.OpenInNewWindow(row.Entry.Path);
+        if (SelectedFileRow is not { Entry.IsDirectory: false } row) return CommandOutcome.NotHandled;
+        _ = _app.OpenInNewWindowAsync(row.Entry.Path, this);
         return CommandOutcome.Handled;
     }
 
@@ -442,7 +449,7 @@ internal sealed partial class MainWindow
         actions.Add((Loc.Get(K.TabMenuSplit), () => { SelectTab(tab); SplitView(); }));
         if (_groups.Count > 1 || tab.Group.Tabs.Count > 1) actions.Add((Loc.Get(K.TabMenuMove), () => { SelectTab(tab); MoveToOtherGroup(); }));
         // a second window reads the file from the disk again, so a copy of a document with unsaved changes would not have them: that one can only move
-        if (tab.Path is { } file && IsPlainDocument(tab.Doc) && !tab.Doc.Doc.IsModified) actions.Add((Loc.Get(K.TabMenuOpenInNewWindow), () => _app.OpenInNewWindow(file)));
+        if (tab.Path is { } file && IsPlainDocument(tab.Doc) && !tab.Doc.Doc.IsModified) actions.Add((Loc.Get(K.TabMenuOpenInNewWindow), () => _ = _app.OpenInNewWindowAsync(file, this)));
         if (CanMoveToNewWindow(tab)) actions.Add((Loc.Get(K.TabMenuMoveToNewWindow), () => MoveToNewWindow(tab)));
         if (tab.Path is { } path) actions.Add((Loc.Get(K.TabMenuCopyPath), () => _ = Clipboard?.SetTextAsync(path)));
         if (tab.Custom is null && tab.Path is { } historyPath) actions.Add((Loc.Get(K.TabMenuHistory), () => OpenHistoryPanel(tab, historyPath)));

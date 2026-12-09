@@ -108,6 +108,7 @@ internal sealed partial class MainWindow
             var item = new MenuItem { Header = wb.Strings.Get(command.TitleKey) };
             string commandId = id;
             item.Click += (_, _) => _ = wb.Commands.ExecuteAsync(commandId, new ShellContext(this, forMenu: true));
+            if (id == "nks.files.openInNewWindow") menu.Opening += (_, _) => item.IsVisible = SelectedFileRow is { Entry.IsDirectory: false }; // a file only
             menu.Items.Add(item);
         }
         var special = new MenuItem { Header = Loc.Get(K.SpecialMenu) };

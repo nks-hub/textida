@@ -92,6 +92,10 @@ public sealed class Place
         _anchor = null;
     }
 
+    /// <summary>True for a place in the open document, and for a place of a closed document in the file the document has.</summary>
+    internal bool IsIn(Document document) =>
+        _document is not null ? ReferenceEquals(_document, document) : Path is not null && string.Equals(Path, document.FilePath, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True when both places are on the same line of the same document or file.</summary>
     public bool SameLineAs(Place other)
     {
@@ -139,6 +143,13 @@ public sealed class PlaceList(int capacity = 100)
             if (place.Path is null) _places.RemoveAt(i);
         }
         Changed?.Invoke();
+    }
+
+    /// <summary>Stops watching a document that lives on elsewhere and forgets its places, also the ones an earlier closing of its file left behind.</summary>
+    public void Drop(Document document)
+    {
+        if (_watched.Remove(document, out var handler)) document.Changed -= handler;
+        if (_places.RemoveAll(p => p.IsIn(document)) > 0) Changed?.Invoke();
     }
 
     /// <summary>The file of a document or of a folder was moved.</summary>
@@ -213,6 +224,13 @@ public sealed class JumpHistory(int capacity = 100)
                 list[i].Freeze();
                 if (list[i].Path is null) list.RemoveAt(i);
             }
+    }
+
+    /// <summary>Forgets the places of a document that lives on elsewhere, also the ones an earlier closing of its file left behind.</summary>
+    public void Drop(Document document)
+    {
+        _back.RemoveAll(p => p.IsIn(document));
+        _forward.RemoveAll(p => p.IsIn(document));
     }
 
     public void Rename(string oldPath, string newPath)

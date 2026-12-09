@@ -942,7 +942,7 @@ commands: nks.window.new
 commands: nks.files.openInNewWindow
 1. Right-click a tab and choose Open in New Window. The file opens in a new window and the original tab stays.
 2. To take a tab along with its unsaved changes, choose Move to New Window in the menu of the tab. The tab leaves the old window and the new window holds the same document: text, caret, selection and undo history. Nothing is written to disk. A document shown in several views moves as a whole and has one view in the new window.
-3. In the Files panel, right-click a file and choose Open in New Window. A folder opens in the new window as the root of a project.
+3. In the Files panel, right-click a file and choose Open in New Window. A folder does not have the item.
 - Each window reads a file from the disk on its own. A tab with unsaved changes therefore does not offer Open in New Window, because the copy would not have the changes. Use Move to New Window.
 - Search results, a comparison, a tab of a plugin, a tab that is being saved or that a comparison or another tab uses, and the only document of a window cannot move. The menu then does not show the item.
 - Sharing the tab with an assistant and a live log view end with the move; switch them on again in the new window.

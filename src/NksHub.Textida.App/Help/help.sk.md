@@ -942,7 +942,7 @@ commands: nks.window.new
 commands: nks.files.openInNewWindow
 1. Kliknite pravým tlačidlom na kartu a zvoľte Otvoriť v novom okne. Súbor sa otvorí v novom okne a pôvodná karta zostane.
 2. Ak chcete kartu preniesť aj s neuloženými zmenami, zvoľte v ponuke karty Presunúť do nového okna. Karta zo starého okna zmizne a v novom okne je ten istý dokument: text, kurzor, výber aj história Späť. Na disk sa nič nezapíše. Ak má dokument viac pohľadov, presunie sa celý a v novom okne má jeden.
-3. V paneli Súbory kliknite pravým tlačidlom na súbor a zvoľte Otvoriť v novom okne. Priečinok sa v novom okne otvorí ako koreň projektu.
+3. V paneli Súbory kliknite pravým tlačidlom na súbor a zvoľte Otvoriť v novom okne. Pri priečinku položka nie je.
 - Každé okno číta súbor z disku samo. Pri karte s neuloženými zmenami sa preto Otvoriť v novom okne neponúka, kópia by zmeny nemala. Použite Presunúť do nového okna.
 - Presunúť nemožno výsledky hľadania, porovnanie, kartu z pluginu, kartu, ktorá sa práve ukladá alebo ktorú používa porovnanie či iná karta, ani jediný dokument okna. Položka potom v ponuke nie je.
 - Zdieľanie karty s asistentom a živý pohľad na log sa presunom končia; zapnite ich v novom okne znova.
