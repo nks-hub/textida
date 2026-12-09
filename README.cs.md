@@ -164,6 +164,7 @@ Projekty a jmenné prostory mají předponu `NksHub.Textida`. Seznam úkolů pr
 
 - 📧 **E-mail:** dev@nks-hub.cz
 - 🐛 **Hlášení chyb:** [GitHub Issues](https://github.com/nks-hub/textida/issues)
+- ⭐ **Hvězdička:** když Textidu používáte, hvězdička na GitHubu pomůže dalším lidem ji najít.
 
 ## Licence
 

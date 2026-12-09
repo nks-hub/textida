@@ -164,6 +164,7 @@ Projekte und Namespaces tragen das Präfix `NksHub.Textida`. Die Aufgabenliste f
 
 - 📧 **E-Mail:** dev@nks-hub.cz
 - 🐛 **Fehlermeldungen:** [GitHub Issues](https://github.com/nks-hub/textida/issues)
+- ⭐ **Stern:** Wenn Sie Textida verwenden, hilft ein Stern auf GitHub anderen, das Projekt zu finden.
 
 ## Lizenz
 

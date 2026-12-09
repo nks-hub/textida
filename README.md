@@ -167,6 +167,7 @@ Projects and namespaces use the `NksHub.Textida` prefix. The task list for all s
 
 - 📧 **Email:** dev@nks-hub.cz
 - 🐛 **Bug reports:** [GitHub Issues](https://github.com/nks-hub/textida/issues)
+- ⭐ **Stars:** if you use Textida, a star on GitHub helps other people find it.
 
 ## License
 
