@@ -3574,6 +3574,14 @@ Kap. 6 tyto funkce 1.0 do žádné etapy nezařazuje; jsou tu, protože patří 
   - **Odhad:** bez odhadu
   - **Umístění:** jádro
 
+- [ ] **P9.6.2** Odinstalátor po aktualizaci z programu
+  - **Co a proč:** Nález z revize P1.4.9 (9. 12. 2026). Aktualizace z programu (`AppUpdater.cs`) stahuje `Textida-<verze>-<rid>.zip`, který `TextidaSetup.exe` neobsahuje (`tools/BuildWindowsPackage.cs`); výměnu provede stará kopie odinstalátoru a `Installer.Switch` ji přenese do nové verze (`Installer.cs`, kopie `SetupFile`, když v nové složce chybí). Odinstalace pak běží starým kódem a smaže jen klíče registru, které ta stará verze znala: po aktualizaci z verze bez nich zůstane v Průzkumníku `*\shell\Textida.NewWindow` (P1.4.9) i `Directory\shell\Textida.Project` s cestou ke smazanému programu. Instalace plným instalátorem je v pořádku. Oprava: přibalit do ZIPu aktualizace `TextidaSetup.exe` bez vloženého balíku (`PayloadFile.CopyWithoutPayload`), aby výměna nechala nový odinstalátor; pomůže od první aktualizace po vydání opravy.
+  - **Funkce:** žádná (oprava distribuce)
+  - **Hotovo, když:** po aktualizaci z programu je v instalační složce odinstalátor nové verze; odinstalace po aktualizaci z verze bez položek „v novém okně“ a „jako projekt“ smaže obě položky Průzkumníku; test v izolovaném registru i skutečná aktualizace a odinstalace na Windows VM.
+  - **Závisí na:** P3.7.2, P1.4.9
+  - **Odhad:** bez odhadu
+  - **Umístění:** jádro
+
 ## P10 – ověření 1.0
 
 Odhad etapy 8–12 ČT. Hotovo, když: každý slíbený scénář všech 208 funkcí MVP a 1.0 má výsledek na konkrétním buildu pro `win-x64`, `osx-arm64` i `osx-x64`. Do brány musí dorazit i P7 a všechny průběžné kontroly; distribuce, podpisy, přístupnost a měření nejsou až poslední úkol.
@@ -3922,10 +3930,10 @@ Počty celků a úkolů spočítal `tools/check_todo.py --stats` a kontrolor je 
 | P7 | 1 | 7 | 16–24 (neúplné) |
 | P8 | 10 | 32 | 38–64,5 |
 | P8b | 3 | 10 | 12,5–20 |
-| P9 | 6 | 18 | 10,5–16 (neúplné, bez R10) |
+| P9 | 6 | 19 | 10,5–16 (neúplné, bez R10) |
 | P10 | 1 | 4 | 8–12 |
 | Později | 10 | 32 | mimo 1.0 |
-| **Celkem** | **91** | **354** | MVP (P0–P3) 58,5–94,5, s rezervou 74–119; 1.0 (P0–P10) 228,5–369,5, s rezervou 286–462 |
+| **Celkem** | **91** | **355** | MVP (P0–P3) 58,5–94,5, s rezervou 74–119; 1.0 (P0–P10) 228,5–369,5, s rezervou 286–462 |
 
 ### Kritická cesta
 
