@@ -37,8 +37,19 @@ internal sealed class ImageView : ScrollViewer, IDisposable
 
     private static readonly IBrush Checker = BuildChecker();
 
-    /// <summary>The turn to draw an SVG. A drawing cannot be stopped once the library has it, so several tabs with slow pictures draw one after another instead of taking every core at once.</summary>
+    /// <summary>
+    /// The turn to draw an SVG. A drawing cannot be stopped once the library has it, so several tabs with slow pictures draw one after another instead of taking every core at once.
+    /// Only <see cref="InTurn"/> takes it, on the worker that draws: a turn held across a return to the UI thread would be kept for good by a view whose dispatcher is gone.
+    /// </summary>
     internal static readonly SemaphoreSlim Gate = new(1, 1);
+
+    /// <summary>Runs one step of drawing off the UI thread when its turn comes, and gives the turn back there whatever the step and the view do.</summary>
+    private static Task<T> InTurn<T>(Func<T> step) => Task.Run(async () =>
+    {
+        await Gate.WaitAsync().ConfigureAwait(false);
+        try { return step(); }
+        finally { Gate.Release(); }
+    });
 
     private readonly OpenDocument _doc;
     private readonly Image _image = new() { Stretch = Stretch.Fill };
@@ -51,6 +62,7 @@ internal sealed class ImageView : ScrollViewer, IDisposable
     private object? _drawnDocument;
     private long _drawnRevision = -1;
     private bool _textDirty, _pixelsDirty, _rendering;
+    private volatile bool _changed; // the text changed after a step read it; the worker that waited for its turn reads this
     private Bitmap? _bitmap;
     private Issue? _problem;
     private bool _fit = true;
@@ -200,6 +212,7 @@ internal sealed class ImageView : ScrollViewer, IDisposable
 
     private void OnDocumentChanged()
     {
+        _changed = true;
         _timer!.Stop();
         _timer.Start();
     }
@@ -215,7 +228,7 @@ internal sealed class ImageView : ScrollViewer, IDisposable
 
     /// <summary>
     /// One view draws one step at a time off the UI thread, and <see cref="Gate"/> lets one view of the whole program draw at a time. An edit or a zoom that comes meanwhile is picked up when the
-    /// step ends, and the text is taken only when the turn of the view comes, so a slow picture never queues work and a view that waited never draws a text that is gone.
+    /// step ends, so a slow picture never queues work, and a view that was closed or got a newer text while it waited gives its turn up without drawing.
     /// </summary>
     private async Task RenderAsync()
     {
@@ -224,42 +237,40 @@ internal sealed class ImageView : ScrollViewer, IDisposable
         {
             while (!_closing.IsCancellationRequested && (_textDirty || _pixelsDirty))
             {
-                await Gate.WaitAsync();
-                try
+                if (_textDirty)
                 {
-                    if (_closing.IsCancellationRequested) break;
-                    if (_textDirty)
+                    _textDirty = false;
+                    _changed = false;
+                    _drawnDocument = _doc.Doc; // a reload swaps the document, and the new one counts its revisions from the start
+                    _drawnRevision = _doc.Doc.Revision;
+                    string text = _doc.TextBackend?.TextDocument.Text ?? "";
+                    long bytes = _doc.Doc.ByteLength;
+                    var drawn = await InTurn(() => _closing.IsCancellationRequested || _changed ? ((SvgDrawing? Drawing, Issue? Problem)?)null : Draw(text));
+                    if (drawn is not { } result)
                     {
-                        _textDirty = false;
-                        _drawnDocument = _doc.Doc; // a reload swaps the document, and the new one counts its revisions from the start
-                        _drawnRevision = _doc.Doc.Revision;
-                        string text = _doc.TextBackend?.TextDocument.Text ?? "";
-                        long bytes = _doc.Doc.ByteLength;
-                        var (drawing, problem) = await Task.Run(() => Draw(text), CancellationToken.None);
-                        if (_closing.IsCancellationRequested) drawing?.Dispose();
-                        else Show(drawing, problem, bytes);
+                        _textDirty = true; // the text as it is now is taken on the next round
                         continue;
                     }
-                    _pixelsDirty = false;
-                    if (_drawing is not { } current) continue;
-                    double scale = _zoom * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
-                    Bitmap? pixels = await Task.Run(() =>
-                    {
-                        try { return current.Rasterize(scale); }
-                        catch (Exception) { return null; } // no memory for the pixels, or the library failed on a shape: the message of a damaged picture
-                    }, CancellationToken.None);
-                    if (_closing.IsCancellationRequested) pixels?.Dispose();
-                    else if (pixels is null) Show(null, new Issue(K.SvgBroken), _doc.Doc.ByteLength);
-                    else
-                    {
-                        _image.Source = pixels;
-                        _bitmap?.Dispose();
-                        _bitmap = pixels;
-                    }
+                    if (_closing.IsCancellationRequested) result.Drawing?.Dispose();
+                    else Show(result.Drawing, result.Problem, bytes);
+                    continue;
                 }
-                finally
+                _pixelsDirty = false;
+                if (_drawing is not { } current) continue;
+                double scale = _zoom * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
+                Bitmap? pixels = await InTurn(() =>
                 {
-                    Gate.Release();
+                    if (_closing.IsCancellationRequested) return null;
+                    try { return current.Rasterize(scale); }
+                    catch (Exception) { return null; } // no memory for the pixels, or the library failed on a shape: the message of a damaged picture
+                });
+                if (_closing.IsCancellationRequested) pixels?.Dispose();
+                else if (pixels is null) Show(null, new Issue(K.SvgBroken), _doc.Doc.ByteLength);
+                else
+                {
+                    _image.Source = pixels;
+                    _bitmap?.Dispose();
+                    _bitmap = pixels;
                 }
             }
         }

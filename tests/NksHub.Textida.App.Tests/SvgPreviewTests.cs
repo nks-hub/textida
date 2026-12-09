@@ -648,7 +648,7 @@ public class SvgPreviewTests : IDisposable
     public async Task One_picture_is_drawn_at_a_time_and_a_tab_closed_while_it_waits_draws_nothing()
     {
         ImageView closed, waiting;
-        await ImageView.Gate.WaitAsync().WaitAsync(Limit); // another drawing has the turn
+        Assert.True(await ImageView.Gate.WaitAsync(Limit), "the turn is free"); // from here another drawing has the turn
         try
         {
             var gone = _w.OpenFile(_temp.File("gone.svg", Head + Blue + "</svg>"), null);
@@ -676,6 +676,41 @@ public class SvgPreviewTests : IDisposable
         Assert.Same(waiting, await Drawn());
         Assert.True(RedPixels(waiting) > 0 && BluePixels(waiting) == 0, "the text is read when the turn comes, so the text that was replaced is never drawn");
         Assert.Equal(1, ImageView.Gate.CurrentCount);
+    }
+
+    /// <summary>The UI thread of a view that is gone: nothing sent to it runs any more.</summary>
+    private sealed class Gone : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_drawing_whose_view_never_comes_back_for_it_and_a_drawing_that_fails_leave_the_turn_to_the_next_document()
+    {
+        var first = _w.OpenFile(_temp.File("first.svg", Head + Blue + "</svg>"), null);
+        await Drawn();
+
+        // the dispatcher of a view can go before its drawing ends (the program closes, a test ends): what the view meant to do after the drawing never runs
+        var here = SynchronizationContext.Current;
+        ImageView lost;
+        SynchronizationContext.SetSynchronizationContext(new Gone());
+        try { lost = new ImageView(first.Doc, vector: true); }
+        finally { SynchronizationContext.SetSynchronizationContext(here); }
+
+        var failed = await Open("failed.svg", "<svg");
+        Assert.NotNull(failed.Problem);
+        var closed = PictureOf(_w.OpenFile(_temp.File("closed.svg", Head + Blue + "</svg>"), null));
+        _w.CloseTab(_w.Active!);
+        var next = await Open("next.svg", Head + Blue + "</svg>");
+        Assert.Null(next.Problem);
+        Assert.True(BluePixels(next) > 0);
+
+        await Until(() => closed.RenderTask.IsCompleted, "the closed view to end");
+        Assert.False(lost.RenderTask.IsCompleted, "the lost view never came back");
+        Assert.Equal(1, ImageView.Gate.CurrentCount);
+        lost.Dispose();
     }
 
     [AvaloniaFact]
