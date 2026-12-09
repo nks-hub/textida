@@ -168,6 +168,9 @@ public static class MacBundle
     /// <summary>The single quotes keep a path with spaces and quotes in it one word of the shell.</summary>
     internal static string ShellQuote(string text) => "'" + text.Replace("'", "'\\''") + "'";
 
+    /// <summary>A path the way the script of a quick action holds it in the workflow file: one word of the shell, escaped for the property list.</summary>
+    internal static string QuotedInWorkflow(string path) => Escape(ShellQuote(path));
+
     private static string Workflow(string script)
     {
         // the description of one parameter of the action, as Automator writes it

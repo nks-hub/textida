@@ -40,6 +40,9 @@ public sealed class SystemIntegration(SystemLocations locations, string exePath)
         return 0;
     });
 
+    /// <summary>Adds the new-window entry to an entry of files that an older version wrote without it (<see cref="ShellIntegration.CompleteMenu"/>). True when it was written.</summary>
+    public bool CompleteMenu(string newWindowLabel) => WithShell(s => s.CompleteMenu(newWindowLabel));
+
     public bool HasFolderMenu() => WithShell(s => s.HasFolderMenu());
 
     /// <summary>Adds the entry "Open in Textida as project" on folders with <paramref name="label"/>, or removes it.</summary>

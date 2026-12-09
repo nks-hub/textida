@@ -122,6 +122,19 @@ public sealed class MacIntegration(MacLocations locations, string executablePath
         if (newWindowLabel.Length > 0) WriteAction(NewWindowActionFolderName, MacBundle.NewWindowActionFiles(newWindowLabel, executablePath));
     }
 
+    /// <summary>
+    /// The quick action written by a version that did not have the new-window action yet gets it now. Nothing is written when the quick action is not there,
+    /// opens another copy of the program, or a folder of the new action exists. True when the action was written.
+    /// </summary>
+    public bool CompleteFinderAction(string newWindowLabel)
+    {
+        if (BundlePath is not { } bundle || !HasFinderAction() || Directory.Exists(ActionFolder(NewWindowActionFolderName))) return false;
+        string workflow = File.ReadAllText(Path.Combine(ActionFolder(ActionFolderName), "Contents", "document.wflow"));
+        if (!workflow.Contains(MacBundle.QuotedInWorkflow(bundle), StringComparison.Ordinal)) return false;
+        WriteAction(NewWindowActionFolderName, MacBundle.NewWindowActionFiles(newWindowLabel, executablePath));
+        return true;
+    }
+
     /// <summary>Writes the quick action "Open in Textida as project" for folders, shown as <paramref name="label"/>; it runs this program with <c>--project</c>.</summary>
     public void AddProjectAction(string label) => WriteAction(ProjectActionFolderName, MacBundle.ProjectActionFiles(label, executablePath));
 

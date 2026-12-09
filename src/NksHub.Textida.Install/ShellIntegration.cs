@@ -49,6 +49,20 @@ public sealed partial class ShellIntegration(RegistryKey classes, string exePath
 
     public bool HasMenu() { using var verb = classes.OpenSubKey(MenuPath); return verb is not null; }
 
+    /// <summary>
+    /// The entry of files written by a version that did not have the new-window entry yet gets it now. Nothing is written when the entry of files is not there,
+    /// names another program, or the new-window entry exists. True when the entry was written.
+    /// </summary>
+    public bool CompleteMenu(string newWindowLabel)
+    {
+        using (var command = classes.OpenSubKey(MenuPath + @"\command"))
+            if (!string.Equals(command?.GetValue("") as string, Command, StringComparison.OrdinalIgnoreCase)) return false;
+        using (var verb = classes.OpenSubKey(NewWindowMenuPath))
+            if (verb is not null) return false;
+        WriteVerb(NewWindowMenuPath, newWindowLabel, NewWindowCommand);
+        return true;
+    }
+
     public void RemoveMenu()
     {
         RemoveVerb(NewWindowMenuPath, @"*\shell", "*");

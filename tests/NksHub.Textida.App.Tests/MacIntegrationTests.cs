@@ -315,6 +315,31 @@ public class MacIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void A_quick_action_written_before_the_new_window_action_existed_gets_it_only_where_it_is_on_and_opens_this_program()
+    {
+        var integration = Integration();
+        var folder = Path.Combine(_locations.Home, "Library", "Services", "Open in Textida in New Window.workflow");
+        Assert.False(integration.CompleteFinderAction("New window")); // the quick action is switched off: nothing is added
+        Assert.False(Directory.Exists(folder));
+
+        integration.AddFinderAction("Open in Textida"); // what a version without the action wrote
+        Assert.False(Directory.Exists(folder));
+        var elsewhere = Integration(exe: Path.Combine(_temp.Path, "Other", "Textida.app", "Contents", "MacOS", "Textida"));
+        Assert.False(elsewhere.CompleteFinderAction("New window")); // the action opens another copy of the program
+        Assert.False(Directory.Exists(folder));
+
+        Assert.True(integration.CompleteFinderAction("New window"));
+        var workflow = File.ReadAllText(Path.Combine(folder, "Contents", "document.wflow"));
+        MacBundleTests.AssertPropertyList(workflow);
+        Assert.Contains(MacBundle.ShellQuote(_exe) + " --new-window", workflow.Replace("&apos;", "'"), StringComparison.Ordinal);
+        Assert.Contains("New window", File.ReadAllText(Path.Combine(folder, "Contents", "Info.plist")), StringComparison.Ordinal);
+        Assert.False(integration.CompleteFinderAction("Another label")); // once: what is there is left alone
+
+        integration.RemoveFinderAction();
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
     public void The_project_action_is_a_second_workflow_beside_the_first_and_is_taken_away_on_its_own()
     {
         var integration = Integration();
