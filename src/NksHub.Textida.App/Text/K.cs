@@ -2351,6 +2351,13 @@ public static partial class K
     public const string ViewModeShowHex = "viewmode.showHex";
     public const string ViewModeUnavailable = "viewmode.unavailable";
     public const string ViewModeReadA11y = "viewmode.read.a11y";
+    public const string ViewModePreview = "viewmode.preview";
+    public const string ViewModeCode = "viewmode.code";
+    public const string SvgMalformedAt = "svg.malformedAt";
+    public const string SvgBroken = "svg.broken";
+    public const string SvgNotSvg = "svg.notSvg";
+    public const string SvgTooComplex = "svg.tooComplex";
+    public const string SvgTooManyPixels = "svg.tooManyPixels";
     public const string ImageLoading = "image.loading";
     public const string ImageTooLarge = "image.tooLarge";
     public const string ImageTooManyPixels = "image.tooManyPixels";

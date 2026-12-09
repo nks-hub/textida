@@ -100,4 +100,38 @@ internal sealed partial class SmokeTest
             foreach (var view in document.Views.ToList()) window.CloseTab(view);
         }
     }
+
+    /// <summary>The picture of an SVG file comes from a library that finds elements and attributes by their names; a trimmed build that lost one of them draws nothing or another colour.</summary>
+    private async Task CheckSvgAsync(string temp)
+    {
+        string file = Path.Combine(temp, "svg-smoke.svg");
+        await File.WriteAllTextAsync(file, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#0000ff\"/><stop offset=\"1\" stop-color=\"#0000ff\"/></linearGradient>"
+            + "<rect id=\"r\" width=\"10\" height=\"10\" fill=\"url(#g)\"/></defs><style>use { opacity: 1 }</style><g transform=\"translate(5 5)\"><use href=\"#r\"/></g><script>fill()</script></svg>");
+        var tab = window.OpenFile(file, null);
+        try
+        {
+            var picture = tab.SidePicture ?? throw new InvalidOperationException("svg smoke did not open the picture beside the code");
+            for (int i = 0; i < 400 && (picture.Loading || !picture.RenderTask.IsCompleted || picture.Problem is null && picture.Surface.Source is null); i++) await Task.Delay(25);
+            Check(tab.Doc.Mode == ViewMode.Edit && picture.Problem is null && picture.Info is { Width: 40, Height: 20 }, $"svg.drawn_beside_the_code ({picture.Problem})");
+            int blue = 0, other = 0;
+            if (picture.Surface.Source is Avalonia.Media.Imaging.WriteableBitmap bitmap)
+            {
+                using var buffer = bitmap.Lock();
+                var pixels = new byte[buffer.RowBytes * buffer.Size.Height];
+                System.Runtime.InteropServices.Marshal.Copy(buffer.Address, pixels, 0, pixels.Length);
+                for (int y = 0; y < buffer.Size.Height; y++)
+                    for (int x = 0; x < buffer.Size.Width; x++)
+                    {
+                        int at = y * buffer.RowBytes + x * 4;
+                        if (pixels[at + 3] < 200) continue;
+                        if (pixels[at] > 200 && pixels[at + 1] < 60 && pixels[at + 2] < 60) blue++; else other++;
+                    }
+            }
+            Check(blue >= 50 && other == 0, $"svg.gradient_use_and_transform (blue={blue} other={other})");
+        }
+        finally
+        {
+            foreach (var view in tab.Doc.Views.ToList()) window.CloseTab(view);
+        }
+    }
 }

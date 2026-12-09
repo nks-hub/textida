@@ -19,6 +19,8 @@ namespace NksHub.Textida.App.Shell;
 /// The picture viewer of a tab (P3.6.11): a PNG, JPEG, GIF, BMP, WebP or ICO file drawn on a checkerboard that shows through transparent pixels, fitted to the tab or at a zoom of the user's, moved with the
 /// mouse or the arrow keys. View only. The bytes come from the document, so a hex edit made meanwhile is what is drawn. The file is read and decoded off the UI thread under the byte and pixel limits;
 /// one that is too large, damaged or not a picture shows a message instead and the switcher bar offers text and hex.
+/// An SVG file (P9.3.5) is drawn by the same view from the text of the document, unsaved changes included: it is drawn again a short pause after an edit and made into pixels again for every zoom, so it
+/// stays sharp; see <see cref="SvgDrawing"/> for what keeps the drawing inside the document.
 /// </summary>
 internal sealed class ImageView : ScrollViewer, IDisposable
 {
@@ -35,12 +37,32 @@ internal sealed class ImageView : ScrollViewer, IDisposable
 
     private static readonly IBrush Checker = BuildChecker();
 
+    /// <summary>
+    /// The turn to draw an SVG. A drawing cannot be stopped once the library has it, so several tabs with slow pictures draw one after another instead of taking every core at once.
+    /// Only <see cref="InTurn"/> takes it, on the worker that draws: a turn held across a return to the UI thread would be kept for good by a view whose dispatcher is gone.
+    /// </summary>
+    internal static readonly SemaphoreSlim Gate = new(1, 1);
+
+    /// <summary>Runs one step of drawing off the UI thread when its turn comes, and gives the turn back there whatever the step and the view do.</summary>
+    private static Task<T> InTurn<T>(Func<T> step) => Task.Run(async () =>
+    {
+        await Gate.WaitAsync().ConfigureAwait(false);
+        try { return step(); }
+        finally { Gate.Release(); }
+    });
+
     private readonly OpenDocument _doc;
     private readonly Image _image = new() { Stretch = Stretch.Fill };
     private readonly Border _paper = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
     private readonly Grid _stage = new();
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24), MaxWidth = 640 };
     private readonly CancellationTokenSource _closing = new();
+    private readonly DispatcherTimer? _timer;
+    private SvgDrawing? _drawing;
+    private object? _drawnDocument;
+    private long _drawnRevision = -1;
+    private bool _textDirty, _pixelsDirty, _rendering;
+    private volatile bool _changed; // the text changed after a step read it; the worker that waited for its turn reads this
     private Bitmap? _bitmap;
     private Issue? _problem;
     private bool _fit = true;
@@ -48,7 +70,8 @@ internal sealed class ImageView : ScrollViewer, IDisposable
     private Point? _dragStart;
     private Vector _dragOffset;
 
-    public ImageView(OpenDocument doc)
+    /// <param name="vector">The document is the text of an SVG picture; otherwise its bytes are a raster picture.</param>
+    public ImageView(OpenDocument doc, bool vector = false)
     {
         _doc = doc;
         Focusable = true;
@@ -60,7 +83,7 @@ internal sealed class ImageView : ScrollViewer, IDisposable
         _stage.Children.Add(_paper);
         _stage.Children.Add(_message);
         Content = _stage;
-        HelpContext.Set(this, "view.image");
+        HelpContext.Set(this, vector ? "view.svg" : "view.image");
         AddHandler(PointerWheelChangedEvent, OnWheel, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         SizeChanged += (_, _) =>
         {
@@ -69,7 +92,15 @@ internal sealed class ImageView : ScrollViewer, IDisposable
             if (_fit) Refit();
         };
         SetMessage(Loc.Get(K.ImageLoading));
-        _ = LoadAsync();
+        if (!vector)
+        {
+            _ = LoadAsync();
+            return;
+        }
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(PluginLimits.PreviewLiveDebounceMs) };
+        _timer.Tick += (_, _) => Refresh();
+        doc.Changed += OnDocumentChanged;
+        Refresh();
     }
 
     /// <summary>The scrolled view takes the look of every scroll viewer.</summary>
@@ -88,6 +119,12 @@ internal sealed class ImageView : ScrollViewer, IDisposable
     public string? Problem => _problem?.Text;
 
     public bool Loading => Info is null && _problem is null;
+
+    /// <summary>Where the selection of the editor was when this view took its place, as byte offsets; the editor gets it back when the user returns to the text.</summary>
+    public (long Anchor, long Caret) Selection { get; set; }
+
+    /// <summary>The drawing of an SVG that is under way; completed when the view shows the text as it is now.</summary>
+    internal Task RenderTask { get; private set; } = Task.CompletedTask;
 
     /// <summary>The zoom as a percentage of the real size.</summary>
     public int ZoomPercent => (int)Math.Round(_zoom * 100);
@@ -171,6 +208,141 @@ internal sealed class ImageView : ScrollViewer, IDisposable
         }
     }
 
+    // ---- an SVG picture ----
+
+    private void OnDocumentChanged()
+    {
+        _changed = true;
+        _timer!.Stop();
+        _timer.Start();
+    }
+
+    /// <summary>Draws the SVG again from the text as it is now; nothing is done when the document is still at the revision that was drawn.</summary>
+    private void Refresh()
+    {
+        _timer!.Stop();
+        if (_closing.IsCancellationRequested || ReferenceEquals(_doc.Doc, _drawnDocument) && _doc.Doc.Revision == _drawnRevision) return;
+        _textDirty = true;
+        if (!_rendering) RenderTask = RenderAsync();
+    }
+
+    /// <summary>
+    /// One view draws one step at a time off the UI thread, and <see cref="Gate"/> lets one view of the whole program draw at a time. An edit or a zoom that comes meanwhile is picked up when the
+    /// step ends, so a slow picture never queues work, and a view that was closed or got a newer text while it waited gives its turn up without drawing.
+    /// </summary>
+    private async Task RenderAsync()
+    {
+        _rendering = true;
+        try
+        {
+            while (!_closing.IsCancellationRequested && (_textDirty || _pixelsDirty))
+            {
+                if (_textDirty)
+                {
+                    _textDirty = false;
+                    _changed = false;
+                    _drawnDocument = _doc.Doc; // a reload swaps the document, and the new one counts its revisions from the start
+                    _drawnRevision = _doc.Doc.Revision;
+                    string text = _doc.TextBackend?.TextDocument.Text ?? "";
+                    long bytes = _doc.Doc.ByteLength;
+                    var drawn = await InTurn(() => _closing.IsCancellationRequested || _changed ? ((SvgDrawing? Drawing, Issue? Problem)?)null : Draw(text));
+                    if (drawn is not { } result)
+                    {
+                        _textDirty = true; // the text as it is now is taken on the next round
+                        continue;
+                    }
+                    if (_closing.IsCancellationRequested) result.Drawing?.Dispose();
+                    else Show(result.Drawing, result.Problem, bytes);
+                    continue;
+                }
+                _pixelsDirty = false;
+                if (_drawing is not { } current) continue;
+                double scale = _zoom * (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
+                Bitmap? pixels = await InTurn(() =>
+                {
+                    if (_closing.IsCancellationRequested) return null;
+                    try { return current.Rasterize(scale); }
+                    catch (Exception) { return null; } // no memory for the pixels, or the library failed on a shape: the message of a damaged picture
+                });
+                if (_closing.IsCancellationRequested) pixels?.Dispose();
+                else if (pixels is null) Show(null, new Issue(K.SvgBroken), _doc.Doc.ByteLength);
+                else
+                {
+                    _image.Source = pixels;
+                    _bitmap?.Dispose();
+                    _bitmap = pixels;
+                }
+            }
+        }
+        finally
+        {
+            _rendering = false;
+            if (_closing.IsCancellationRequested) Release();
+        }
+    }
+
+    /// <summary>Reads the picture of an SVG text under the limits of the preview; the reason when there is none. Never throws, so the view always leaves its loading message.</summary>
+    private static (SvgDrawing?, Issue?) Draw(string text)
+    {
+        if (text.Length > PluginLimits.PreviewLiveMaxChars) return (null, new Issue(K.PreviewLiveTooLarge));
+        SvgDrawing? drawing;
+        SvgSource source;
+        try { drawing = SvgDrawing.Load(text, out source); }
+        catch (Exception) { return (null, new Issue(K.SvgBroken)); } // no memory, or a fault of the cleaning itself
+        if (drawing is null)
+            return (null, source.Problem switch
+            {
+                SvgProblem.Malformed when source.Line > 0 => new Issue(K.SvgMalformedAt, ("line", source.Line), ("column", source.Column)),
+                SvgProblem.NotSvg => new Issue(K.SvgNotSvg),
+                SvgProblem.TooComplex => new Issue(K.SvgTooComplex),
+                _ => new Issue(K.SvgBroken),
+            });
+        if (drawing.Fits) return (drawing, null);
+        var tooMany = new Issue(K.SvgTooManyPixels, ("width", (long)Math.Ceiling(drawing.Width)), ("height", (long)Math.Ceiling(drawing.Height)), ("limit", PluginLimits.PreviewImageMaxPixels / 1_000_000), ("side", SvgDrawing.MaxSide));
+        drawing.Dispose();
+        return (null, tooMany);
+    }
+
+    /// <summary>Takes a new drawing of the SVG or the reason there is none. The zoom of the user stays; the screen reader hears the picture when it first appears and a message when it changes.</summary>
+    private void Show(SvgDrawing? drawing, Issue? problem, long bytes)
+    {
+        bool first = Loading, hadProblem = _problem is not null;
+        _drawing?.Dispose();
+        _drawing = drawing;
+        if (drawing is null)
+        {
+            string? before = _problem?.Key;
+            _problem = problem ?? new Issue(K.SvgBroken);
+            Info = null;
+            _image.Source = null;
+            _bitmap?.Dispose();
+            _bitmap = null;
+            Cursor = Cursor.Default;
+            SetMessage(_problem.Text);
+            StateChanged?.Invoke();
+            if (before != _problem.Key) Announced?.Invoke(_problem.Text); // not again for every place of the same error while the user types
+            return;
+        }
+        _problem = null;
+        Info = new Picture((int)Math.Ceiling(drawing.Width), (int)Math.Ceiling(drawing.Height), "SVG", bytes);
+        _message.IsVisible = false;
+        _paper.IsVisible = true;
+        Cursor = new Cursor(StandardCursorType.Hand);
+        if (_fit) Refit();
+        else SetZoom(_zoom);
+        _pixelsDirty = true;
+        if (first || hadProblem) Announced?.Invoke(Describe());
+    }
+
+    private void Release()
+    {
+        _image.Source = null;
+        _bitmap?.Dispose();
+        _bitmap = null;
+        _drawing?.Dispose();
+        _drawing = null;
+    }
+
     private void SetMessage(string text)
     {
         _message.Text = text;
@@ -183,9 +355,9 @@ internal sealed class ImageView : ScrollViewer, IDisposable
     public void Dispose()
     {
         _closing.Cancel();
-        _image.Source = null;
-        _bitmap?.Dispose();
-        _bitmap = null;
+        _timer?.Stop();
+        if (_timer is not null) _doc.Changed -= OnDocumentChanged;
+        if (!_rendering) Release(); // a drawing that runs lets go of the picture itself when it ends
     }
 
     // ---- text for the status bar and the screen reader ----
@@ -221,12 +393,16 @@ internal sealed class ImageView : ScrollViewer, IDisposable
     private void SetZoom(double zoom)
     {
         if (Info is not { } p) return;
+        double before = _zoom;
         _zoom = Math.Clamp(zoom, PluginLimits.ImageViewMinZoom, PluginLimits.ImageViewMaxZoom);
         _paper.Width = Math.Max(1, p.Width * _zoom);
         _paper.Height = Math.Max(1, p.Height * _zoom);
-        RenderOptions.SetBitmapInterpolationMode(_image, _zoom >= 2 ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality);
+        RenderOptions.SetBitmapInterpolationMode(_image, _zoom >= 2 && _drawing is null ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality);
         UpdateName();
         StateChanged?.Invoke();
+        if (_drawing is null || _zoom == before) return;
+        _pixelsDirty = true; // an SVG is made into pixels for the zoom it is shown at
+        if (!_rendering) RenderTask = RenderAsync();
     }
 
     /// <summary>Fits the picture to the tab; a picture smaller than the tab stays at its real size, because making a small one large is a zoom the user asks for.</summary>

@@ -25,6 +25,7 @@ internal sealed partial class MainWindow
         if (DocumentsPanelOpen && _hosts[_layout.DockOf(SidePanel.Documents)].IsKeyboardFocusWithin) return "view.documents";
         if (PluginPanelOpen && _hosts[_layout.DockOf(SidePanel.Plugin)].IsKeyboardFocusWithin) return "view.pluginPanels";
         if (Active?.Custom is Editing.DiffView) return "compare.text";
+        if (Active is { } tab && OffersSvgModes(tab.Doc) && (tab.Custom ?? tab.SidePicture) is ImageView) return "view.svg";
         if (Active?.Custom is ImageView) return "view.image";
         if (Active?.Custom is MarkdownPreview || Active?.SidePreview is not null) return "view.markdownModes";
         if (Active?.Custom is not null) return "search.inFiles";

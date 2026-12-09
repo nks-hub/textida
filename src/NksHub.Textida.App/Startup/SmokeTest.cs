@@ -73,6 +73,7 @@ internal sealed partial class SmokeTest(App app, MainWindow window, IClassicDesk
             await CheckBundledPluginsAsync(temp);
             await CheckDataPackageAsync(temp);
             await CheckMarkdownAsync(temp);
+            await CheckSvgAsync(temp);
             CheckEncodings();
 
             // a file above the switch size opens in the paged mode and takes a typed character, undo and save

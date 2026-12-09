@@ -1358,7 +1358,7 @@
       "title": "cmd.view.cycleMode",
       "category": "cat.view",
       "icon": "text",
-      "when": "imageFile || language == 'markdown'",
+      "when": "imageFile || language == 'markdown' || fileKind == 'image' && language == 'xml'",
       "enablement": "hasDocument"
     },
     {
@@ -1383,6 +1383,30 @@
       "category": "cat.view",
       "icon": "code",
       "when": "language == 'markdown'",
+      "enablement": "hasDocument"
+    },
+    {
+      "id": "nks.view.modeSvgPreview",
+      "title": "cmd.view.modeSvgPreview",
+      "category": "cat.view",
+      "icon": "image",
+      "when": "fileKind == 'image' && language == 'xml'",
+      "enablement": "hasDocument"
+    },
+    {
+      "id": "nks.view.modeSvgEdit",
+      "title": "cmd.view.modeSvgEdit",
+      "category": "cat.view",
+      "icon": "pencil",
+      "when": "fileKind == 'image' && language == 'xml'",
+      "enablement": "hasDocument"
+    },
+    {
+      "id": "nks.view.modeSvgCode",
+      "title": "cmd.view.modeSvgCode",
+      "category": "cat.view",
+      "icon": "code",
+      "when": "fileKind == 'image' && language == 'xml'",
       "enablement": "hasDocument"
     },
     {
