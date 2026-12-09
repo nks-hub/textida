@@ -4728,27 +4728,6 @@
     },
     {
       "menu": "view",
-      "command": "nks.view.modeSvgPreview",
-      "group": "3_mode/01.02",
-      "submenu": "mode",
-      "order": 202
-    },
-    {
-      "menu": "view",
-      "command": "nks.view.modeSvgEdit",
-      "group": "3_mode/01.02",
-      "submenu": "mode",
-      "order": 204
-    },
-    {
-      "menu": "view",
-      "command": "nks.view.modeSvgCode",
-      "group": "3_mode/01.02",
-      "submenu": "mode",
-      "order": 206
-    },
-    {
-      "menu": "view",
       "command": "nks.tools.markdownPreview",
       "group": "3_mode/02",
       "order": 210
