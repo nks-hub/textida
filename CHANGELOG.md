@@ -6,7 +6,7 @@ Versions 0.1.0 to 0.1.4 were published as previews; 0.1.5 is the first regular r
 
 ### Added
 
-- A tab can open its file in a new window or move to a new window with its unsaved changes, caret, selection and undo history; the file panel opens a file in a new window. Explorer gets "Open in Textida in a new window" and macOS a Finder quick action of the same name; an installation updated from the editor gets them at the next start.
+- A tab can open its file in a new window or move to a new window with its unsaved changes, caret, selection and undo history; the file panel opens a file in a new window. Explorer gets "Open with Textida in new window" and macOS the Finder quick action "Open in Textida in New Window"; an installation updated from the editor gets them at the next start.
 - SVG files open as code with the drawn picture beside it; the view mode bar switches between Preview, Editing and Code. The picture follows unsaved edits and is drawn without scripts, network access or reading other files.
 - JSON and XML structure panel with an expandable tree, search by name, value or path, a subset of JSONPath and XPath queries, and navigation to the source.
 - Copy a node's path or source and edit JSON values, XML attributes and text as one undoable change while preserving the surrounding bytes.
