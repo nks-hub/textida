@@ -4,6 +4,10 @@ Versions 0.1.0 to 0.1.4 were published as previews; 0.1.5 is the first regular r
 
 ## [Unreleased]
 
+### Fixed
+
+- Updating from the editor on macOS no longer fails with "Package verification was refused". An installation signed ad hoc now takes an update whose own signature is intact and whose size and SHA-256 match the signed feed; Gatekeeper and the notarization ticket are still required when the installed program is signed with a Developer ID.
+
 ### Added
 
 - A tab can open its file in a new window or move to a new window with its unsaved changes, caret, selection and undo history; the file panel opens a file in a new window. Explorer gets "Open with Textida in new window" and macOS the Finder quick action "Open in Textida in New Window"; an installation updated from the editor gets them at the next start.
