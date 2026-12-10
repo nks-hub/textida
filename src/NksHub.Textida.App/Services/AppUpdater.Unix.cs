@@ -105,13 +105,38 @@ internal sealed partial class AppUpdater
         return path;
     }
 
+    /// <summary>
+    /// Checks the incoming bundle. Its own signature must be intact. Gatekeeper and the notarization ticket are required unless the installed program is itself only signed ad hoc:
+    /// such a program cannot pass them either, its trust comes from the signed feed that already checked the size and SHA-256 of the package, so an update is never held to more
+    /// than the installation it replaces and never accepted with less.
+    /// </summary>
     private void CheckMacSignature(string bundle)
     {
         if (MacSignatureCheck is { } check) { check(bundle); return; }
         RunChecked("/usr/bin/codesign", "--verify", "--deep", "--strict", bundle);
+        if (IsAdHocSigned(InstallDir)) return;
         RunChecked("/usr/sbin/spctl", "--assess", "--type", "execute", bundle);
         RunChecked("/usr/bin/xcrun", "stapler", "validate", bundle);
     }
+
+    /// <summary>Whether <c>codesign -d</c> reports the bundle as signed ad hoc; false when it cannot tell, so the full check runs.</summary>
+    private static bool IsAdHocSigned(string bundle)
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo("/usr/bin/codesign", ["-d", "--verbose=2", bundle])
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true,
+            })!;
+            var details = process.StandardError.ReadToEndAsync();
+            var output = process.StandardOutput.ReadToEnd();
+            if (!process.WaitForExit(60_000)) { process.Kill(entireProcessTree: true); return false; }
+            return process.ExitCode == 0 && SaysAdHoc(details.Result + output);
+        }
+        catch (Win32Exception) { return false; }
+    }
+
+    internal static bool SaysAdHoc(string codesignDetails) => codesignDetails.Split('\n').Any(line => line.Trim() == "Signature=adhoc");
 
     private static void RunChecked(string executable, params string[] args)
     {

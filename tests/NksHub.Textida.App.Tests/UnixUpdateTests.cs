@@ -149,6 +149,56 @@ public sealed class UnixUpdateTests : IDisposable
     }
 
     [Fact]
+    public void Codesign_details_count_as_ad_hoc_only_on_their_own_line()
+    {
+        Assert.True(AppUpdater.SaysAdHoc("Executable=/x/Textida\nFormat=app bundle with Mach-O thin (arm64)\r\nSignature=adhoc\nTeamIdentifier=not set\n"));
+        Assert.False(AppUpdater.SaysAdHoc("Authority=Developer ID Application: Example (ABCDE12345)\nTeamIdentifier=ABCDE12345\n"));
+        Assert.False(AppUpdater.SaysAdHoc("Textida.app: code object is not signed at all\n"));
+        Assert.False(AppUpdater.SaysAdHoc("Identifier=Signature=adhoc\n"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_ad_hoc_installation_takes_an_intact_ad_hoc_package_and_refuses_a_changed_one(bool changed)
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "codesign requires macOS");
+        SignAdHoc(Install, "1.0.0");
+        var packageRoot = Path.Combine(_temp.Path, "package");
+        var bundle = Path.Combine(packageRoot, "Textida.app");
+        SignAdHoc(bundle, "1.1.0");
+        if (changed) File.AppendAllText(Path.Combine(bundle, "Contents", "Resources", "data.txt"), "changed after signing");
+        var zip = Path.Combine(_temp.Path, "p.zip");
+        ZipFile.CreateFromDirectory(packageRoot, zip);
+        var updater = new AppUpdater(new HttpClient(), "", "", Install) { Platform = UpdatePlatform.MacOS };
+        var release = new UpdateRelease("1.1.0", "osx-arm64", "", "", 0);
+
+        if (changed)
+        {
+            Assert.Equal(UpdateError.BadSignature, Assert.Throws<UpdateException>(() => updater.Stage(zip, release)).Error);
+            Assert.False(Directory.Exists(updater.StagingDir));
+        }
+        else Assert.Equal(updater.StagingDir, updater.Stage(zip, release));
+        Assert.Equal("1.0.0", AppUpdater.InstalledVersion(Install));
+    }
+
+    /// <summary>A minimal application bundle around a copy of <c>/usr/bin/true</c>, signed ad hoc the way the release packages are.</summary>
+    private static void SignAdHoc(string bundle, string version)
+    {
+        WriteVersion(bundle, version, UpdatePlatform.MacOS);
+        File.Copy("/usr/bin/true", AppUpdater.Executable(bundle, UpdatePlatform.MacOS), overwrite: true);
+        File.WriteAllText(Path.Combine(bundle, "Contents", "Resources", "data.txt"), "data");
+        File.WriteAllText(Path.Combine(bundle, "Contents", "Info.plist"),
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>Textida</string>" +
+            "<key>CFBundleIdentifier</key><string>cz.nks-hub.textida.test</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>");
+        var start = new System.Diagnostics.ProcessStartInfo("/usr/bin/codesign", ["--force", "--sign", "-", bundle]) { UseShellExecute = false, RedirectStandardError = true };
+        using var process = System.Diagnostics.Process.Start(start)!;
+        var error = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        Assert.True(process.ExitCode == 0, error);
+    }
+
+    [Fact]
     public void A_deb_install_is_delegated_to_apt_before_any_download_or_swap()
     {
         WriteVersion(Install, "1.0.0");
