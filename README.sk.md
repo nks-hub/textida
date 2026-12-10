@@ -166,6 +166,8 @@ Projekty a menné priestory majú predponu `NksHub.Textida`. Zoznam úloh pre v
 - 🐛 **Hlásenie chýb:** [GitHub Issues](https://github.com/nks-hub/textida/issues)
 - ⭐ **Hviezdička:** ak Textidu používate, hviezdička na GitHube pomôže ďalším ľuďom ju nájsť.
 
+[![Hviezdičky na GitHube](https://img.shields.io/github/stars/nks-hub/textida?style=social)](https://github.com/nks-hub/textida/stargazers)
+
 ## Licencia
 
 Licencia MIT – podrobnosti v [LICENSE](LICENSE).
