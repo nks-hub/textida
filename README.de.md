@@ -166,11 +166,13 @@ Projekte und Namespaces tragen das Präfix `NksHub.Textida`. Die Aufgabenliste f
 - 🐛 **Fehlermeldungen:** [GitHub Issues](https://github.com/nks-hub/textida/issues)
 - ⭐ **Stern:** Wenn Sie Textida verwenden, hilft ein Stern auf GitHub anderen, das Projekt zu finden.
 
-[![GitHub-Sterne](https://img.shields.io/github/stars/nks-hub/textida?style=social)](https://github.com/nks-hub/textida/stargazers)
-
 ## Lizenz
 
 MIT-Lizenz – Details in [LICENSE](LICENSE).
+
+## Sternverlauf
+
+[![Diagramm zum Sternverlauf](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/#nks-hub/textida&Date)
 
 ---
 

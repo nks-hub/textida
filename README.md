@@ -169,11 +169,13 @@ Projects and namespaces use the `NksHub.Textida` prefix. The task list for all s
 - 🐛 **Bug reports:** [GitHub Issues](https://github.com/nks-hub/textida/issues)
 - ⭐ **Stars:** if you use Textida, a star on GitHub helps other people find it.
 
-[![GitHub stars](https://img.shields.io/github/stars/nks-hub/textida?style=social)](https://github.com/nks-hub/textida/stargazers)
-
 ## License
 
 MIT License — see [LICENSE](LICENSE) for details.
+
+## Star history
+
+[![Star History Chart](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/#nks-hub/textida&Date)
 
 ---
 
