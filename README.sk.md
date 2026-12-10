@@ -172,7 +172,7 @@ Licencia MIT – podrobnosti v [LICENSE](LICENSE).
 
 ## História hviezdičiek
 
-[![Graf histórie hviezdičiek](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/#nks-hub/textida&Date)
+[![Graf histórie hviezdičiek](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/?repos=nks-hub%2Ftextida&type=date)
 
 ---
 

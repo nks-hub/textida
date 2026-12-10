@@ -175,7 +175,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ## Star history
 
-[![Star History Chart](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/#nks-hub/textida&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/?repos=nks-hub%2Ftextida&type=date)
 
 ---
 

@@ -172,7 +172,7 @@ MIT-Lizenz – Details in [LICENSE](LICENSE).
 
 ## Sternverlauf
 
-[![Diagramm zum Sternverlauf](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/#nks-hub/textida&Date)
+[![Diagramm zum Sternverlauf](https://api.star-history.com/svg?repos=nks-hub/textida&type=Date)](https://www.star-history.com/?repos=nks-hub%2Ftextida&type=date)
 
 ---
 
