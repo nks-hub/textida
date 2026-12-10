@@ -2,15 +2,17 @@
 // Builds the macOS package: Textida.app (the NativeAOT publish output: the program and its libraries in Contents/MacOS, the plugins, the MCP program and the notices in Contents/Resources; Info.plist, the icon), signed ad hoc, as a ZIP and as a disk image with a link to Applications.
 //
 //   dotnet run tools/BuildMacPackage.cs -- [--version V] [--rid osx-arm64|osx-x64] [--output DIR] [--publish-dir DIR] [--dotnet PATH] [--no-dmg]
+//                                           [--sign-identity ID [--keychain FILE]] [--notary-key P8 --notary-key-id ID --notary-issuer UUID]
 //
 // It runs only on macOS (it needs ditto, hdiutil, codesign and the SDK of the Mac) and says so on any other system. It publishes the app unless --publish-dir names an existing output, draws the icon with
-// tools/MakeIcon.cs (the application icon and one document icon per group of file types), signs every Mach-O file and then the bundle with the ad-hoc identity ("-"), which is what an Apple silicon Mac needs to start a program at all, and makes the packages. Then it runs the AOT check on
+// tools/MakeIcon.cs (the application icon and one document icon per group of file types), signs every Mach-O file and then the bundle (with --sign-identity a Developer ID with the hardened runtime and a secure timestamp, otherwise the ad-hoc identity "-", which is what an Apple silicon Mac
+// needs to start a program at all), with --notary-key has Apple notarize the bundle and staples the ticket to it, and makes the packages. Then it runs the AOT check on
 // the ZIP and on the disk image: the contents, the minimum system version (macOS 14) of every Mach-O file, the signature, and that every built-in plugin starts. It ends with the record of the build next to the packages:
 // the SHA-256 of each file, the version of macOS and the architecture of the Mac that made them.
 //
 // DECISION: one package for each architecture (--rid), not one universal bundle made with lipo. The two packages are built by the same call on any Mac (a Mac with Apple silicon builds the Intel one as well,
 // and starts its programs under Rosetta for the check); a universal bundle would double the size of every download and needs every plugin and library merged, which no user needs.
-// Developer ID signing and notarization are not done here (PR.3.1); the help describes the first start of an application that is not notarized.
+// A release is signed with Developer ID and notarized: the updater of 0.1.14 and earlier accepts a Mac package only after codesign, Gatekeeper and the stapled ticket all pass.
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -83,10 +85,32 @@ try
     Run("plutil", "-lint", Path.Combine(contents, "Info.plist"));
 
     // every Mach-O file first, then the bundle; the identity "-" is the ad-hoc signature (no certificate, no Apple account)
+    var identity = options.GetValueOrDefault("--sign-identity", "-");
+    string[] sign = identity == "-" ? ["--force", "--sign", "-", "--timestamp=none"]
+        : ["--force", "--sign", identity, "--options", "runtime", "--timestamp", .. options.TryGetValue("--keychain", out var keychain) ? new[] { "--keychain", keychain } : []];
     foreach (var file in Directory.EnumerateFiles(contents, "*", SearchOption.AllDirectories).Where(IsMachO))
-        Run("codesign", "--force", "--sign", "-", "--timestamp=none", file);
-    Run("codesign", "--force", "--sign", "-", "--timestamp=none", app);
+        Run("codesign", [.. sign, file]);
+    Run("codesign", [.. sign, app]);
     Run("codesign", "--verify", "--deep", "--strict", app);
+    if (options.TryGetValue("--notary-key", out var notaryKey))
+    {
+        if (identity == "-") throw new InvalidOperationException("Notarization needs --sign-identity: Apple refuses an ad-hoc signature.");
+        var upload = Path.Combine(work, "notarize.zip");
+        Run("ditto", "-c", "-k", "--keepParent", app, upload);
+        string[] key = ["--key", notaryKey, "--key-id", options["--notary-key-id"], "--issuer", options["--notary-issuer"]];
+        var answer = Capture("xcrun", ["notarytool", "submit", upload, .. key, "--wait", "--timeout", "45m", "--output-format", "json"]);
+        Console.WriteLine(answer);
+        using var result = System.Text.Json.JsonDocument.Parse(answer);
+        var status = result.RootElement.TryGetProperty("status", out var s) ? s.GetString() : null;
+        if (status != "Accepted")
+        {
+            if (result.RootElement.TryGetProperty("id", out var id)) Console.WriteLine(Capture("xcrun", ["notarytool", "log", id.GetString()!, .. key]));
+            throw new InvalidOperationException($"Apple did not notarize the bundle: {status ?? "no status"}.");
+        }
+        Run("xcrun", "stapler", "staple", app);
+        Run("xcrun", "stapler", "validate", app);
+        Run("spctl", "--assess", "--type", "execute", app);
+    }
 
     Directory.CreateDirectory(output);
     var zip = Path.Combine(output, $"Textida-{version}-{rid}.zip");

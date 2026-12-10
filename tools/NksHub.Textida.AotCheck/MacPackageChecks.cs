@@ -50,7 +50,8 @@ internal static class MacPackageChecks
         var (verified, verifyText) = Tool("codesign", "--verify", "--deep", "--strict", app);
         check(verified == 0, "mac package: the signature verifies: " + verifyText.Trim());
         var (_, details) = Tool("codesign", "-dv", "--verbose=2", app);
-        check(details.Contains("Signature=adhoc", StringComparison.Ordinal), "mac package: the signature is ad-hoc: " + details.Trim());
+        check(details.Contains("Signature=adhoc", StringComparison.Ordinal) || details.Contains("Authority=Developer ID Application:", StringComparison.Ordinal),
+            "mac package: the signature is ad-hoc or Developer ID: " + details.Trim());
     }
 
     /// <summary>Checks a disk image: it is attached read-only to a folder of its own, and the application in it is checked like the one in the ZIP.</summary>

@@ -135,8 +135,38 @@ jobs:
         if: matrix.rid == 'osx-x64'
         # the AOT check and the smoke test start the Intel programs on an Apple silicon runner
         run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
+      - name: Signing keychain
+        # Developer ID and notarization: the updater of 0.1.14 and earlier takes a Mac package only after codesign, Gatekeeper and the stapled ticket pass
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: |
+          if [ -z "$MACOS_CERTIFICATE_P12" ] || [ -z "$NOTARY_KEY_P8" ]; then echo "::error::The Developer ID certificate or the notary key is missing from the secrets."; exit 1; fi
+          kc="$RUNNER_TEMP/sign.keychain-db"
+          pw=$(uuidgen)
+          printf '%s' "$MACOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          curl -sSfL -o "$RUNNER_TEMP/g2.cer" https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+          security import "$RUNNER_TEMP/g2.cer" -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pw" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          id=$(security find-identity -v -p codesigning "$kc" | grep "Developer ID Application" | head -1 | perl -lane 'print $F[1]')
+          if [ -z "$id" ]; then security find-identity -p codesigning "$kc"; echo "::error::No valid Developer ID identity in the keychain."; exit 1; fi
+          printf '%s' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+          { echo "SIGN_IDENTITY=$id"; echo "SIGN_KEYCHAIN=$kc"; echo "NOTARY_KEY=$RUNNER_TEMP/notary.p8"; } >> "$GITHUB_ENV"
       - name: Build
-        run: dotnet run tools/BuildMacPackage.cs -- --version "$VERSION" --rid ${{ matrix.rid }} --output artifacts
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: >-
+          dotnet run tools/BuildMacPackage.cs -- --version "$VERSION" --rid ${{ matrix.rid }} --output artifacts
+          --sign-identity "$SIGN_IDENTITY" --keychain "$SIGN_KEYCHAIN"
+          --notary-key "$NOTARY_KEY" --notary-key-id "$NOTARY_KEY_ID" --notary-issuer "$NOTARY_ISSUER"
       - name: Smoke test
         run: |
           ditto -x -k "artifacts/Textida-$VERSION-${{ matrix.rid }}.zip" smoke
