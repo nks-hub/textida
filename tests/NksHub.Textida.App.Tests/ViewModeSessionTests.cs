@@ -59,7 +59,8 @@ public class ViewModeSessionTests : IDisposable
         Assert.NotNull(restored.Editor);
         Assert.Equal("# Notes\nunsaved\n", restored.Editor!.Document.Text);
         Assert.True(restored.Doc.Doc.IsModified);
-        Assert.Equal(3, restored.ModeBar!.Buttons.Count);
+        Assert.Equal(4, restored.ModeBar!.Buttons.Count);
+        Assert.True(restored.ModeBar.Buttons[2].IsChecked);
     }
 
     [AvaloniaFact]
