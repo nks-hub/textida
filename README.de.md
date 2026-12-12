@@ -10,7 +10,9 @@
 
 **Sprachen:** [English](README.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · Deutsch
 
-![Markdown-Quelltext neben seiner Vorschau in Textida 0.1.4](assets/screenshots/markdown-editing.png)
+![Markdown-Quelltext neben seiner Vorschau in Textida 0.1.15](assets/screenshots/markdown-editing.png)
+
+[Lesemodus mit Überschriften](assets/screenshots/markdown-reading.png) · [Markdown-Quelltext](assets/screenshots/markdown-source.png)
 
 [Produktseite](https://textida.nks-hub.cz/en/) · [Anleitungen](https://textida.nks-hub.cz/en/wiki/guides) · [Screenshots](https://textida.nks-hub.cz/en/wiki/screenshots) · [Textida bei NKS Hub](https://nks-hub.cz/en/reference/repo-textida)
 
@@ -85,6 +87,8 @@ Starten Sie unter Windows `Textida.exe`, öffnen Sie unter macOS Textida aus dem
 Mit den Schaltflächen oberhalb des Dokuments wechseln Sie die Ansicht. Der Baum zeigt Schlüssel und Werte in einer Zeile, die Tabelle zeigt Datensätze seitenweise. Den Graphen können Sie verschieben und zoomen. Für CSV und TSV gibt es `Quelltext` und `Tabelle`. Alle Ansichten greifen auf dasselbe Dokument zu. Der Verlauf für `Rückgängig` bleibt beim Wechsel erhalten. In `Quelltext und Baum` wechseln Sie mit `F6` und `Umschalt+F6` zwischen Quelltext, Baum und weiteren offenen Panels. Verweise in YAML und NEON bleiben symbolisch und werden nicht zu Datenkopien aufgelöst.
 
 Öffnen Sie in `Ansicht` das `Überschriftenverzeichnis`. Das Panel bleibt beim Lesen, Bearbeiten und Anzeigen des Markdown-Quelltexts neben dem Dokument. Klicken Sie auf eine Überschrift oder drücken Sie `Enter`, um zu ihrer Stelle im Dokument zu springen.
+
+[Die Anleitung für .NET-Dateien](https://textida.nks-hub.cz/en/wiki/dll) zeigt, wie Sie in einer DLL oder EXE eine Methode im dekompilierten C#-Code finden und die ursprünglichen Bytes in der Hex-Ansicht prüfen.
 
 Die [Plugin-Übersicht](https://textida.nks-hub.cz/en/wiki/plugins) beschreibt die neun mitgelieferten Plugins der Version 0.1.15 und ihre Befehle. Die [Anleitung für Entwickler](https://textida.nks-hub.cz/en/wiki/plugin-development) zeigt, wie Sie in C# die Bytes einer Auswahl zählen und das Plugin als ZIP installieren. Weitere Antworten stehen in den [FAQ](https://textida.nks-hub.cz/en/wiki/faq).
 

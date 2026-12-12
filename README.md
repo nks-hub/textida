@@ -10,7 +10,9 @@
 
 **Languages:** English · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Deutsch](README.de.md)
 
-![Markdown source beside its preview in Textida 0.1.4](assets/screenshots/markdown-editing.png)
+![Markdown source beside its preview in Textida 0.1.15](assets/screenshots/markdown-editing.png)
+
+[Reading with the headings panel](assets/screenshots/markdown-reading.png) · [Markdown source](assets/screenshots/markdown-source.png)
 
 [Product website](https://textida.nks-hub.cz/en/) · [Guides](https://textida.nks-hub.cz/en/wiki/guides) · [Screenshots](https://textida.nks-hub.cz/en/wiki/screenshots) · [NKS Hub project page](https://nks-hub.cz/en/reference/repo-textida)
 
@@ -86,6 +88,8 @@ Run `Textida.exe` on Windows, open Textida from Applications on macOS, or run `t
 Use the buttons above a structured document to choose its view. The tree shows keys and values on one line; the table pages through rows and columns; the graph supports panning and zooming. Switching views keeps the same document and undo history. In source and tree mode, F6 and Shift+F6 move between the source, tree and other open panels. YAML and NEON references remain symbolic rather than expanding into duplicate data.
 
 Open the Markdown headings panel from View to keep its outline beside reading, editing and source modes. Click a heading or press Enter to jump to it.
+
+[Inspect a .NET DLL or EXE](https://textida.nks-hub.cz/en/wiki/dll) shows how to find a method in decompiled C# and view the original file bytes in hex.
 
 The [plugin guide](https://textida.nks-hub.cz/en/wiki/plugins) lists the nine bundled plugins in 0.1.15 and their commands. [Write a plugin in C#](https://textida.nks-hub.cz/en/wiki/plugin-development) walks through a byte counter, from the manifest to installing the ZIP. See the [FAQ](https://textida.nks-hub.cz/en/wiki/faq) for package and editor questions.
 

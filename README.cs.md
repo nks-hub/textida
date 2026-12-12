@@ -10,7 +10,9 @@
 
 **Jazyky:** [English](README.md) · Čeština · [Slovenčina](README.sk.md) · [Deutsch](README.de.md)
 
-![Zdroj Markdownu vedle jeho náhledu v Textidě 0.1.4](assets/screenshots/markdown-editing.png)
+![Zdroj Markdownu vedle jeho náhledu v Textidě 0.1.15](assets/screenshots/markdown-editing.png)
+
+[Čtení s rejstříkem nadpisů](assets/screenshots/markdown-reading.png) · [Zdroj Markdownu](assets/screenshots/markdown-source.png)
 
 [Web Textidy](https://textida.nks-hub.cz/) · [Návody](https://textida.nks-hub.cz/wiki/guides) · [Snímky obrazovky](https://textida.nks-hub.cz/wiki/screenshots) · [Textida na NKS Hub](https://nks-hub.cz/reference/repo-textida)
 
@@ -85,6 +87,8 @@ Na Windows spusťte `Textida.exe`, na macOS otevřete Textidu ze složky Aplikac
 Tlačítky nad dokumentem přepínejte mezi pohledy. Strom ukazuje klíče a hodnoty na jednom řádku, tabulka zobrazuje řádky po stránkách. Graf můžete posouvat a přibližovat. CSV a TSV mají režimy `Zdroj` a `Tabulka`. Přepnutí pohledu zachová stejný dokument i historii kroků `Zpět`. V režimu `Zdroj a strom` přejdete klávesami `F6` a `Shift+F6` mezi zdrojem, stromem a dalšími otevřenými panely. Odkazy v YAML a NEON zůstávají symbolické a nerozbalují se do kopií dat.
 
 V nabídce `Zobrazit` otevřete `Rejstřík nadpisů`. Panel zůstává vedle Markdownu při čtení, úpravách i zobrazení zdroje. Kliknutím na nadpis nebo klávesou `Enter` přejdete na jeho místo v dokumentu.
+
+[Jak otevřít DLL nebo EXE z .NET](https://textida.nks-hub.cz/wiki/dll) vysvětluje, kde hledat metodu v dekompilovaném C# a jak zobrazit původní bajty v režimu Hex.
 
 V [přehledu pluginů](https://textida.nks-hub.cz/wiki/plugins) najdete všech devět pluginů z verze 0.1.15 a jejich příkazy. Podle [návodu pro vývojáře](https://textida.nks-hub.cz/wiki/plugin-development) napíšete v C# počítadlo bajtů ve výběru a nainstalujete ho ze ZIPu. S výběrem balíčku a prací v editoru pomohou [časté dotazy](https://textida.nks-hub.cz/wiki/faq).
 
