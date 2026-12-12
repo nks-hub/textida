@@ -285,15 +285,17 @@ jobs:
           cd dist
           sha256sum * > SHA256SUMS.txt
           {
-            echo "Textida $v. The files are not signed with a publisher certificate yet."
+            echo "Textida $v"
+            echo
+            echo "[Website](https://textida.nks-hub.cz/en/) · [Installation](https://textida.nks-hub.cz/en/wiki/download#install) · [Guides](https://textida.nks-hub.cz/en/wiki/guides) · [Plugins](https://textida.nks-hub.cz/en/wiki/plugins)"
             echo
             echo "**Windows 10 22H2 / 11 (x64)**"
-            echo "- \`TextidaSetup-$v-win-x64.exe\` installs for the current user, no administrator rights needed. SmartScreen may warn about an unknown publisher: More info, then Run anyway."
+            echo "- \`TextidaSetup-$v-win-x64.exe\` installs for the current user without administrator rights. Windows packages are unsigned. SmartScreen may warn about an unknown publisher."
             echo "- \`Textida-$v-win-x64.zip\` is the portable version: unpack and start \`Textida.exe\`."
             echo
             echo "**macOS 14 or newer**"
             echo "- \`Textida-$v-osx-arm64.dmg\` for Apple silicon, \`Textida-$v-osx-x64.dmg\` for Intel. Drag Textida to Applications."
-            echo "- The app is not notarized yet. On the first start, right-click it and choose Open, or allow it in System Settings, Privacy & Security."
+            echo "- The app is signed with Developer ID and notarized by Apple."
             if ls *.deb >/dev/null 2>&1; then
               echo
               echo "**Linux x64 and ARM64 (preview, automated checks under Xvfb)**"
