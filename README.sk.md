@@ -88,9 +88,9 @@ Tlačidlami nad dokumentom prepínajte medzi pohľadmi. Strom ukazuje kľúče a
 
 V ponuke `Zobraziť` otvorte `Register nadpisov`. Panel zostáva vedľa Markdownu pri čítaní, úpravách aj zobrazení zdroja. Kliknutím na nadpis alebo klávesom `Enter` prejdete na jeho miesto v dokumente.
 
-V návode [Ako otvoriť DLL alebo EXE z .NET](https://textida.nks-hub.cz/wiki/dll) nájdete postup vyhľadania metódy v dekompilovanom C# aj zobrazenia pôvodných bajtov v režime Hex.
+Na karte [zostavy .NET](https://textida.nks-hub.cz/wiki/dll) vyberte **C# (dekompilované)** na čítanie kódu. **Text** zobrazí pôvodné bajty ako znaky a **Hex** ako šestnástkové hodnoty. Všetky tri zobrazenia sú len na čítanie.
 
-V [prehľade pluginov](https://textida.nks-hub.cz/wiki/plugins) nájdete všetkých deväť pluginov verzie 0.1.15 a ich príkazy. Podľa [návodu pre vývojárov](https://textida.nks-hub.cz/wiki/plugin-development) napíšete v C# počítadlo bajtov vo výbere a nainštalujete ho zo ZIPu. Pozrite si aj [časté otázky](https://textida.nks-hub.cz/wiki/faq).
+V [prehľade pluginov](https://textida.nks-hub.cz/wiki/plugins) nájdete všetkých deväť pribalených pluginov a ich príkazy. Podľa [návodu pre vývojárov](https://textida.nks-hub.cz/wiki/plugin-development) napíšete v C# počítadlo bajtov vo výbere a nainštalujete ho zo ZIPu. Pozrite si aj [časté otázky](https://textida.nks-hub.cz/wiki/faq).
 
 ### Meranie výkonu
 
@@ -154,7 +154,7 @@ Push tagu `v*` spustí [`.github/workflows/release.yml`](.github/workflows/relea
 
 Pred zverejnením overte skutočné balíky pre Windows x64, macOS arm64 a x64 a Linux x64 a arm64. Po vydaní skontrolujte verejné stiahnutie a podpísaný feed. [Automatická aktualizácia webov](.github/workflows/website.yml) skontroluje posledné verejné vydanie a kontrolné súčty, nastaví verziu na [webe Textidy](https://textida.nks-hub.cz/) a [stránke NKS Hub](https://nks-hub.cz/reference/repo-textida) a overí odkazy v oboch jazykoch. Návrhy a predbežné vydania preskočí. Pri zmene podporovaných platforiem upravte oba weby, README a popis repozitára. Snímky vytvárajte v spustenom editore s ukážkovými dokumentmi.
 
-Textida hľadá aktualizácie niekoľko sekúnd po spustení a potom raz denne a tiež keď zvolíte Pomocník, Zistiť aktualizácie; nastavenie `updates.checkOnStart` na false automatické hľadanie vypne. Novšia verzia ukáže odznak v stavovom riadku. Hľadanie je jedna požiadavka GET na [podpísaný feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), ktorý zahŕňa aj testovacie vydania. Každý balík musí sedieť s podpísaným SHA-256 a veľkosťou. Windows prepne priečinky inštalátorom po zatvorení Textidy; macOS a rozbalené inštalácie na Linuxe atomicky vymenia adresáre. Stará verzia zostane v `Textida.previous` na návrat späť. Inštalácie na Linuxe spravované cez apt sa aktualizujú cez apt. Na macOS môžete prejsť na verziu 0.1.15 priamo z editora.
+Textida hľadá aktualizácie niekoľko sekúnd po spustení a potom raz denne a tiež keď zvolíte Pomocník, Zistiť aktualizácie; nastavenie `updates.checkOnStart` na false automatické hľadanie vypne. Novšia verzia ukáže odznak v stavovom riadku. Hľadanie je jedna požiadavka GET na [podpísaný feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), ktorý zahŕňa aj testovacie vydania. Každý balík musí sedieť s podpísaným SHA-256 a veľkosťou. Windows prepne priečinky inštalátorom po zatvorení Textidy; macOS a rozbalené inštalácie na Linuxe atomicky vymenia adresáre. Stará verzia zostane v `Textida.previous` na návrat späť. Inštalácie na Linuxe spravované cez apt sa aktualizujú cez apt.
 
 Projekty a menné priestory majú predponu `NksHub.Textida`. Zoznam úloh pre všetky etapy je v [TODO.md](TODO.md) (po česky).
 

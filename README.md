@@ -89,9 +89,9 @@ Use the buttons above a structured document to choose its view. The tree shows k
 
 Open the Markdown headings panel from View to keep its outline beside reading, editing and source modes. Click a heading or press Enter to jump to it.
 
-[Inspect a .NET DLL or EXE](https://textida.nks-hub.cz/en/wiki/dll) shows how to find a method in decompiled C# and view the original file bytes in hex.
+Open a [.NET DLL or EXE](https://textida.nks-hub.cz/en/wiki/dll) and select **C# (decompiled)** to read the code. **Text** shows the original file bytes as characters and **Hex** shows them in hexadecimal. All three views are read-only.
 
-The [plugin guide](https://textida.nks-hub.cz/en/wiki/plugins) lists the nine bundled plugins in 0.1.15 and their commands. [Write a plugin in C#](https://textida.nks-hub.cz/en/wiki/plugin-development) walks through a byte counter, from the manifest to installing the ZIP. See the [FAQ](https://textida.nks-hub.cz/en/wiki/faq) for package and editor questions.
+The [plugin guide](https://textida.nks-hub.cz/en/wiki/plugins) lists the nine bundled plugins and their commands. [Write a plugin in C#](https://textida.nks-hub.cz/en/wiki/plugin-development) walks through a byte counter, from the manifest to installing the ZIP. See the [FAQ](https://textida.nks-hub.cz/en/wiki/faq) for package and editor questions.
 
 ### Benchmarks
 
@@ -157,7 +157,7 @@ Before a release, check the actual packages for Windows x64, macOS arm64 and x64
 
 In release 0.1.8, automated Windows checks passed for mouse and keyboard input and for OS-injected touch and pen gestures in both text editors. The macOS and Linux packages of 0.1.8 passed automated command-line smoke checks. These results describe those packages. Physical touchscreens, pens and touch or pen input over RDP, including phone clients, remain unverified.
 
-Textida checks the feed a few seconds after start and then once a day, and when you choose Help, Check for Updates; `updates.checkOnStart` set to false turns the automatic check off. A newer version shows a badge in the status bar. The check is one GET of the [signed feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), which also covers preview releases. Each package must match the signed SHA-256 and size. Windows uses the installer to switch folders after Textida closes; macOS and unpacked Linux installations use an atomic directory exchange. The old version stays in `Textida.previous` for rollback. Linux installations managed by apt update through apt. On macOS you can update to 0.1.15 from the editor.
+Textida checks the feed a few seconds after start and then once a day, and when you choose Help, Check for Updates; `updates.checkOnStart` set to false turns the automatic check off. A newer version shows a badge in the status bar. The check is one GET of the [signed feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), which also covers preview releases. Each package must match the signed SHA-256 and size. Windows uses the installer to switch folders after Textida closes; macOS and unpacked Linux installations use an atomic directory exchange. The old version stays in `Textida.previous` for rollback. Linux installations managed by apt update through apt.
 
 Projects and namespaces use the `NksHub.Textida` prefix. The task list for all stages is in [TODO.md](TODO.md) (Czech).
 

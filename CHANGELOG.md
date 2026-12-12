@@ -1,8 +1,14 @@
 # Changelog
 
-Versions 0.1.0 to 0.1.4 were published as previews; 0.1.5 is the first regular release. Packages are signed ad hoc on macOS and carry no Authenticode signature on Windows.
+The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15, the macOS app has a Developer ID signature and Apple notarization.
 
-## [Unreleased]
+## [0.1.16] - 2026-12-12
+
+- Switch between decompiled C#, Text and Hex in the same [.NET assembly tab](https://textida.nks-hub.cz/en/wiki/dll). Text and Hex show the original file bytes. All three views are read-only.
+- Use **Open in Hex** to inspect a .NET file without waiting for decompilation. Textida remembers the cursor position separately for the C# listing and the file bytes.
+- Select **Hex** above a text, Markdown, SVG, CSV, TSV or structured data file. Press Ctrl+K followed by Ctrl+H to switch to Hex and back.
+
+## Selected changes from 0.1.8 to 0.1.15
 
 ### Fixed
 
@@ -204,6 +210,7 @@ Upgrading from 0.1.0 needs a manual installation: 0.1.0 has no feed or public ke
 
 First preview: a per-user installer and a portable ZIP for Windows 10 22H2 and 11 (x64), DMG packages for macOS 14 or newer (Apple silicon and Intel), and a `.deb` and `.tar.gz` preview for Linux x64.
 
+[0.1.16]: https://github.com/nks-hub/textida/compare/v0.1.15...v0.1.16
 [0.1.5]: https://github.com/nks-hub/textida/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/nks-hub/textida/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/nks-hub/textida/compare/v0.1.2...v0.1.3
