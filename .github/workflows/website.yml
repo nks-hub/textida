@@ -1,0 +1,34 @@
+name: Update Textida websites
+
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+  schedule:
+    # Retry missed release events and incomplete uploads.
+    - cron: '27 5 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: textida-websites
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'nks-hub/textida' && (github.event_name != 'release' || !github.event.release.prerelease)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check published packages, sync both sites and verify public links
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEXTIDA_RELEASE_KEY: ${{ secrets.TEXTIDA_RELEASE_KEY }}
+          NKS_HUB_RELEASE_KEY: ${{ secrets.NKS_HUB_RELEASE_KEY }}
+        run: python3 -I .github/scripts/website.py --publish
