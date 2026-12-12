@@ -2,7 +2,8 @@ name: Update Textida websites
 
 on:
   release:
-    types: [published, released]
+    # A stable release also emits "published". Listen only for the stable event.
+    types: [released]
   workflow_dispatch:
   schedule:
     # Retry missed release events and incomplete uploads.
