@@ -1,12 +1,12 @@
 # Textida
 
 [![Release build](https://github.com/nks-hub/textida/actions/workflows/release.yml/badge.svg)](https://github.com/nks-hub/textida/actions/workflows/release.yml)
-[![Release](https://img.shields.io/github/v/release/nks-hub/textida?include_prereleases)](https://github.com/nks-hub/textida/releases)
+[![Release](https://img.shields.io/github/v/release/nks-hub/textida)](https://textida.nks-hub.cz/wiki/download)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2B%20%7C%20macOS%2014%2B%20%7C%20Linux-lightgrey)](#požadavky)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> Textový editor pro Windows, macOS a Linux. Dokument čte po stránkách, takže otevře i soubor větší než paměť RAM. Je napsaný v C# / .NET 10 a Avalonia 12. Testovací sestavení jsou na stránce [Releases](https://github.com/nks-hub/textida/releases).
+> Textida čte dokument po stránkách, takže na Windows, macOS a Linuxu otevře soubor větší než dostupná paměť RAM.
 
 **Jazyky:** [English](README.md) · Čeština · [Slovenčina](README.sk.md) · [Deutsch](README.de.md)
 
@@ -39,10 +39,10 @@ Editor je nový program inspirovaný PSPadem. Nepoužívá kód, data ani zdroje
 
 ## Instalace
 
-Testovací sestavení jsou na stránce [Releases](https://github.com/nks-hub/textida/releases). Zatím nejsou podepsaná certifikátem vydavatele, takže Windows SmartScreen a macOS Gatekeeper při prvním spuštění varují.
+[Vyberte balíček pro svůj systém](https://textida.nks-hub.cz/wiki/download). Balíčky pro Windows nemají podpis vydavatele, proto může SmartScreen zobrazit varování. Od [verze 0.1.15](https://github.com/nks-hub/textida/releases/tag/v0.1.15) má aplikace pro macOS podpis Developer ID a ověření od Applu.
 
 - **Windows:** `TextidaSetup-<version>-win-x64.exe` instaluje pro aktuálního uživatele bez práv správce; ZIP je přenosná verze.
-- **macOS:** `Textida-<version>-osx-arm64.dmg` (Apple silicon) nebo `-osx-x64.dmg` (Intel). Přetáhněte Textidu do složky Aplikace a poprvé ji otevřete pravým tlačítkem a volbou Otevřít.
+- **macOS:** `Textida-<version>-osx-arm64.dmg` (Apple silicon) nebo `-osx-x64.dmg` (Intel). Přetáhněte Textidu do složky Aplikace.
 - **Linux (zkušebně):** `textida_<version>_amd64.deb` pro x64 nebo `textida_<version>_arm64.deb` pro ARM64. Odpovídající archiv tar `linux-x64` nebo `linux-arm64` obsahuje `install.sh`, který instaluje do `~/.local` a potřebuje OpenSSL 3 a ICU z distribuce.
 
 ### Debian a Ubuntu (apt)
@@ -85,6 +85,8 @@ Na Windows spusťte `Textida.exe`, na macOS otevřete Textidu ze složky Aplikac
 Tlačítky nad dokumentem přepínejte mezi pohledy. Strom ukazuje klíče a hodnoty na jednom řádku, tabulka zobrazuje řádky po stránkách. Graf můžete posouvat a přibližovat. CSV a TSV mají režimy `Zdroj` a `Tabulka`. Přepnutí pohledu zachová stejný dokument i historii kroků `Zpět`. V režimu `Zdroj a strom` přejdete klávesami `F6` a `Shift+F6` mezi zdrojem, stromem a dalšími otevřenými panely. Odkazy v YAML a NEON zůstávají symbolické a nerozbalují se do kopií dat.
 
 V nabídce `Zobrazit` otevřete `Rejstřík nadpisů`. Panel zůstává vedle Markdownu při čtení, úpravách i zobrazení zdroje. Kliknutím na nadpis nebo klávesou `Enter` přejdete na jeho místo v dokumentu.
+
+V [přehledu pluginů](https://textida.nks-hub.cz/wiki/plugins) najdete všech devět pluginů z verze 0.1.15 a jejich příkazy. Podle [návodu pro vývojáře](https://textida.nks-hub.cz/wiki/plugin-development) napíšete v C# počítadlo bajtů ve výběru a nainstalujete ho ze ZIPu. S výběrem balíčku a prací v editoru pomohou [časté dotazy](https://textida.nks-hub.cz/wiki/faq).
 
 ### Měření výkonu
 
@@ -136,7 +138,7 @@ dotnet run tools/BuildWindowsPackage.cs -- --version <version> --output ./artifa
 
 Stejné přepínače jsou v nastavení v části Integrace se systémem (dá se vyhledat): položka menu Průzkumníka, typy souborů, zástupci v nabídce Start a na ploše a tlačítko, které otevře stránku výchozích aplikací ve Windows, kde se volí výchozí program pro typ souboru. Přepínače čtou registr a zapisují do něj hned; menu Nástroje má tytéž příkazy pro položku menu a přidružení. Všechno zapisuje program sám pod `HKCU\Software\Classes`.
 
-Balíček pro macOS (`Textida.app` jako ZIP a DMG, jeden pro každou architekturu, podepsaný ad hoc a bez notarizace) se sestavuje na Macu, balíčky pro Linux (`.deb` a `.tar.gz` s `install.sh` a `uninstall.sh`) na Linuxu:
+Při místním sestavení se balíček pro macOS (`Textida.app` jako ZIP a DMG, jeden pro každou architekturu, podepsaný ad hoc a bez notarizace) vytváří na Macu, balíčky pro Linux (`.deb` a `.tar.gz` s `install.sh` a `uninstall.sh`) na Linuxu:
 
 ```bash
 dotnet run tools/BuildMacPackage.cs -- --version <version> --rid osx-arm64 --output ./artifacts
@@ -146,9 +148,9 @@ dotnet run tools/BuildLinuxPackage.cs -- --version <version> --rid linux-arm64 -
 
 Push tagu `v*` spustí [`.github/workflows/release.yml`](.github/workflows/release.yml). Workflow sestaví balíčky pro Windows, macOS a Linux, každý program jednou spustí s `--smoke` a přiloží je spolu se `SHA256SUMS.txt` a podepsaným `feed.json` ke konceptu vydání. Každé sestavení pro platformu navíc ověří ukázkový plugin a zkontroluje, že balíčky neobsahují soubory PSPadu. Koncept vznikne, jen když projde kontrola čistého původu kódu a všech pět sestavení pro platformy. Koncept zveřejněte po kontrole instalátoru a jeho `feed.json` potom commitněte do větve `update-feed`. Podepsaný feed platí 90 dní. Když do té doby nevyjde nové vydání, spusťte ručně [`resign-feed.yml`](.github/workflows/resign-feed.yml) a vytvořený `feed.json` commitněte stejně. Linux zůstává zkušební; jeho automatické kontroly GUI běží pod Xvfb.
 
-Před zveřejněním ověřte skutečné balíčky pro Windows x64, macOS arm64 a x64 a Linux x64 a arm64. Po zveřejnění zkontrolujte veřejné stažení a podepsaný feed a pak aktualizujte [web Textidy](https://textida.nks-hub.cz/), [stránku na NKS Hub](https://nks-hub.cz/reference/repo-textida), tohle README a popis repozitáře se stejnou ověřenou verzí a stejnými údaji o platformách. Snímky obrazovky produktu musí pocházet z běžící aplikace s ukázkovými dokumenty.
+Před zveřejněním ověřte skutečné balíčky pro Windows x64, macOS arm64 a x64 a Linux x64 a arm64. Po vydání zkontrolujte veřejné stažení a podepsaný feed. [Automatická aktualizace webů](.github/workflows/website.yml) zkontroluje poslední veřejné vydání a kontrolní součty, nastaví verzi na [webu Textidy](https://textida.nks-hub.cz/) a [stránce NKS Hub](https://nks-hub.cz/reference/repo-textida) a ověří odkazy v obou jazycích. Návrhy a předběžná vydání přeskočí. Při změně podporovaných platforem upravte oba weby, README a popis repozitáře. Snímky pořizujte v běžícím editoru s ukázkovými dokumenty.
 
-Textida hledá aktualizace několik sekund po spuštění a pak jednou denně a také když zvolíte Nápověda, Zjistit aktualizace; nastavení `updates.checkOnStart` na false automatické hledání vypne. Novější verze ukáže odznak ve stavovém řádku. Hledání je jeden požadavek GET na [podepsaný feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), který zahrnuje i testovací vydání. Každý balíček musí sedět s podepsaným SHA-256 a velikostí. Windows přepne složky instalátorem po zavření Textidy; macOS a rozbalené instalace na Linuxu atomicky vymění adresáře. Stará verze zůstane v `Textida.previous` pro návrat zpět. Instalace na Linuxu spravované přes apt se aktualizují přes apt. macOS přijme jen podepsané balíčky s notarizací, proto se současná testovací sestavení podepsaná ad hoc musí instalovat ručně.
+Textida hledá aktualizace několik sekund po spuštění a pak jednou denně a také když zvolíte Nápověda, Zjistit aktualizace; nastavení `updates.checkOnStart` na false automatické hledání vypne. Novější verze ukáže odznak ve stavovém řádku. Hledání je jeden požadavek GET na [podepsaný feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), který zahrnuje i testovací vydání. Každý balíček musí sedět s podepsaným SHA-256 a velikostí. Windows přepne složky instalátorem po zavření Textidy; macOS a rozbalené instalace na Linuxu atomicky vymění adresáře. Stará verze zůstane v `Textida.previous` pro návrat zpět. Instalace na Linuxu spravované přes apt se aktualizují přes apt. Na macOS můžete na verzi 0.1.15 přejít přímo z editoru.
 
 Projekty a jmenné prostory mají předponu `NksHub.Textida`. Seznam úkolů pro všechny etapy je v [TODO.md](TODO.md).
 

@@ -1,18 +1,18 @@
 # Textida
 
 [![Release build](https://github.com/nks-hub/textida/actions/workflows/release.yml/badge.svg)](https://github.com/nks-hub/textida/actions/workflows/release.yml)
-[![Release](https://img.shields.io/github/v/release/nks-hub/textida?include_prereleases)](https://github.com/nks-hub/textida/releases)
+[![Release](https://img.shields.io/github/v/release/nks-hub/textida)](https://textida.nks-hub.cz/en/wiki/download)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2B%20%7C%20macOS%2014%2B%20%7C%20Linux-lightgrey)](#voraussetzungen)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> Texteditor für Windows, macOS und Linux. Er liest Dokumente seitenweise und öffnet so auch Dateien, die größer als der Arbeitsspeicher sind. Geschrieben in C# / .NET 10 mit Avalonia 12. Vorabversionen liegen auf der Seite [Releases](https://github.com/nks-hub/textida/releases).
+> Textida liest Dokumente unter Windows, macOS und Linux seitenweise und öffnet so auch Dateien, die größer als der verfügbare Arbeitsspeicher sind.
 
 **Sprachen:** [English](README.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · Deutsch
 
 ![Markdown-Quelltext neben seiner Vorschau in Textida 0.1.4](assets/screenshots/markdown-editing.png)
 
-[Produktseite](https://textida.nks-hub.cz/en/) · [Anleitungen](https://textida.nks-hub.cz/en/wiki/guides) · [Screenshots](https://textida.nks-hub.cz/en/wiki/screenshots) · [Textida bei NKS Hub](https://nks-hub.cz/reference/repo-textida)
+[Produktseite](https://textida.nks-hub.cz/en/) · [Anleitungen](https://textida.nks-hub.cz/en/wiki/guides) · [Screenshots](https://textida.nks-hub.cz/en/wiki/screenshots) · [Textida bei NKS Hub](https://nks-hub.cz/en/reference/repo-textida)
 
 Der Editor ist ein neues Programm nach dem Vorbild von PSPad. Er verwendet keinen Code, keine Daten und keine Ressourcen von PSPad.
 
@@ -39,10 +39,10 @@ Der Editor ist ein neues Programm nach dem Vorbild von PSPad. Er verwendet keine
 
 ## Installation
 
-Vorabversionen liegen auf der Seite [Releases](https://github.com/nks-hub/textida/releases). Sie sind noch nicht mit einem Herausgeberzertifikat signiert, deshalb warnen Windows SmartScreen und macOS Gatekeeper beim ersten Start.
+[Paket für Ihr System auswählen](https://textida.nks-hub.cz/en/wiki/download). Die Windows-Pakete sind nicht signiert. SmartScreen kann deshalb vor einem unbekannten Herausgeber warnen. Seit [Version 0.1.15](https://github.com/nks-hub/textida/releases/tag/v0.1.15) ist die macOS-App mit einer Developer ID signiert und von Apple notarisiert.
 
 - **Windows:** `TextidaSetup-<version>-win-x64.exe` installiert für den aktuellen Benutzer ohne Administratorrechte; das ZIP ist die portable Version.
-- **macOS:** `Textida-<version>-osx-arm64.dmg` (Apple Silicon) oder `-osx-x64.dmg` (Intel). Ziehen Sie Textida in den Ordner Programme und öffnen Sie es beim ersten Mal per Rechtsklick und Öffnen.
+- **macOS:** `Textida-<version>-osx-arm64.dmg` (Apple Silicon) oder `-osx-x64.dmg` (Intel). Ziehen Sie Textida in den Ordner Programme.
 - **Linux (Vorschau):** `textida_<version>_amd64.deb` für x64 oder `textida_<version>_arm64.deb` für ARM64. Das passende tar-Archiv `linux-x64` oder `linux-arm64` enthält `install.sh`, das nach `~/.local` installiert und OpenSSL 3 und ICU aus der Distribution braucht.
 
 ### Debian und Ubuntu (apt)
@@ -85,6 +85,8 @@ Starten Sie unter Windows `Textida.exe`, öffnen Sie unter macOS Textida aus dem
 Mit den Schaltflächen oberhalb des Dokuments wechseln Sie die Ansicht. Der Baum zeigt Schlüssel und Werte in einer Zeile, die Tabelle zeigt Datensätze seitenweise. Den Graphen können Sie verschieben und zoomen. Für CSV und TSV gibt es `Quelltext` und `Tabelle`. Alle Ansichten greifen auf dasselbe Dokument zu. Der Verlauf für `Rückgängig` bleibt beim Wechsel erhalten. In `Quelltext und Baum` wechseln Sie mit `F6` und `Umschalt+F6` zwischen Quelltext, Baum und weiteren offenen Panels. Verweise in YAML und NEON bleiben symbolisch und werden nicht zu Datenkopien aufgelöst.
 
 Öffnen Sie in `Ansicht` das `Überschriftenverzeichnis`. Das Panel bleibt beim Lesen, Bearbeiten und Anzeigen des Markdown-Quelltexts neben dem Dokument. Klicken Sie auf eine Überschrift oder drücken Sie `Enter`, um zu ihrer Stelle im Dokument zu springen.
+
+Die [Plugin-Übersicht](https://textida.nks-hub.cz/en/wiki/plugins) beschreibt die neun mitgelieferten Plugins der Version 0.1.15 und ihre Befehle. Die [Anleitung für Entwickler](https://textida.nks-hub.cz/en/wiki/plugin-development) zeigt, wie Sie in C# die Bytes einer Auswahl zählen und das Plugin als ZIP installieren. Weitere Antworten stehen in den [FAQ](https://textida.nks-hub.cz/en/wiki/faq).
 
 ### Benchmarks
 
@@ -136,7 +138,7 @@ dotnet run tools/BuildWindowsPackage.cs -- --version <version> --output ./artifa
 
 Dieselben Schalter stehen in den Einstellungen unter Systemintegration (durchsuchbar): der Eintrag im Explorer-Menü, die Dateitypen, die Verknüpfungen im Startmenü und auf dem Desktop und eine Schaltfläche, die die Seite für Standard-Apps von Windows öffnet, wo das Standardprogramm eines Dateityps gewählt wird. Die Schalter lesen die Registry und schreiben sofort hinein; das Menü Extras hat dieselben Befehle für den Menüeintrag und die Zuordnungen. Alles schreibt das Programm selbst unter `HKCU\Software\Classes`.
 
-Das macOS-Paket (`Textida.app` als ZIP und DMG, eines pro Architektur, ad hoc signiert und nicht notarisiert) wird auf einem Mac gebaut, die Linux-Pakete (ein `.deb` und ein `.tar.gz` mit `install.sh` und `uninstall.sh`) unter Linux:
+Beim lokalen Build wird das macOS-Paket (`Textida.app` als ZIP und DMG, eines pro Architektur, ad hoc signiert und nicht notarisiert) auf einem Mac erstellt, die Linux-Pakete (ein `.deb` und ein `.tar.gz` mit `install.sh` und `uninstall.sh`) unter Linux:
 
 ```bash
 dotnet run tools/BuildMacPackage.cs -- --version <version> --rid osx-arm64 --output ./artifacts
@@ -146,9 +148,9 @@ dotnet run tools/BuildLinuxPackage.cs -- --version <version> --rid linux-arm64 -
 
 Ein Push eines `v*`-Tags startet [`.github/workflows/release.yml`](.github/workflows/release.yml). Der Workflow baut die Pakete für Windows, macOS und Linux, startet jedes Programm einmal mit `--smoke` und hängt sie zusammen mit `SHA256SUMS.txt` und dem signierten `feed.json` an einen Release-Entwurf. Jeder Plattform-Build prüft außerdem das Beispiel-Plugin und kontrolliert, dass die Pakete keine Dateien von PSPad enthalten. Der Entwurf entsteht nur, wenn die Clean-Room-Prüfung und alle fünf Plattform-Builds bestehen. Veröffentlichen Sie den Entwurf nach der Prüfung des Installers und committen Sie dann sein `feed.json` in den Branch `update-feed`. Der signierte Feed gilt 90 Tage; erscheint bis dahin kein neues Release, starten Sie [`resign-feed.yml`](.github/workflows/resign-feed.yml) von Hand und committen Sie das erzeugte `feed.json` auf dieselbe Weise. Linux bleibt eine Vorschau; die automatischen GUI-Prüfungen laufen dort unter Xvfb.
 
-Prüfen Sie vor der Veröffentlichung die tatsächlichen Pakete für Windows x64, macOS arm64 und x64 sowie Linux x64 und arm64. Prüfen Sie nach der Veröffentlichung den öffentlichen Download und den signierten Feed und aktualisieren Sie dann die [Textida-Website](https://textida.nks-hub.cz/en/), die [Projektseite bei NKS Hub](https://nks-hub.cz/reference/repo-textida), diese README und die Beschreibung des Repositorys mit derselben geprüften Version und denselben Angaben zu den Plattformen. Produkt-Screenshots müssen aus der laufenden Anwendung mit Beispieldokumenten stammen.
+Prüfen Sie vor der Veröffentlichung die Pakete für Windows x64, macOS arm64 und x64 sowie Linux x64 und arm64. Prüfen Sie danach den öffentlichen Download und den signierten Feed. Der [Website-Workflow](.github/workflows/website.yml) prüft die jüngste öffentliche Version und die Prüfsummen, aktualisiert die [Textida-Website](https://textida.nks-hub.cz/en/) und die [Projektseite bei NKS Hub](https://nks-hub.cz/en/reference/repo-textida) und prüft die Links in beiden Sprachen. Entwürfe und Vorabversionen überspringt er. Bei Änderungen der unterstützten Plattformen passen Sie beide Websites, die README und die Beschreibung des Repositorys an. Erstellen Sie Screenshots im laufenden Editor mit Beispieldokumenten.
 
-Textida sucht einige Sekunden nach dem Start und danach einmal täglich nach Updates und auch, wenn Sie Hilfe, Nach Updates suchen wählen; `updates.checkOnStart` auf false schaltet die automatische Suche aus. Eine neuere Version zeigt ein Zeichen in der Statusleiste. Die Suche ist ein GET auf den [signierten Feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), der auch Vorabversionen enthält. Jedes Paket muss zum signierten SHA-256 und zur Größe passen. Unter Windows tauscht der Installer die Ordner, nachdem Textida geschlossen ist; macOS und entpackte Linux-Installationen tauschen die Verzeichnisse atomar. Die alte Version bleibt für ein Zurücksetzen in `Textida.previous`. Linux-Installationen, die apt verwaltet, werden über apt aktualisiert. macOS nimmt nur signierte und notarisierte Bundles an, deshalb müssen die aktuellen ad hoc signierten Vorabversionen von Hand installiert werden.
+Textida sucht einige Sekunden nach dem Start und danach einmal täglich nach Updates und auch, wenn Sie Hilfe, Nach Updates suchen wählen; `updates.checkOnStart` auf false schaltet die automatische Suche aus. Eine neuere Version zeigt ein Zeichen in der Statusleiste. Die Suche ist ein GET auf den [signierten Feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), der auch Vorabversionen enthält. Jedes Paket muss zum signierten SHA-256 und zur Größe passen. Unter Windows tauscht der Installer die Ordner, nachdem Textida geschlossen ist; macOS und entpackte Linux-Installationen tauschen die Verzeichnisse atomar. Die alte Version bleibt für ein Zurücksetzen in `Textida.previous`. Linux-Installationen, die apt verwaltet, werden über apt aktualisiert. Unter macOS können Sie direkt im Editor auf Version 0.1.15 aktualisieren.
 
 Projekte und Namespaces tragen das Präfix `NksHub.Textida`. Die Aufgabenliste für alle Etappen steht in [TODO.md](TODO.md) (auf Tschechisch).
 
