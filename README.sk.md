@@ -12,7 +12,7 @@
 
 ![Zdroj Markdownu vedľa jeho náhľadu v Textide 0.1.4](assets/screenshots/markdown-editing.png)
 
-[Stránka produktu a snímky obrazovky](https://nks-hub.cz/reference/repo-textida)
+[Web Textidy](https://textida.nks-hub.cz/) · [Návody](https://textida.nks-hub.cz/wiki/guides) · [Snímky obrazovky](https://textida.nks-hub.cz/wiki/screenshots) · [Textida na NKS Hub](https://nks-hub.cz/reference/repo-textida)
 
 Editor je nový program inšpirovaný PSPadom. Nepoužíva kód, dáta ani zdroje PSPadu.
 
@@ -146,7 +146,7 @@ dotnet run tools/BuildLinuxPackage.cs -- --version <version> --rid linux-arm64 -
 
 Push tagu `v*` spustí [`.github/workflows/release.yml`](.github/workflows/release.yml). Workflow zostaví balíky pre Windows, macOS a Linux, každý program raz spustí s `--smoke` a priloží ich spolu so `SHA256SUMS.txt` a podpísaným `feed.json` ku konceptu vydania. Každé zostavenie pre platformu navyše overí ukážkový plugin a skontroluje, že balíky neobsahujú súbory PSPadu. Koncept vznikne, len keď prejde kontrola čistého pôvodu kódu a všetkých päť zostavení pre platformy. Koncept zverejnite po kontrole inštalátora a jeho `feed.json` potom commitnite do vetvy `update-feed`. Podpísaný feed platí 90 dní. Keď dovtedy nevyjde nové vydanie, spustite ručne [`resign-feed.yml`](.github/workflows/resign-feed.yml) a vytvorený `feed.json` commitnite rovnako. Linux zostáva skúšobný; jeho automatické kontroly GUI bežia pod Xvfb.
 
-Pred zverejnením overte skutočné balíky pre Windows x64, macOS arm64 a x64 a Linux x64 a arm64. Po zverejnení skontrolujte verejné stiahnutie a podpísaný feed a potom aktualizujte [stránku produktu NKS Hub](https://nks-hub.cz/reference/repo-textida), toto README a popis repozitára s rovnakou overenou verziou a rovnakými údajmi o platformách. Snímky obrazovky produktu musia pochádzať z bežiacej aplikácie s ukážkovými dokumentmi.
+Pred zverejnením overte skutočné balíky pre Windows x64, macOS arm64 a x64 a Linux x64 a arm64. Po zverejnení skontrolujte verejné stiahnutie a podpísaný feed a potom aktualizujte [web Textidy](https://textida.nks-hub.cz/), [stránku na NKS Hub](https://nks-hub.cz/reference/repo-textida), toto README a popis repozitára s rovnakou overenou verziou a rovnakými údajmi o platformách. Snímky obrazovky produktu musia pochádzať z bežiacej aplikácie s ukážkovými dokumentmi.
 
 Textida hľadá aktualizácie niekoľko sekúnd po spustení a potom raz denne a tiež keď zvolíte Pomocník, Zistiť aktualizácie; nastavenie `updates.checkOnStart` na false automatické hľadanie vypne. Novšia verzia ukáže odznak v stavovom riadku. Hľadanie je jedna požiadavka GET na [podpísaný feed](https://raw.githubusercontent.com/nks-hub/textida/update-feed/feed.json), ktorý zahŕňa aj testovacie vydania. Každý balík musí sedieť s podpísaným SHA-256 a veľkosťou. Windows prepne priečinky inštalátorom po zatvorení Textidy; macOS a rozbalené inštalácie na Linuxe atomicky vymenia adresáre. Stará verzia zostane v `Textida.previous` na návrat späť. Inštalácie na Linuxe spravované cez apt sa aktualizujú cez apt. macOS prijme len podpísané balíky s notarizáciou, preto sa súčasné testovacie zostavenia podpísané ad hoc musia inštalovať ručne.
 

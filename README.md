@@ -12,7 +12,7 @@
 
 ![Markdown source beside its preview in Textida 0.1.4](assets/screenshots/markdown-editing.png)
 
-[Product page and screenshots](https://nks-hub.cz/reference/repo-textida)
+[Product website](https://textida.nks-hub.cz/en/) · [Guides](https://textida.nks-hub.cz/en/wiki/guides) · [Screenshots](https://textida.nks-hub.cz/en/wiki/screenshots) · [NKS Hub project page](https://nks-hub.cz/reference/repo-textida)
 
 The editor is a new program inspired by PSPad; it does not use PSPad code, data or resources.
 
@@ -147,7 +147,7 @@ dotnet run tools/BuildLinuxPackage.cs -- --version <version> --rid linux-arm64 -
 
 Pushing a `v*` tag runs [`.github/workflows/release.yml`](.github/workflows/release.yml). It builds the Windows, macOS and Linux packages, starts each program once with `--smoke`, and attaches them with `SHA256SUMS.txt` and the signed `feed.json` to a draft release. Each platform build also validates the sample plugin and checks that the packages hold no PSPad files. The draft is created only when the clean-room check and all five platform builds pass. Publish the draft after checking the installer, then commit its `feed.json` to the `update-feed` branch. The signed feed is valid for 90 days; when no release comes within that time, run [`resign-feed.yml`](.github/workflows/resign-feed.yml) by hand and commit the `feed.json` it produces the same way. Linux remains a preview; its automated GUI checks run under Xvfb.
 
-Before publishing, verify the actual packages for Windows x64, macOS arm64 and x64, and Linux x64 and arm64. After publishing, check the public download and signed feed, then update the [NKS Hub product page](https://nks-hub.cz/reference/repo-textida), this README and the repository description with the same verified version and platform information. Product screenshots must come from the running application with sample documents.
+Before publishing, verify the actual packages for Windows x64, macOS arm64 and x64, and Linux x64 and arm64. After publishing, check the public download and signed feed, then update the [Textida website](https://textida.nks-hub.cz/en/), the [NKS Hub project page](https://nks-hub.cz/reference/repo-textida), this README and the repository description with the same verified version and platform information. Product screenshots must come from the running application with sample documents.
 
 In release 0.1.8, automated Windows checks passed for mouse and keyboard input and for OS-injected touch and pen gestures in both text editors. The macOS and Linux packages of 0.1.8 passed automated command-line smoke checks. These results describe those packages. Physical touchscreens, pens and touch or pen input over RDP, including phone clients, remain unverified.
 
