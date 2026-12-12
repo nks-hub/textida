@@ -535,7 +535,7 @@ commands: nks.tools.markdownPreview, nks.tools.markdownOutline, nks.tools.markdo
 
 ## [view.markdownModes] Markdown: reading, editing and source
 commands: nks.view.cycleMode, nks.view.modeRead, nks.view.modeEdit, nks.view.modeSource, nks.view.toggleHeadingsPanel
-A Markdown file (.md, .markdown) has three modes. Reading draws the page over the whole tab, editing shows the editor with the page beside it, source shows only the text. A bar above the file switches them.
+In a Markdown file (.md, .markdown), Reading fills the tab with the page, Editing puts the preview beside the editor and Source shows the text alone. Select Hex on the bar above the document to see the file's bytes. Ctrl+K then Ctrl+H switches to Hex and back.
 1. A Markdown file opens in reading. The setting Default Markdown mode (Settings, Files) chooses reading, editing or source for files opened from now on.
 2. Press a button of the bar, use View, View Mode, Markdown: Reading, Editing or Source, or press Ctrl+K and then Ctrl+V (View, View Mode, Cycle View Mode), which goes to the next mode: reading, editing, source and reading again. The status bar and a screen reader say which mode is on.
 3. In editing the page is drawn again a moment after the last key and scrolls together with the editor; unsaved changes are drawn too. Reading and editing draw with the same safe renderer as the preview: no script runs and nothing is fetched from the web without your consent.
@@ -562,7 +562,7 @@ A PNG, JPEG, GIF, BMP, WebP or ICO file, recognised by its first bytes and not b
 ## [view.svg] SVG pictures: preview, editing and code
 commands: nks.view.modeSvgPreview, nks.view.modeSvgEdit, nks.view.modeSvgCode
 An SVG file (a file with the `.svg` name) opens as code with the drawn picture beside it. The picture is drawn from the text in the editor, so it shows changes you have not saved, and it is drawn again a moment after you stop typing.
-1. The bar above the document offers Preview, Editing and Code. Preview fills the tab with the picture, Editing shows the editor with the picture beside it, and Code shows the text only. Ctrl+K then Ctrl+V (View, View Mode, Cycle View Mode) goes to the next mode. The window remembers the mode of the file until it closes. The commands SVG: Preview, SVG: Editing and SVG: Code in the command palette pick a mode directly. A tab restored at start comes back as Code, and the picture is drawn when you switch the mode.
+1. On the bar above the document, choose Preview to fill the tab with the image, Editing to see the image beside the editor or Code to see just the text. Ctrl+K then Ctrl+V cycles through these three modes. Choose Hex or press Ctrl+K then Ctrl+H to see the file's bytes. The window remembers the mode until it closes. You can also choose SVG: Preview, SVG: Editing or SVG: Code in the command palette. A tab restored at startup opens in Code mode. The image appears when you switch modes.
 2. In the picture the key 0 fits it to the tab, 1 shows it at its real size, plus and minus zoom, and the arrow keys, Page Up, Page Down, Home and End move it. Ctrl+wheel zooms around the pointer and dragging with the mouse moves the picture. The picture is drawn again for each zoom, so it stays sharp. In Preview the commands View, Zoom, Zoom In, Zoom Out and Reset Zoom work on the picture too.
 3. In Preview the status bar shows the size in pixels, the size of the file and the zoom. A screen reader reads the mode when it changes, and in Preview and in Editing the picture when it appears, the message when it cannot be drawn, and the zoom when it changes.
 - The drawing never leaves the document. Only elements and attributes that draw are used; scripts, event attributes, animations, embedded foreign content and SVG fonts are dropped, and a picture, a style sheet, a font or an element from the web or from another file is neither fetched nor read. References inside the document (`#id`) and embedded pictures (`data:` with PNG, JPEG, GIF, BMP or WebP) are drawn.
@@ -1025,9 +1025,9 @@ commands: nks.view.fullScreen
 
 ## [hex.open] Hex: opening and moving
 commands: nks.view.hex, nks.file.openAsHex
-Hex shows a file byte by byte: offset, bytes in hexadecimal and characters. It reads only the rows on the screen, so the file size does not matter.
-1. Ctrl+K then Ctrl+H switches the active document between text and hex (View menu, View Mode, Toggle Hex and Text). It is the same document with the same Undo history; the selection is converted through bytes.
-2. File and then Open in Hex opens the chosen file straight in hex. From the command line the switch --hex does it, optionally with --offset.
+Use the Text and Hex buttons above an ordinary file to switch views. The Hex button is also available for Markdown, SVG, CSV and TSV tables, and files with a data tree. Each row in Hex shows the offset, the bytes in hexadecimal and the corresponding characters. Textida reads only the visible rows.
+1. Press Ctrl+K then Ctrl+H or choose View → View Mode → Toggle Hex View. Repeat the shortcut to leave Hex. In an ordinary file, the two views share the same undo history and the selection follows the corresponding byte positions.
+2. Choose File → Open Special → Open in Hex to go straight to the bytes of the selected file. From the command line, use --hex, optionally with --offset.
 3. A file that looks binary (a NUL byte in the first 8,000 bytes) gets a bar above the document: Open in hex, or Keep as text.
 - Arrows, PageUp and PageDown, Home and End (within the row), Ctrl+Home and Ctrl+End (whole file). Shift extends the selection. Tab switches between the byte column and the character column.
 - Cut, Copy and Paste work with bytes; between two hex views they transfer exactly.
@@ -1825,7 +1825,7 @@ commands: nks.help.languageHelp
 ## [table.view] Table view for CSV and TSV
 commands: nks.view.table, nks.table.dialect
 A CSV or TSV file can be shown as a table: one row of the file per row, one field per cell. It is the same document as in the text view with the same Undo history; nothing is converted, and editing a cell changes only the bytes of that cell.
-1. Ctrl+K then Ctrl+T (View menu, View Mode, Toggle Table View) switches between table and text. A .tsv or .tab file is split on tabs, any other file on commas.
+1. Ctrl+K then Ctrl+T (View → View Mode → Toggle Table View) switches between the table and text. Choose Hex on the bar to see the file's bytes. Textida uses tabs for .tsv and .tab files and commas for other files.
 2. View, Table, Table Delimiter and Header chooses comma, semicolon, tab or vertical bar as the delimiter, whether a double quote encloses values, and whether the first row is the header. Until you choose, the delimiter is detected from the first rows of the file (the extension decides when they are unclear). A cell in double quotes that holds line breaks counts as part of its row, and a row cut off by the end of the examined part of a long file is left out.
 - A large file opens at once: rows are counted in the background and the scroll range grows while the file is read. Until the end is reached the status bar shows the row count with a plus, like 12+.
 - Arrows, Tab, PageUp and PageDown, Home and End (within the row), Ctrl+Home and Ctrl+End move the current cell; Shift extends the selection. Click a column header to select the column and a row number to select the row.
@@ -2157,10 +2157,10 @@ Two commands in the Tools menu open the browser: a search for the selected text 
 
 ## [files.assembly] .NET assemblies as C#
 commands: nks.file.open
-A .dll, .exe or .winmd file with .NET code opens as decompiled C# in a read-only tab.
-1. Open the assembly with Open or by dropping it. The tab first says that it is decompiling and gets the text when it is done.
-- The code is only read; nothing of the assembly is run or loaded. References to other assemblies are looked up next to the file and in the runtime folder, not on the network. The tab cannot be saved over the assembly.
-- A large assembly (over 300 types) is written type by type and cut at 8 million characters or after 60 seconds; the end of the listing says so. Files over 256 MB are not decompiled. The setting files.decompileAssemblies turns this off, and the file then opens like any binary.
+With decompilation enabled, a .NET assembly (.dll, .exe or .winmd) opens as C# code. Use the bar above the document to switch between three views.
+1. Choose Open or drag the file into the window. C# (decompiled) shows the code once decompilation finishes. Text displays the original file bytes as characters and Hex shows them as hexadecimal values. Open in Hex takes you straight to the original bytes. Select C# (decompiled) to return to the listing.
+- All three views are read-only. Textida does not run code from the assembly. It looks for referenced libraries beside the file and in the runtime directory without downloading them.
+- Textida processes assemblies with more than 300 types one type at a time. It may stop after 8 million characters or 60 seconds. A notice at the end marks an incomplete listing. Files larger than 256 MiB are not decompiled. Turn off files.decompileAssemblies to open assemblies like ordinary binary files.
 
 ## [tools.astGrep] Structural search and rewrite
 commands: nks.tools.structuralSearch

@@ -535,7 +535,7 @@ commands: nks.tools.markdownPreview, nks.tools.markdownOutline, nks.tools.markdo
 
 ## [view.markdownModes] Markdown: čtení, úpravy a zdroj
 commands: nks.view.cycleMode, nks.view.modeRead, nks.view.modeEdit, nks.view.modeSource, nks.view.toggleHeadingsPanel
-Soubor Markdown (.md, .markdown) má tři režimy. Čtení vykreslí stránku přes celou kartu, úpravy ukážou editor se stránkou vedle něj a zdroj ukáže jen text. Přepíná je lišta nad souborem.
+V souboru Markdown (.md, .markdown) zobrazí Čtení stránku přes celou kartu, Úpravy ukážou náhled vedle editoru a Zdroj jen text. Tlačítko Hex v liště nad dokumentem zobrazí bajty souboru. Do hexu a zpět se dostanete také přes Ctrl+K a potom Ctrl+H.
 1. Soubor Markdown se otevře ve čtení. Nastavení Výchozí režim Markdownu (Nastavení, Soubory) vybere čtení, úpravy nebo zdroj pro soubory otevřené od té chvíle.
 2. Stiskněte tlačítko v liště, použijte Zobrazit, Režim zobrazení, Markdown: čtení, úpravy nebo zdroj, nebo stiskněte Ctrl+K a pak Ctrl+V (Zobrazit, Režim zobrazení, Přepnout režim zobrazení), což přejde na další režim: čtení, úpravy, zdroj a zase čtení. Stavový řádek i čtečka obrazovky řeknou, který režim je zapnutý.
 3. V úpravách se stránka překreslí chvíli po poslední klávese a posouvá se spolu s editorem; kreslí i neuložené změny. Čtení i úpravy kreslí stejným bezpečným rendererem jako náhled: nespustí se žádný skript a z webu se nic nenačte bez vašeho souhlasu.
@@ -562,7 +562,7 @@ Soubor PNG, JPEG, GIF, BMP, WebP nebo ICO, který se pozná podle prvních bajt�
 ## [view.svg] SVG: náhled, úpravy a kód
 commands: nks.view.modeSvgPreview, nks.view.modeSvgEdit, nks.view.modeSvgCode
 Soubor SVG (soubor s příponou `.svg`) se otevře jako kód s vykresleným obrázkem vedle. Obrázek se kreslí z textu v editoru, takže ukazuje i neuložené změny, a chvíli po dopsání se nakreslí znovu.
-1. Lišta nad dokumentem nabízí Náhled, Úpravy a Kód. Náhled vyplní kartu obrázkem, Úpravy ukážou editor s obrázkem vedle a Kód jen text. Ctrl+K a pak Ctrl+V (Zobrazit, Režim zobrazení, Přepnout režim zobrazení) přejde na další režim. Okno si režim souboru pamatuje, dokud se nezavře. Příkazy SVG: náhled, SVG: úpravy a SVG: kód v paletě příkazů vyberou režim přímo. Karta obnovená po spuštění se vrátí jako Kód a obrázek se nakreslí, až režim přepnete.
+1. Na liště nad dokumentem zvolte Náhled pro obrázek přes celou kartu, Úpravy pro editor s obrázkem vedle nebo Kód pro samotný text. Ctrl+K a pak Ctrl+V střídá tyto tři režimy. Tlačítko Hex nebo Ctrl+K a pak Ctrl+H zobrazí bajty souboru. Okno si režim pamatuje do zavření. V paletě příkazů můžete zvolit SVG: náhled, SVG: úpravy nebo SVG: kód. Karta obnovená po spuštění se otevře v režimu Kód. Obrázek se vykreslí po přepnutí režimu.
 2. V obrázku klávesa 0 obrázek přizpůsobí kartě, 1 ho ukáže v původní velikosti, plus a mínus přibližují a oddalují a šipky, Page Up, Page Down, Home a End s ním posouvají. Ctrl+kolečko přibližuje kolem ukazatele a tažení myší obrázek posouvá. Obrázek se pro každé přiblížení nakreslí znovu, takže zůstává ostrý. V Náhledu na obrázek působí i příkazy Zobrazit, Lupa, Přiblížit, Oddálit a Původní velikost.
 3. V Náhledu stavový řádek ukazuje rozměry v bodech, velikost souboru a přiblížení. Čtečka obrazovky přečte režim, když se změní, a v Náhledu i v Úpravách obrázek, když se objeví, hlášku, když ho nejde nakreslit, a přiblížení, když se změní.
 - Kreslení nikdy neopustí dokument. Kreslí se jen prvky a atributy, které něco kreslí; skripty, atributy událostí, animace, vložený cizí obsah a písma SVG se zahodí a obrázek, styl, písmo ani prvek z webu nebo z jiného souboru se nestahuje ani nečte. Odkazy uvnitř dokumentu (`#id`) a vložené obrázky (`data:` s PNG, JPEG, GIF, BMP nebo WebP) se kreslí.
@@ -1025,9 +1025,9 @@ commands: nks.view.fullScreen
 
 ## [hex.open] Hex: otevření a pohyb
 commands: nks.view.hex, nks.file.openAsHex
-Hex zobrazuje soubor po bajtech: offset, bajty šestnáctkově a znaky. Čte jen řádky na obrazovce, takže velikost souboru nevadí.
-1. Ctrl+K a potom Ctrl+H přepne aktivní dokument mezi textem a hexem (nabídka Zobrazit, Režim zobrazení, Přepnout hex a text). Je to stejný dokument se stejnou historií Zpět; výběr se převede přes bajty.
-2. Soubor a Otevřít v hex otevře vybraný soubor rovnou v hexu. Z příkazového řádku to dělá přepínač --hex, případně s --offset.
+V liště nad běžným souborem můžete přepínat mezi tlačítky Text a Hex. Tlačítko Hex najdete také u Markdownu, SVG, tabulek CSV a TSV i souborů s datovým stromem. Každý řádek v hexu ukazuje pozici v souboru, bajty v šestnáctkové soustavě a odpovídající znaky. Textida čte jen viditelné řádky.
+1. Stiskněte Ctrl+K a potom Ctrl+H nebo zvolte Zobrazit → Režim zobrazení → Přepnout hex a text. Opakováním zkratky se vrátíte z hexu. U běžného souboru zůstane historie úprav stejná a výběr se převede podle pozice bajtů.
+2. Příkaz Soubor → Zvláštní otevření → Otevřít v hex otevře přímo bajty vybraného souboru. Z příkazového řádku použijte --hex, případně s --offset.
 3. Soubor, který vypadá binárně (nulový bajt v prvních 8 000 bajtech), nabídne lišta nad dokumentem: Otevřít v hex, nebo Nechat jako text.
 - Šipky, PageUp a PageDown, Home a End (na řádku), Ctrl+Home a Ctrl+End (celý soubor). Shift rozšiřuje výběr. Tab přepíná mezi sloupcem bajtů a znaků.
 - Vyjmout, Kopírovat a Vložit pracují s bajty; mezi dvěma hexy se přenesou přesně.
@@ -1825,7 +1825,7 @@ commands: nks.help.languageHelp
 ## [table.view] Tabulka pro CSV a TSV
 commands: nks.view.table, nks.table.dialect
 Soubor CSV nebo TSV lze zobrazit jako tabulku: jeden řádek souboru je jeden řádek tabulky, jedno pole je jedna buňka. Je to týž dokument jako v textovém zobrazení, se stejnou historií Zpět; nic se nepřevádí a úprava buňky změní jen bajty té buňky.
-1. Ctrl+K a pak Ctrl+T (nabídka Zobrazit, Režim zobrazení, Přepnout tabulku a text) přepíná mezi tabulkou a textem. Soubor .tsv nebo .tab se dělí podle tabulátorů, ostatní soubory podle čárek.
+1. Ctrl+K a pak Ctrl+T (Zobrazit → Režim zobrazení → Přepnout tabulku a text) přepíná mezi tabulkou a textem. Tlačítko Hex v liště ukáže bajty souboru. Soubor .tsv nebo .tab se dělí podle tabulátorů, ostatní soubory podle čárek.
 2. Zobrazit, Tabulka, Oddělovač a záhlaví tabulky vybere čárku, středník, tabulátor nebo svislítko jako oddělovač, zda uvozovky ohraničují hodnoty a zda je první řádek záhlaví. Dokud nevyberete, oddělovač se pozná z prvních řádků souboru (když jsou nejasné, rozhodne přípona). Buňka v uvozovkách se zalomením řádku patří ke svému řádku a řádek utržený koncem prozkoumané části dlouhého souboru se vynechá.
 - Velký soubor se otevře hned: řádky se počítají na pozadí a rozsah posuvníku roste, jak se soubor čte. Než se dojde na konec, stavový řádek ukazuje počet řádků s plusem, například 12+.
 - Šipky, Tab, PageUp a PageDown, Home a End (v rámci řádku), Ctrl+Home a Ctrl+End přesouvají aktuální buňku; Shift rozšiřuje výběr. Klepnutí na záhlaví sloupce vybere sloupec, klepnutí na číslo řádku vybere řádek.
@@ -2157,10 +2157,10 @@ Dva příkazy v nabídce Nástroje otevřou prohlížeč: hledání označeného
 
 ## [files.assembly] Sestavení .NET jako C#
 commands: nks.file.open
-Soubor .dll, .exe nebo .winmd s kódem .NET se otevře jako dekompilovaný C# v kartě jen pro čtení.
-1. Otevřete sestavení příkazem Otevřít nebo přetažením. Karta nejdřív napíše, že dekompiluje, a text se doplní, až je hotový.
-- Kód se jen čte, nic ze sestavení se nespouští ani nenačítá. Odkazy na jiná sestavení se hledají vedle souboru a ve složce běhového prostředí, ne v síti. Karta nejde uložit přes sestavení.
-- Velké sestavení (přes 300 typů) se vypíše typ po typu a zkrátí se na 8 milionů znaků nebo po 60 sekundách; konec výpisu to řekne. Soubory přes 256 MB se nedekompilují. Nastavení files.decompileAssemblies to vypne, soubor se pak otevře jako každý binární.
+Při zapnuté dekompilaci se sestavení .NET (.dll, .exe nebo .winmd) otevře jako kód v C#. V liště nad dokumentem můžete přepínat mezi třemi pohledy.
+1. Otevřete soubor příkazem Otevřít nebo ho přetáhněte do okna. Pohled C# (dekompilováno) ukáže po dokončení dekompilace kód. Text zobrazí původní bajty souboru jako znaky, Hex jako šestnáctkové hodnoty. Příkaz Otevřít v hex vás přenese rovnou k původním bajtům. K výpisu se vrátíte tlačítkem C# (dekompilováno).
+- Ve všech třech pohledech je soubor jen pro čtení. Textida kód sestavení nespouští. Odkazované knihovny hledá vedle souboru a ve složce běhového prostředí. Ze sítě je nestahuje.
+- Sestavení s více než 300 typy se zpracuje po jednotlivých typech. Při dosažení 8 milionů znaků nebo 60 sekund se výpis může zkrátit. Upozornění najdete na konci výpisu. Soubory větší než 256 MiB se nedekompilují. Když vypnete files.decompileAssemblies, sestavení se otevře jako běžný binární soubor.
 
 ## [tools.astGrep] Strukturální hledání a přepis
 commands: nks.tools.structuralSearch

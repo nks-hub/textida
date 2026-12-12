@@ -535,7 +535,7 @@ commands: nks.tools.markdownPreview, nks.tools.markdownOutline, nks.tools.markdo
 
 ## [view.markdownModes] Markdown: Lesen, Bearbeiten und Quelltext
 commands: nks.view.cycleMode, nks.view.modeRead, nks.view.modeEdit, nks.view.modeSource, nks.view.toggleHeadingsPanel
-Eine Markdown-Datei (.md, .markdown) hat drei Modi. Lesen zeichnet die Seite über die ganze Karte, Bearbeiten zeigt den Editor mit der Seite daneben, Quelltext zeigt nur den Text. Eine Leiste über der Datei schaltet um.
+Bei Markdown-Dateien (.md, .markdown) zeigt Lesen die Seite im ganzen Tab, Bearbeiten die Vorschau neben dem Editor und Quelltext nur den Text. Wählen Sie in der Leiste über dem Dokument Hex, um die Bytes der Datei zu sehen. Mit Strg+K und dann Strg+H wechseln Sie zu Hex und zurück.
 1. Eine Markdown-Datei wird im Lesen geöffnet. Die Einstellung Standardmodus für Markdown (Einstellungen, Dateien) wählt Lesen, Bearbeiten oder Quelltext für Dateien, die ab jetzt geöffnet werden.
 2. Drücken Sie eine Schaltfläche der Leiste, verwenden Sie Ansicht, Ansichtsmodus, Markdown: Lesen, Bearbeiten oder Quelltext oder drücken Sie Strg+K und dann Strg+V (Ansicht, Ansichtsmodus, Anzeigemodus wechseln); das wechselt zum nächsten Modus: Lesen, Bearbeiten, Quelltext und wieder Lesen. Die Statusleiste und ein Screenreader nennen den aktiven Modus.
 3. Beim Bearbeiten wird die Seite einen Moment nach der letzten Taste neu gezeichnet und läuft mit dem Editor mit; auch ungespeicherte Änderungen werden gezeichnet. Lesen und Bearbeiten zeichnen mit demselben sicheren Renderer wie die Vorschau: Es läuft kein Skript, und aus dem Web wird ohne Ihre Zustimmung nichts geladen.
@@ -562,7 +562,7 @@ Eine PNG-, JPEG-, GIF-, BMP-, WebP- oder ICO-Datei, die an ihren ersten Bytes un
 ## [view.svg] SVG: Vorschau, Bearbeiten und Code
 commands: nks.view.modeSvgPreview, nks.view.modeSvgEdit, nks.view.modeSvgCode
 Eine SVG-Datei (eine Datei mit der Endung `.svg`) wird als Code mit dem gezeichneten Bild daneben geöffnet. Das Bild wird aus dem Text im Editor gezeichnet, zeigt also auch nicht gespeicherte Änderungen, und kurz nach dem Tippen wird es neu gezeichnet.
-1. Die Leiste über dem Dokument bietet Vorschau, Bearbeiten und Code. Vorschau füllt die Karte mit dem Bild, Bearbeiten zeigt den Editor mit dem Bild daneben und Code nur den Text. Strg+K und dann Strg+V (Ansicht, Ansichtsmodus, Anzeigemodus wechseln) geht zum nächsten Modus. Das Fenster merkt sich den Modus der Datei, bis es geschlossen wird. Die Befehle SVG: Vorschau, SVG: Bearbeiten und SVG: Code in der Befehlspalette wählen einen Modus direkt. Eine beim Start wiederhergestellte Karte kommt als Code zurück, und das Bild wird gezeichnet, sobald Sie den Modus wechseln.
+1. Wählen Sie in der Leiste über dem Dokument Vorschau für das Bild im ganzen Tab, Bearbeiten für das Bild neben dem Editor oder Code für den Text allein. Mit Strg+K und dann Strg+V wechseln Sie zwischen diesen drei Modi. Hex oder Strg+K und dann Strg+H zeigt die Bytes der Datei an. Das Fenster merkt sich den Modus bis zum Schließen. In der Befehlspalette stehen SVG: Vorschau, SVG: Bearbeiten und SVG: Code zur Auswahl. Ein beim Start wiederhergestellter Tab öffnet sich im Modus Code. Das Bild erscheint beim Wechsel des Modus.
 2. Im Bild passt die Taste 0 es an die Karte an, 1 zeigt es in Originalgröße, Plus und Minus zoomen, und die Pfeiltasten, Bild auf, Bild ab, Pos1 und Ende verschieben es. Strg+Mausrad zoomt um den Zeiger, und Ziehen mit der Maus verschiebt das Bild. Das Bild wird für jede Vergrößerung neu gezeichnet und bleibt deshalb scharf. In der Vorschau wirken auch die Befehle Ansicht, Vergrößerung, Vergrößern, Verkleinern und Originalgröße auf das Bild.
 3. In der Vorschau zeigt die Statusleiste die Größe in Pixeln, die Dateigröße und die Vergrößerung. Ein Screenreader liest den Modus, wenn er wechselt, und in Vorschau und Bearbeiten das Bild, wenn es erscheint, die Meldung, wenn es sich nicht zeichnen lässt, und die Vergrößerung, wenn sie sich ändert.
 - Das Zeichnen verlässt das Dokument nie. Verwendet werden nur Elemente und Attribute, die zeichnen; Skripte, Ereignisattribute, Animationen, eingebettete fremde Inhalte und SVG-Schriften werden verworfen, und ein Bild, ein Stylesheet, eine Schrift oder ein Element aus dem Web oder aus einer anderen Datei wird weder geladen noch gelesen. Verweise im Dokument (`#id`) und eingebettete Bilder (`data:` mit PNG, JPEG, GIF, BMP oder WebP) werden gezeichnet.
@@ -1025,9 +1025,9 @@ commands: nks.view.fullScreen
 
 ## [hex.open] Hex: Öffnen und Bewegen
 commands: nks.view.hex, nks.file.openAsHex
-Hex zeigt eine Datei Byte für Byte: Offset, Bytes hexadezimal und Zeichen. Es liest nur die Zeilen auf dem Bildschirm, deshalb spielt die Dateigröße keine Rolle.
-1. Strg+K und dann Strg+H schaltet das aktive Dokument zwischen Text und Hex um (Menü Ansicht, Ansichtsmodus, Hex und Text umschalten). Es ist dasselbe Dokument mit demselben Rückgängig-Verlauf; die Auswahl wird über Bytes umgerechnet.
-2. Datei und dann In Hex öffnen öffnet die gewählte Datei gleich in Hex. Auf der Kommandozeile tut das der Schalter --hex, bei Bedarf mit --offset.
+Bei gewöhnlichen Dateien wechseln Sie über die Schaltflächen Text und Hex in der Leiste über dem Dokument die Ansicht. Hex steht auch für Markdown, SVG, CSV- und TSV-Tabellen sowie für Dateien mit Datenbaum zur Verfügung. Jede Zeile zeigt die Position in der Datei, die Bytes als Hexadezimalwerte und die zugehörigen Zeichen. Textida liest nur die sichtbaren Zeilen.
+1. Drücken Sie Strg+K und dann Strg+H oder wählen Sie Ansicht → Ansichtsmodus → Hex-Ansicht umschalten. Mit derselben Tastenkombination verlassen Sie die Hex-Ansicht. Bei gewöhnlichen Dateien bleibt der Rückgängig-Verlauf erhalten. Die Auswahl folgt den entsprechenden Bytepositionen.
+2. Über Datei → Spezielles Öffnen → In Hex öffnen sehen Sie direkt die Bytes der gewählten Datei. Auf der Befehlszeile verwenden Sie --hex, bei Bedarf mit --offset.
 3. Eine Datei, die binär aussieht (ein NUL-Byte in den ersten 8.000 Bytes), bekommt eine Leiste über dem Dokument: In Hex öffnen oder Als Text behalten.
 - Pfeile, Bild auf und Bild ab, Pos1 und Ende (in der Zeile), Strg+Pos1 und Strg+Ende (ganze Datei). Umschalt erweitert die Auswahl. Tab wechselt zwischen Byte- und Zeichenspalte.
 - Ausschneiden, Kopieren und Einfügen arbeiten mit Bytes; zwischen zwei Hex-Ansichten werden sie exakt übertragen.
@@ -1825,7 +1825,7 @@ commands: nks.help.languageHelp
 ## [table.view] Tabellenansicht für CSV und TSV
 commands: nks.view.table, nks.table.dialect
 Eine CSV- oder TSV-Datei kann als Tabelle angezeigt werden: eine Zeile der Datei je Tabellenzeile, ein Feld je Zelle. Es ist dasselbe Dokument wie in der Textansicht, mit demselben Rückgängig-Verlauf; nichts wird umgewandelt, und das Bearbeiten einer Zelle ändert nur die Bytes dieser Zelle.
-1. Strg+K und dann Strg+T (Menü Ansicht, Ansichtsmodus, Tabellenansicht umschalten) wechselt zwischen Tabelle und Text. Eine .tsv- oder .tab-Datei wird an Tabulatoren geteilt, jede andere an Kommas.
+1. Strg+K und dann Strg+T (Ansicht → Ansichtsmodus → Tabellenansicht umschalten) wechselt zwischen Tabelle und Text. Mit Hex in der Leiste sehen Sie die Bytes der Datei. Bei .tsv und .tab trennt Textida die Felder an Tabulatoren, sonst an Kommas.
 2. Ansicht, Tabelle, Tabellentrennzeichen und Kopfzeile wählt Komma, Semikolon, Tabulator oder senkrechten Strich als Trennzeichen, ob Anführungszeichen Werte umschließen und ob die erste Zeile die Kopfzeile ist. Solange Sie nichts wählen, wird das Trennzeichen aus den ersten Zeilen der Datei erkannt (bei unklarem Ergebnis entscheidet die Endung). Eine Zelle in Anführungszeichen mit Zeilenumbrüchen gehört zu ihrer Zeile, und eine Zeile, die das Ende des untersuchten Teils einer langen Datei abschneidet, bleibt unberücksichtigt.
 - Eine große Datei öffnet sich sofort: Die Zeilen werden im Hintergrund gezählt, und der Bildlaufbereich wächst, während die Datei gelesen wird. Bis das Ende erreicht ist, zeigt die Statusleiste die Zeilenzahl mit einem Plus, etwa 12+.
 - Pfeiltasten, Tab, Bild auf und Bild ab, Pos1 und Ende (innerhalb der Zeile), Strg+Pos1 und Strg+Ende bewegen die aktuelle Zelle; Umschalt erweitert die Auswahl. Ein Klick auf eine Spaltenüberschrift wählt die Spalte, ein Klick auf eine Zeilennummer die Zeile.
@@ -2157,10 +2157,10 @@ Zwei Befehle im Menü Extras öffnen den Browser: eine Suche nach dem markierten
 
 ## [files.assembly] .NET-Assemblies als C#
 commands: nks.file.open
-Eine .dll-, .exe- oder .winmd-Datei mit .NET-Code öffnet sich als dekompilierter C#-Code in einem schreibgeschützten Tab.
-1. Öffnen Sie die Assembly mit Öffnen oder durch Ablegen. Der Tab sagt zuerst, dass er dekompiliert, und erhält den Text, sobald er fertig ist.
-- Der Code wird nur gelesen, nichts von der Assembly wird ausgeführt oder geladen. Verweise auf andere Assemblies werden neben der Datei und im Laufzeitordner gesucht, nicht im Netz. Der Tab lässt sich nicht über die Assembly speichern.
-- Eine große Assembly (über 300 Typen) wird Typ für Typ geschrieben und bei 8 Millionen Zeichen oder nach 60 Sekunden gekürzt; das Ende der Ausgabe sagt es. Dateien über 256 MB werden nicht dekompiliert. Die Einstellung files.decompileAssemblies schaltet das ab, die Datei öffnet sich dann wie jede Binärdatei.
+Bei aktivierter Dekompilierung öffnet sich eine .NET-Assembly (.dll, .exe oder .winmd) als C#-Code. In der Leiste über dem Dokument können Sie zwischen drei Ansichten wechseln.
+1. Wählen Sie Öffnen oder ziehen Sie die Datei ins Fenster. C# (dekompiliert) zeigt den Code an, sobald die Dekompilierung abgeschlossen ist. Text zeigt die ursprünglichen Bytes der Datei als Zeichen an, Hex als Hexadezimalwerte. Mit In Hex öffnen gelangen Sie direkt zu den ursprünglichen Bytes. Über C# (dekompiliert) kehren Sie zum Code zurück.
+- Alle drei Ansichten sind schreibgeschützt. Textida führt keinen Code aus der Assembly aus. Das Programm sucht neben der Datei und im Laufzeitverzeichnis nach referenzierten Bibliotheken und lädt sie nicht aus dem Netz herunter.
+- Assemblies mit mehr als 300 Typen verarbeitet Textida Typ für Typ. Nach 8 Millionen Zeichen oder 60 Sekunden kann die Ausgabe enden. Ein Hinweis am Ende kennzeichnet eine gekürzte Ausgabe. Dateien über 256 MiB werden nicht dekompiliert. Wenn Sie files.decompileAssemblies ausschalten, öffnet Textida die Assembly wie eine gewöhnliche Binärdatei.
 
 ## [tools.astGrep] Strukturelle Suche und Ersetzung
 commands: nks.tools.structuralSearch
