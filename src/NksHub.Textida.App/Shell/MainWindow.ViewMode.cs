@@ -68,10 +68,11 @@ internal sealed partial class MainWindow
     /// it is back in the code.
     /// </summary>
     internal static IReadOnlyList<ViewMode> ModesOf(OpenDocument od) =>
-        od.IsResults || od.IsVirtual ? [] : od.IsImageFile ? [ViewMode.Image, ViewMode.Text, ViewMode.Hex]
-        : OffersMarkdownModes(od) || OffersSvgModes(od) && !IsDataMode(od.Mode) ? [ViewMode.Read, ViewMode.Edit, ViewMode.Text]
-        : OffersStructuredModes(od) ? [ViewMode.Text, ViewMode.Tree, ViewMode.Table, ViewMode.Graph, ViewMode.StructureSplit]
-        : OffersDelimitedModes(od) ? [ViewMode.Text, ViewMode.Table] : [];
+        od.AssemblyPath is not null ? [ViewMode.Decompiled, ViewMode.Text, ViewMode.Hex]
+        : od.IsResults || od.IsVirtual ? [] : od.IsImageFile ? [ViewMode.Image, ViewMode.Text, ViewMode.Hex]
+        : OffersMarkdownModes(od) || OffersSvgModes(od) && !IsDataMode(od.Mode) ? [ViewMode.Read, ViewMode.Edit, ViewMode.Text, ViewMode.Hex]
+        : OffersStructuredModes(od) ? [ViewMode.Text, ViewMode.Tree, ViewMode.Table, ViewMode.Graph, ViewMode.StructureSplit, ViewMode.Hex]
+        : OffersDelimitedModes(od) ? [ViewMode.Text, ViewMode.Table, ViewMode.Hex] : [ViewMode.Text, ViewMode.Hex];
 
     /// <summary>The page is drawn only for text that is within <see cref="PluginLimits.PreviewLiveMaxChars"/>.</summary>
     private static bool PreviewFits(OpenDocument od) =>
@@ -79,6 +80,7 @@ internal sealed partial class MainWindow
 
     internal static bool CanShow(OpenDocument od, ViewMode mode) => mode switch
     {
+        ViewMode.Decompiled => od.AssemblyPath is not null,
         ViewMode.Image => od.IsImageFile,
         ViewMode.Read or ViewMode.Edit => OffersPreviewModes(od) && PreviewFits(od),
         ViewMode.Tree or ViewMode.Graph or ViewMode.StructureSplit => OffersStructuredModes(od),
@@ -87,7 +89,8 @@ internal sealed partial class MainWindow
     };
 
     /// <summary>The name of a mode for the bar of the document, the status and the screen reader.</summary>
-    internal static string ModeName(OpenDocument od, ViewMode mode) => Loc.Get(mode switch
+    internal static string ModeName(OpenDocument od, ViewMode mode) => mode == ViewMode.Decompiled
+        ? Loc.Get(K.AssemblyTitle, ("name", "C#")) : Loc.Get(mode switch
     {
         ViewMode.Read => OffersSvgModes(od) ? K.ViewModePreview : K.ViewModeRead,
         ViewMode.Edit => K.ViewModeEdit,
@@ -97,7 +100,8 @@ internal sealed partial class MainWindow
         ViewMode.Table => K.StructureModeTable,
         ViewMode.Graph => K.StructureModeGraph,
         ViewMode.StructureSplit => K.StructureModeSplit,
-        _ => od.IsImageFile ? K.ViewModeText : OffersSvgModes(od) && !IsDataMode(od.Mode) ? K.ViewModeCode : K.ViewModeSource,
+        _ => OffersSvgModes(od) && !IsDataMode(od.Mode) ? K.ViewModeCode
+            : OffersMarkdownModes(od) || OffersStructuredModes(od) || OffersDelimitedModes(od) ? K.ViewModeSource : K.ViewModeText,
     });
 
     private static string ButtonLabel(ViewMode mode) => Loc.Get(mode switch { ViewMode.Image => K.ViewModeShowImage, ViewMode.Hex => K.ViewModeShowHex, _ => K.ViewModeShowText });
@@ -110,7 +114,9 @@ internal sealed partial class MainWindow
         if (tab.Custom is not (null or ImageView or MarkdownPreview) || ModesOf(od) is not { Count: > 0 } modes) return null;
         bool picture = od.IsImageFile;
         var items = modes.Select(m => (m, picture ? ButtonLabel(m) : ModeName(od, m))).ToList();
-        return new ViewModeBar(Loc.Get(K.ViewModeBar, ("mode", ModeName(od, od.Mode))), items, od.Mode, mode => _ = ChooseModeAsync(tab, mode, fromBar: true), picture ? "view.image" : OffersSvgModes(od) ? "view.svg" : "view.markdownModes");
+        string topic = od.AssemblyPath is not null ? "files.assembly" : picture ? "view.image" : OffersSvgModes(od) ? "view.svg"
+            : OffersMarkdownModes(od) ? "view.markdownModes" : OffersDelimitedModes(od) ? "table.view" : "hex.open";
+        return new ViewModeBar(Loc.Get(K.ViewModeBar, ("mode", ModeName(od, od.Mode))), items, od.Mode, mode => _ = ChooseModeAsync(tab, mode, fromBar: true), topic);
     }
 
     /// <summary>The status line of a picture (size in pixels, format, size of the file, zoom) and of the page of a Markdown file; the mode stands at the right.</summary>
@@ -201,7 +207,8 @@ internal sealed partial class MainWindow
     internal CommandOutcome CycleMode()
     {
         if (Active is not { } tab || tab.Custom is not (null or ImageView or MarkdownPreview)) return CommandOutcome.NotHandled;
-        var modes = ModesOf(tab.Doc).Where(m => CanShow(tab.Doc, m)).ToList();
+        // Keep the reading/editing/source shortcut independent of the hex shortcut.
+        var modes = ModesOf(tab.Doc).Where(m => CanShow(tab.Doc, m) && (m != ViewMode.Hex || !OffersPreviewModes(tab.Doc))).ToList();
         if (modes.Count == 0) return CommandOutcome.NotHandled;
         _ = ChooseModeAsync(tab, modes[(modes.IndexOf(tab.Doc.Mode) + 1) % modes.Count]);
         return CommandOutcome.Handled;
@@ -248,6 +255,7 @@ internal sealed partial class MainWindow
         var from = Active is { } a && a.Doc == od ? a : views[0];
         var (anchor, caret) = CaptureOffsets(from);
         double? top = TopLineOf(from);
+        bool switchSource = od.Mode == ViewMode.Decompiled || mode == ViewMode.Decompiled;
         var slots = views.Select(v => (Group: v.Group!, Index: v.Group!.Tabs.ToList().IndexOf(v), Active: v == Active, Source: v == from)).ToList();
         foreach (var v in views)
         {
@@ -262,8 +270,15 @@ internal sealed partial class MainWindow
         try
         {
             od.ChooseMode(mode);
+            if (switchSource)
+            {
+                // C# offsets have no relationship to offsets in a PE file.
+                var previous = (anchor, caret, top);
+                (anchor, caret, top) = od.OtherAssemblyPosition;
+                od.OtherAssemblyPosition = previous;
+            }
         }
-        catch (Exception e) when (e is NotSupportedException or InvalidOperationException or ArgumentException or OutOfMemoryException)
+        catch (Exception e) when (e is NotSupportedException or InvalidOperationException or ArgumentException or OutOfMemoryException or IOException or UnauthorizedAccessException)
         {
             failure = e;
         }
@@ -278,7 +293,7 @@ internal sealed partial class MainWindow
         }
         Core.TypingTrace.End("hex.switch.addViews", t);
         t = Core.TypingTrace.Begin();
-        if (failure is null && source is not null)
+        if (source is not null && (failure is null || od.AssemblyPath is not null))
         {
             ApplyOffsets(source, offset ?? anchor, offset ?? caret);
             if (top is { } line) ApplyTopLine(source, line);
@@ -294,6 +309,7 @@ internal sealed partial class MainWindow
         if (failure is not null) SetStatusMessage(Loc.Get(K.HexSwitchFailed, ("reason", failure.Message)));
         else
         {
+            StartDecompilation(od);
             if (od.Path is { } path && (od.IsImageFile || od.Language.Id == "markdown" || OffersSvgModes(od))) _rememberedModes[path] = od.Mode;
             Announce(Loc.Get(K.ViewModeBar, ("mode", ModeName(od, od.Mode))));
         }

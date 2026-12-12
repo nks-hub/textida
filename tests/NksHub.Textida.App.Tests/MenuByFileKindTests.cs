@@ -56,26 +56,26 @@ public class MenuByFileKindTests : IDisposable
         const string textViews = " jsonView:S jsonKey:S jsonSource:G jsonExpand:G toggleTable:S";
         const string unavailableViews = " jsonView:G jsonKey:G jsonSource:G jsonExpand:G toggleTable:G";
         yield return ["none", "reload:G comment:G" + unavailableViews];
-        yield return ["untitled", "json:G sql:G reload:G comment:G" + textViews];
-        yield return ["text", "json:G sql:G reload:S comment:G" + textViews];
-        yield return ["code", "json:G sql:G outline:S lsp:S reload:S comment:S" + textViews];
-        yield return ["php", "json:G sql:G closeTag:S outline:S lsp:S lint:S reload:S comment:S" + textViews];
-        yield return ["json", "json:S sql:G keyPath:S lsp:S reload:S comment:S" + textViews];
-        yield return ["jsonPretty", "keyPath:S reload:S comment:G jsonView:S jsonKey:S jsonSource:S jsonExpand:S toggleTable:S"];
-        yield return ["package", "json:S sql:G keyPath:S lsp:S reload:S comment:S pkg:S" + textViews];
-        yield return ["yaml", "json:G sql:G keyPath:S lsp:S reload:S comment:S" + textViews];
-        yield return ["csv", "json:G sql:G lsp:S reload:S comment:G" + textViews];
-        yield return ["csvTable", "row:S reload:S comment:G" + textViews];
+        yield return ["untitled", "cycle:S json:G sql:G reload:G comment:G" + textViews];
+        yield return ["text", "cycle:S json:G sql:G reload:S comment:G" + textViews];
+        yield return ["code", "cycle:S json:G sql:G outline:S lsp:S reload:S comment:S" + textViews];
+        yield return ["php", "cycle:S json:G sql:G closeTag:S outline:S lsp:S lint:S reload:S comment:S" + textViews];
+        yield return ["json", "cycle:S json:S sql:G keyPath:S lsp:S reload:S comment:S" + textViews];
+        yield return ["jsonPretty", "cycle:S keyPath:S reload:S comment:G jsonView:S jsonKey:S jsonSource:S jsonExpand:S toggleTable:S"];
+        yield return ["package", "cycle:S json:S sql:G keyPath:S lsp:S reload:S comment:S pkg:S" + textViews];
+        yield return ["yaml", "cycle:S json:G sql:G keyPath:S lsp:S reload:S comment:S" + textViews];
+        yield return ["csv", "cycle:S json:G sql:G lsp:S reload:S comment:G" + textViews];
+        yield return ["csvTable", "cycle:S row:S reload:S comment:G" + textViews];
         yield return ["markdown", "json:G sql:G toc:S cycle:S outline:S reload:S comment:S read:S" + textViews];
         yield return ["markdownPage", "toc:G cycle:S outline:S reload:S comment:G read:S" + unavailableViews];
-        yield return ["html", "json:G sql:G tidy:S closeTag:S outline:S lsp:S reload:S comment:S" + textViews];
-        yield return ["log", "json:G sql:G unfold:S reload:S comment:G" + textViews];
-        yield return ["sql", "json:G sql:S lsp:S lint:S reload:S comment:S" + textViews];
+        yield return ["html", "cycle:S json:G sql:G tidy:S closeTag:S outline:S lsp:S reload:S comment:S" + textViews];
+        yield return ["log", "cycle:S json:G sql:G unfold:S reload:S comment:G" + textViews];
+        yield return ["sql", "cycle:S json:G sql:S lsp:S lint:S reload:S comment:S" + textViews];
         yield return ["picture", "cycle:S reload:S comment:G" + unavailableViews];
-        yield return ["hex", "hex:S reload:S comment:G" + unavailableViews];
-        yield return ["binary", "hex:S reload:S comment:G" + unavailableViews];
+        yield return ["hex", "cycle:S hex:S reload:S comment:G" + unavailableViews];
+        yield return ["binary", "cycle:S hex:S reload:S comment:G" + unavailableViews];
         yield return ["results", "reload:G comment:G" + unavailableViews];
-        yield return ["git", "json:G sql:G outline:S git:S lsp:S reload:S comment:S" + textViews];
+        yield return ["git", "cycle:S json:G sql:G outline:S git:S lsp:S reload:S comment:S" + textViews];
     }
 
     private static async Task Until(Func<bool> condition, string what)

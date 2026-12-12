@@ -557,7 +557,7 @@ public class ViewModeTests : IDisposable
         Assert.Contains("Title", TextOf(page));
         Assert.Contains("Some strong words", TextOf(page));
         Assert.True(page.Bounds.Width > 400 && page.Bounds.Height > 100, "the page fills the tab");
-        Assert.Equal([Loc.Get(K.ViewModeRead), Loc.Get(K.ViewModeEdit), Loc.Get(K.ViewModeSource)], tab.ModeBar!.Buttons.Select(b => (string?)b.Content));
+        Assert.Equal([Loc.Get(K.ViewModeRead), Loc.Get(K.ViewModeEdit), Loc.Get(K.ViewModeSource), Loc.Get(K.ViewModeHex)], tab.ModeBar!.Buttons.Select(b => (string?)b.Content));
         Assert.True(tab.ModeBar.Buttons[0].IsChecked);
         Assert.Equal(Loc.Get(K.ViewModeBar, ("mode", Loc.Get(K.ViewModeRead))), AutomationProperties.GetName(tab.ModeBar));
         Assert.Contains("a.md", AutomationProperties.GetName(page));
@@ -765,14 +765,21 @@ public class ViewModeTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_default_of_the_product_is_reading_and_a_file_that_is_not_markdown_has_no_modes()
+    public void Ordinary_files_offer_text_and_hex_and_keep_edits_across_the_switch()
     {
         Assert.Equal("read", DefaultMode());
         var plain = _w.OpenFile(_temp.File("plain.txt", "text"), null);
-        Assert.Null(plain.ModeBar);
+        Assert.Equal([Loc.Get(K.ViewModeText), Loc.Get(K.ViewModeHex)], plain.ModeBar!.Buttons.Select(b => (string?)b.Content));
         Assert.Equal(ViewMode.Text, plain.Doc.Mode);
+        plain.Editor!.Document.Insert(4, "!");
+        Click(ButtonOf(plain, Loc.Get(K.ViewModeHex)));
+        Assert.True(_w.Active!.ModeBar!.Buttons[1].IsChecked);
+        Assert.Equal("text!"u8.ToArray(), plain.Doc.Doc.ReadBytes(new Core.Documents.ByteRange(0, 5)));
+        Click(ButtonOf(_w.Active, Loc.Get(K.ViewModeText)));
+        Assert.Equal("text!", _w.Active!.Editor!.Document.Text);
+        Assert.True(plain.Doc.HasUnsavedWork);
         var cs = _w.OpenFile(_temp.File("code.cs", "class A {}"), null);
-        Assert.Null(cs.ModeBar);
+        Assert.Equal([ViewMode.Text, ViewMode.Hex], MainWindow.ModesOf(cs.Doc));
     }
 
     private static string DefaultMode() => NksHub.Textida.Workbench.WorkbenchHost.CreateBuiltin().Settings.Definitions.Single(d => d.Key == "markdown.defaultMode").Default?.ToString() ?? "";
@@ -795,7 +802,7 @@ public class ViewModeTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void A_markdown_file_opened_as_a_large_file_is_source_only_with_the_message_and_no_bar()
+    public void A_paged_markdown_file_offers_text_and_hex_without_a_preview()
     {
         _app.Workbench.Set("files.largeFileThreshold", System.Text.Json.Nodes.JsonValue.Create(1));
         string big = string.Concat(Enumerable.Repeat(new string('b', 99) + "\n", 11_000));
@@ -803,7 +810,7 @@ public class ViewModeTests : IDisposable
         Assert.True(tab.Doc.IsLarge);
         Assert.NotNull(tab.Paged);
         Assert.Equal(ViewMode.Text, tab.Doc.Mode);
-        Assert.Null(tab.ModeBar);
+        Assert.Equal(2, tab.ModeBar!.Buttons.Count);
         Assert.Equal(Loc.Get(K.ViewModeUnavailable, ("limit", PluginLimits.PreviewLiveMaxChars)), _w.StatusMessageText);
     }
 
@@ -811,15 +818,15 @@ public class ViewModeTests : IDisposable
     public void A_file_that_stops_being_markdown_loses_the_page_and_a_new_markdown_document_gets_the_bar()
     {
         var tab = _w.NewDocument();
-        Assert.Null(tab.ModeBar);
+        Assert.Equal(2, tab.ModeBar!.Buttons.Count);
         tab.Doc.ChooseLanguage(Editing.LanguageModes.ById("markdown"));
-        Assert.Equal(3, _w.Active!.ModeBar!.Buttons.Count);
+        Assert.Equal(4, _w.Active!.ModeBar!.Buttons.Count);
         Click(ButtonOf(_w.Active, Loc.Get(K.ViewModeEdit)));
         Assert.NotNull(_w.Active!.SidePreview);
         _w.Active.Doc.ChooseLanguage(Editing.LanguageModes.ById("csharp"));
         Assert.Equal(ViewMode.Text, _w.Active!.Doc.Mode);
         Assert.Null(_w.Active.SidePreview);
-        Assert.Null(_w.Active.ModeBar);
+        Assert.Equal(2, _w.Active.ModeBar!.Buttons.Count);
     }
 
     [AvaloniaFact]
@@ -863,8 +870,8 @@ public class ViewModeTests : IDisposable
         Chord(Key.H);
         Assert.Equal(ViewMode.Hex, tab.Doc.Mode);
         Assert.NotNull(_w.Active!.Hex);
-        Assert.Equal(3, _w.Active.ModeBar!.Buttons.Count);
-        Assert.All(_w.Active.ModeBar.Buttons, b => Assert.False(b.IsChecked));
+        Assert.Equal(4, _w.Active.ModeBar!.Buttons.Count);
+        Assert.Same(ButtonOf(_w.Active, Loc.Get(K.ViewModeHex)), _w.Active.ModeBar.Buttons.Single(b => b.IsChecked == true));
         Chord(Key.H);
         Assert.Equal(ViewMode.Read, tab.Doc.Mode);
         Assert.IsType<MarkdownPreview>(_w.Active!.Custom);

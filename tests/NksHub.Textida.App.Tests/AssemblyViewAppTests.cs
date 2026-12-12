@@ -1,5 +1,10 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
+using NksHub.Textida.App.Editing;
+using NksHub.Textida.App.Shell;
+using NksHub.Textida.Core.Documents;
 
 namespace NksHub.Textida.App.Tests;
 
@@ -17,6 +22,63 @@ public class AssemblyViewAppTests : IDisposable
     {
         TestApp.Cleanup(_app);
         _temp.Dispose();
+    }
+
+    private static void Click(DocTab tab, ViewMode mode)
+    {
+        int index = MainWindow.ModesOf(tab.Doc).ToList().IndexOf(mode);
+        tab.ModeBar!.Buttons[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public async Task Hex_and_text_show_the_original_file_even_while_the_CSharp_is_being_generated()
+    {
+        string dll = typeof(SortedSet<int>).Assembly.Location;
+        var bytes = File.ReadAllBytes(dll);
+        var w = _app.CreateWindow(null);
+        var tab = w.OpenFile(dll, null);
+        var od = tab.Doc;
+        var source = od.Doc;
+        Assert.Equal(ViewMode.Decompiled, od.Mode);
+        Assert.True(tab.ModeBar!.Buttons[0].IsChecked);
+        Click(tab, ViewMode.Hex);
+        Assert.True(w.Active!.Hex!.ReadOnly);
+        Assert.Equal(bytes, od.Doc.ReadBytes(new ByteRange(0, od.Doc.ByteLength)));
+        Assert.Same(w.Active, w.OpenFile(dll, null));
+        var raw = od.Doc;
+        Click(w.Active!, ViewMode.Text);
+        Assert.NotNull(w.Active!.Paged);
+        Assert.True(od.ReadOnly);
+        Assert.Null(od.Path);
+        Assert.Same(raw, od.Doc);
+        await w.AssemblyWork;
+        Assert.Equal(bytes, od.Doc.ReadBytes(new ByteRange(0, od.Doc.ByteLength)));
+        Click(w.Active!, ViewMode.Decompiled);
+        Assert.Same(source, od.Doc);
+        Assert.Contains("class SortedSet<T>", w.Active!.Editor!.Document.Text);
+        Assert.True(w.Active!.Surface!.IsReadOnly);
+        Assert.Single(w.Tabs);
+        Assert.False(od.HasUnsavedWork);
+    }
+
+    [AvaloniaFact]
+    public void Open_in_hex_maps_the_assembly_without_decompiling_and_switches_all_split_views()
+    {
+        string dll = typeof(SortedSet<int>).Assembly.Location;
+        var w = _app.CreateWindow(null);
+        var tab = w.OpenHex(dll, 73);
+        Assert.Equal(73, tab.Hex!.Editor.Caret);
+        Assert.False(tab.Doc.DecompileStarted);
+        Assert.Equal("MZ"u8.ToArray(), tab.Doc.Doc.ReadBytes(new ByteRange(0, 2)));
+        w.SplitView();
+        Click(w.Active!, ViewMode.Decompiled);
+        Assert.All(w.Tabs, view => Assert.Equal(ViewMode.Decompiled, view.ModeBar!.Current));
+        Assert.True(tab.Doc.DecompileStarted);
+        w.OpenHex(dll, 127);
+        Assert.Equal(2, w.Tabs.Count());
+        Assert.All(w.Tabs, view => Assert.True(view.Hex!.ReadOnly));
+        Assert.Equal(127, w.Active!.Hex!.Editor.Caret);
     }
 
     [AvaloniaFact]
@@ -83,5 +145,6 @@ public class AssemblyViewAppTests : IDisposable
         _app.Workbench.Set("files.decompileAssemblies", true);
         var fake = w.OpenFile(_temp.File("not.dll", "plain text"), null);
         Assert.NotNull(fake.Path);
+        Assert.Equal([ViewMode.Text, ViewMode.Hex], MainWindow.ModesOf(fake.Doc));
     }
 }

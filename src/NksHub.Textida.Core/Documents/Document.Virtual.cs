@@ -15,6 +15,10 @@ public sealed partial class Document
     /// <summary>The user may edit this virtual document; a save goes to the plugin that supplies it, never to a file. False for a view that is read only.</summary>
     public bool VirtualEditable { get; private set; }
 
+    /// <summary>A read-only view over a file, with no save target. The backend can map the bytes without copying them into memory.</summary>
+    public static Document OpenVirtualFile(string path, IBackendFactory factory, TextCodec codec) =>
+        new(factory.OpenFile(path, codec), null, null, null, unsaved: false) { VirtualName = Path.GetFileName(path) };
+
     /// <summary>The path that decides whether the values of this document are hidden: its file, or the name of a virtual document.</summary>
     public string? SecretsPath => FilePath ?? VirtualName;
 

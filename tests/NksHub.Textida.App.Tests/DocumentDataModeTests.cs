@@ -103,7 +103,7 @@ public sealed class DocumentDataModeTests : IDisposable
     {
         var tab = window.OpenFile(Write("sample." + extension, content), null);
         var document = tab.Doc.Doc;
-        Assert.Equal(new[] { ViewMode.Text, ViewMode.Table }, MainWindow.ModesOf(tab.Doc));
+        Assert.Equal(new[] { ViewMode.Text, ViewMode.Table, ViewMode.Hex }, MainWindow.ModesOf(tab.Doc));
         Assert.True(window.SetViewMode(tab.Doc, ViewMode.Table));
         Assert.True(tab.TableShown);
         Assert.NotNull(tab.Table);

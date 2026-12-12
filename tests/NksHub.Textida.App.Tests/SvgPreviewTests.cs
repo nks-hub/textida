@@ -158,7 +158,7 @@ public class SvgPreviewTests : IDisposable
         Assert.Same(view, tab.SidePicture);
         Assert.Null(tab.SidePreview);
         Assert.False(tab.Doc.IsImageFile);
-        Assert.Equal([Loc.Get(K.ViewModePreview), Loc.Get(K.ViewModeEdit), Loc.Get(K.ViewModeCode)], tab.ModeBar!.Buttons.Select(b => (string?)b.Content));
+        Assert.Equal([Loc.Get(K.ViewModePreview), Loc.Get(K.ViewModeEdit), Loc.Get(K.ViewModeCode), Loc.Get(K.ViewModeHex)], tab.ModeBar!.Buttons.Select(b => (string?)b.Content));
         Assert.Equal(Loc.Get(K.ViewModeBar, ("mode", Loc.Get(K.ViewModeEdit))), Avalonia.Automation.AutomationProperties.GetName(tab.ModeBar!));
         Assert.Equal((40, 20, "SVG"), (view.Info!.Value.Width, view.Info.Value.Height, view.Info.Value.Format));
         Assert.True(BluePixels(view) > 0, "the blue square is drawn");
@@ -192,7 +192,7 @@ public class SvgPreviewTests : IDisposable
         Assert.Null(tab.Custom);
         Assert.Null(tab.SidePicture);
         Assert.Equal(Loc.Get(K.ViewModeBar, ("mode", Loc.Get(K.ViewModeCode))), _w.AnnouncedText);
-        Assert.Equal(3, tab.ModeBar!.Buttons.Count);
+        Assert.Equal(4, tab.ModeBar!.Buttons.Count);
     }
 
     [AvaloniaFact]
@@ -236,7 +236,7 @@ public class SvgPreviewTests : IDisposable
         Assert.Contains(ViewMode.Tree, MainWindow.ModesOf(doc));
         Assert.DoesNotContain(ViewMode.Read, MainWindow.ModesOf(doc));
         Assert.True(_w.SetViewMode(doc, ViewMode.Text));
-        Assert.Equal([ViewMode.Read, ViewMode.Edit, ViewMode.Text], MainWindow.ModesOf(doc));
+        Assert.Equal([ViewMode.Read, ViewMode.Edit, ViewMode.Text, ViewMode.Hex], MainWindow.ModesOf(doc));
         Assert.Equal(Loc.Get(K.ViewModeCode), MainWindow.ModeName(doc, doc.Mode));
 
         var xml = _w.OpenFile(_temp.File("plain.xml", Head + Blue + "</svg>"), null);
@@ -304,7 +304,7 @@ public class SvgPreviewTests : IDisposable
         var full = await Drawn();
         Assert.Equal(side.Problem, full.Problem);
         Assert.Equal(full.Problem, _w.StatusLeftText);
-        Assert.Equal(3, _w.Active!.ModeBar!.Buttons.Count);
+        Assert.Equal(4, _w.Active!.ModeBar!.Buttons.Count);
         Click(ButtonOf(_w.Active, K.ViewModeCode));
         Assert.Contains("<rect", _w.Active!.Editor!.Document.Text);
     }

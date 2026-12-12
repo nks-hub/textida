@@ -18,7 +18,7 @@ internal sealed class ViewModeBar : Border
 
     /// <param name="name">The accessible name of the bar, with the current mode in it.</param>
     /// <param name="items">The modes the bar offers and the label of each button.</param>
-    /// <param name="current">The mode the document is in; a mode the bar does not offer (hex in a Markdown file) leaves every button released.</param>
+    /// <param name="current">The mode the document is in.</param>
     /// <param name="choose">Runs when the user presses the button of another mode.</param>
     public ViewModeBar(string name, IReadOnlyList<(ViewMode Mode, string Label)> items, ViewMode current, Action<ViewMode> choose, string helpTopic)
     {
@@ -27,7 +27,7 @@ internal sealed class ViewModeBar : Border
         HelpContext.Set(this, helpTopic);
         AutomationProperties.SetName(this, name);
         AutomationProperties.SetControlTypeOverride(this, Avalonia.Automation.Peers.AutomationControlType.Group);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(14, 3), VerticalAlignment = VerticalAlignment.Center };
+        var row = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 4, LineSpacing = 3, Margin = new Thickness(14, 3), VerticalAlignment = VerticalAlignment.Center };
         foreach (var (mode, label) in items)
         {
             var button = new ToggleButton { Content = label, IsChecked = mode == current };
@@ -36,7 +36,7 @@ internal sealed class ViewModeBar : Border
             var target = mode;
             button.Click += (_, _) =>
             {
-                if (target == Current) button.IsChecked = true; // pressing the pressed one must not release it
+                button.IsChecked = target == Current; // the new bar shows the choice only after a successful switch
                 choose(target);
             };
             row.Children.Add(button);

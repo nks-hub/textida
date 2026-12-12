@@ -77,7 +77,7 @@ public class ViewModeSessionTests : IDisposable
         Assert.StartsWith("<!-- unsaved -->", restored.Editor!.Document.Text);
         Assert.Null(restored.SidePicture);
         Assert.Null(restored.Custom);
-        Assert.Equal(3, restored.ModeBar!.Buttons.Count);
+        Assert.Equal(4, restored.ModeBar!.Buttons.Count);
 
         w2.SetViewMode(restored.Doc, ViewMode.Edit);
         Assert.NotNull(w2.Tabs.Single(t => t.Doc == restored.Doc).SidePicture);

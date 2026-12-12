@@ -32,12 +32,14 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>Opens a file in this window or activates its tab. Throws <see cref="IOException"/> with a localised message when it cannot be read.</summary>
-    public DocTab OpenFile(string path, int? line)
+    public DocTab OpenFile(string path, int? line) => OpenFileCore(path, line, openHex: false);
+
+    private DocTab OpenFileCore(string path, int? line, bool openHex)
     {
         path = Path.GetFullPath(path);
-        var tab = Tabs.FirstOrDefault(t => string.Equals(t.Path, path, PathComparison));
+        var tab = Tabs.FirstOrDefault(t => string.Equals(t.Path ?? t.Doc.AssemblyPath, path, PathComparison));
         _app.Recent.Add(path);
-        if (tab is null && OpenAssembly(path) is { } assembly) return assembly;
+        if (tab is null && OpenAssembly(path, openHex) is { } assembly) return assembly;
         if (tab is null)
         {
             long t = Core.TypingTrace.Begin();

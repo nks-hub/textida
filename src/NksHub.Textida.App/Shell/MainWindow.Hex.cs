@@ -157,7 +157,7 @@ internal sealed partial class MainWindow
     /// <summary>Opens a file in hex, optionally at a byte offset.</summary>
     internal DocTab OpenHex(string path, long? offset)
     {
-        var tab = OpenFile(path, null);
+        var tab = OpenFileCore(path, null, openHex: true);
         return OpenHex(tab, offset);
     }
 

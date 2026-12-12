@@ -57,6 +57,7 @@ public static class ContextKeys
     public const string PanelOpen = "panelOpen";
     /// <summary>The file of the active tab starts like a picture the viewer draws, so the tab can be shown as picture, text or hex.</summary>
     public const string ImageFile = "imageFile";
+    public const string ViewModes = "viewModes";
     /// <summary>
     /// The kind of file of the active document, from its name (or from its language when the name says nothing): <c>text</c>, <c>code</c>, <c>markup</c>, <c>data</c>, <c>style</c>, <c>image</c>,
     /// <c>archive</c>, <c>binary</c> or <c>file</c>; empty without a document. The kinds of <c>FileKinds</c>, written in lower case.
@@ -85,12 +86,12 @@ public static class ContextKeys
     public const string StructureSupported = "structureSupported";
 
     public static IReadOnlyList<string> All { get; } =
-        [EditorFocus, HasDocument, Language, HasSelection, ReadOnly, LargeFileMode, Platform, IsDirty, HasFolder, FileSelected, MultipleCarets, HexMode, TableMode, CompareMode, InMarkdownTable, InSnippet, PanelOpen, ImageFile,
+        [EditorFocus, HasDocument, Language, HasSelection, ReadOnly, LargeFileMode, Platform, IsDirty, HasFolder, FileSelected, MultipleCarets, HexMode, TableMode, CompareMode, InMarkdownTable, InSnippet, PanelOpen, ImageFile, ViewModes,
             FileKind, LanguageGroup, LogMode, InGitRepo, RemoteFile, MarkdownPreview, TextView, HasPath, PackageManifest, JsonPretty, JsonViewSupported, JsonEncodingSupported, StructureSupported, TableViewSupported, CanToggleComment, CodeOutline, LintSupported];
 
     /// <summary>The keys that decide which menu items are shown (<c>when</c>): when one of them changes for the active tab, the menu is built again. The others only grey an item and are asked as the menu opens.</summary>
     public static IReadOnlyList<string> MenuKeys { get; } =
-        [HasDocument, Language, LanguageGroup, FileKind, HexMode, TableMode, CompareMode, ImageFile, LogMode, InGitRepo, RemoteFile, MarkdownPreview, TextView, PackageManifest, LargeFileMode, CodeOutline, LintSupported];
+        [HasDocument, Language, LanguageGroup, FileKind, HexMode, TableMode, CompareMode, ImageFile, ViewModes, LogMode, InGitRepo, RemoteFile, MarkdownPreview, TextView, PackageManifest, LargeFileMode, CodeOutline, LintSupported];
 }
 
 /// <summary>

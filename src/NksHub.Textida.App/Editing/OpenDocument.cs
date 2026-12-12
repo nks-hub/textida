@@ -219,13 +219,45 @@ internal sealed class OpenDocument : IDisposable
     /// <summary>The file starts like a picture the viewer draws; the switcher bar then offers the picture next to the text and the hex view.</summary>
     public bool IsImageFile { get; set; }
 
+    // Both views are read-only virtual documents. Only Text and Hex share byte offsets.
+    public string? AssemblyPath { get; private init; }
+    private Document? _assemblyBytes;
+    private Document? _assemblySource;
+    internal bool DecompileStarted { get; set; }
+    internal (long Anchor, long Caret, double? Top) OtherAssemblyPosition { get; set; }
+
+    internal static OpenDocument NewAssembly(string path, Document source)
+    {
+        var od = new OpenDocument(source, 0, null, LanguageModes.ForPath(source.VirtualName))
+        {
+            AssemblyPath = path, _assemblySource = source, Mode = ViewMode.Decompiled,
+        };
+        string name = System.IO.Path.GetFileName(path);
+        od.TitleOverride = () => od.Mode == ViewMode.Decompiled ? Loc.Get(K.AssemblyTitle, ("name", name)) : name;
+        return od;
+    }
+
+    private void ChooseAssemblyMode(ViewMode mode)
+    {
+        var next = mode == ViewMode.Decompiled ? _assemblySource!
+            : _assemblyBytes ??= Document.OpenVirtualFile(AssemblyPath!, PagedBackendFactory.Instance, TextCodec.Cp1252);
+        if (next != _doc)
+        {
+            Language = next == _assemblySource ? LanguageModes.ForPath(next.VirtualName) : LanguageModes.Plain;
+            LanguageChosen = false;
+            BindReplacement(next, null);
+        }
+        IsHex = mode == ViewMode.Hex;
+    }
+
     /// <summary>
     /// Changes the mode. A mode that shows bytes moves the bytes of a text document to the byte backend (nothing is written, revision, undo and the unsaved state stay), a mode that shows text
     /// moves them back. The caller has closed the views first.
     /// </summary>
     public void ChooseMode(ViewMode mode)
     {
-        if (mode is ViewMode.Hex or ViewMode.Image) EnterHex(); else LeaveHex();
+        if (AssemblyPath is not null) ChooseAssemblyMode(mode);
+        else if (mode is ViewMode.Hex or ViewMode.Image) EnterHex(); else LeaveHex();
         if (mode != Mode) PreviousMode = Mode;
         Mode = mode;
     }
@@ -552,17 +584,23 @@ internal sealed class OpenDocument : IDisposable
     public void Replace(Document next, EncodingGuess? guess = null)
     {
         var old = _doc;
-        Unhook(old);
+        BindReplacement(next, guess);
+        Replaced?.Invoke();
+        old.Dispose();
+        EnsureWatching();
+        Changed?.Invoke();
+    }
+
+    private void BindReplacement(Document next, EncodingGuess? guess)
+    {
+        Unhook(_doc);
+        WatchIndex(null);
         _doc = next;
         Bookmarks.Rebind(next);
         HexBookmarks.Rebind(next);
         Hook(next);
         Guess = guess;
         RefreshEol();
-        Replaced?.Invoke();
-        old.Dispose();
-        EnsureWatching();
-        Changed?.Invoke();
     }
 
     private bool _disposed;
@@ -577,6 +615,8 @@ internal sealed class OpenDocument : IDisposable
         Lock?.Dispose();
         Unhook(_doc);
         HexBookmarks.Dispose();
+        if (_assemblyBytes != _doc) _assemblyBytes?.Dispose();
+        if (_assemblySource != _doc) _assemblySource?.Dispose();
         _doc.Dispose();
     }
 }

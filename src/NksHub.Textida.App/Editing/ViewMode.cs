@@ -22,4 +22,5 @@ internal enum ViewMode
     Table,
     Graph,
     StructureSplit,
+    Decompiled,
 }
