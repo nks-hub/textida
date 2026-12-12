@@ -58,6 +58,14 @@ public class AssemblyViewAppTests : IDisposable
         Assert.Same(source, od.Doc);
         Assert.Contains("class SortedSet<T>", w.Active!.Editor!.Document.Text);
         Assert.True(w.Active!.Surface!.IsReadOnly);
+        w.Active.Editor.CaretOffset = 19;
+        Assert.True(await w.SwitchHexAsync(w.Active));
+        w.Active!.Hex!.Select(73, 73);
+        Assert.True(await w.SwitchHexAsync(w.Active));
+        Assert.Equal(ViewMode.Decompiled, od.Mode);
+        Assert.Equal(19, w.Active!.Editor!.CaretOffset);
+        Assert.True(await w.SwitchHexAsync(w.Active));
+        Assert.Equal(73, w.Active!.Hex!.Editor.Caret);
         Assert.Single(w.Tabs);
         Assert.False(od.HasUnsavedWork);
     }
