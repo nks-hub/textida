@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in Textida does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems belong in a private report, see [SECURITY.md](https://github.com/nks-hub/textida/blob/main/.github/SECURITY.md). Remove personal data from files, screenshots and logs before you attach them.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error message.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a 2 GB log file
+        2. Search for ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Textida version
+      description: Help → About. The Copy information button copies the version, operating system and architecture.
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - Windows installer
+        - Windows ZIP (portable)
+        - macOS, Apple silicon
+        - macOS, Intel
+        - Linux .deb or apt
+        - Linux tar.gz
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: Windows 11 24H2, macOS 15.7, Ubuntu 24.04 ...
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Files, screenshots or logs
+      description: A small sample file that shows the problem helps most.
