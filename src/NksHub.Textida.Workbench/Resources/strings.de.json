@@ -327,6 +327,7 @@
   "cmd.bookmarks.previous": "Vorheriges Lesezeichen",
   "cmd.bookmarks.clear": "Lesezeichen löschen",
   "cmd.file.openFolder": "Ordner öffnen...",
+  "cmd.file.closeFolder": "Ordner schließen",
   "cmd.file.openPathAtCaret": "Pfad am Cursor öffnen",
   "cmd.view.toggleFilePanel": "Dateipanel",
   "cmd.view.toggleOutput": "Ausgabe",

@@ -327,6 +327,7 @@
   "cmd.bookmarks.previous": "Previous Bookmark",
   "cmd.bookmarks.clear": "Clear Bookmarks",
   "cmd.file.openFolder": "Open Folder...",
+  "cmd.file.closeFolder": "Close Folder",
   "cmd.file.openPathAtCaret": "Open Path at Caret",
   "cmd.view.toggleFilePanel": "File Panel",
   "cmd.view.toggleOutput": "Output",

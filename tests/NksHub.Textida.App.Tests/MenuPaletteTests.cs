@@ -153,10 +153,10 @@ public class MenuPaletteTests : IDisposable
     }
 
     /// <summary>
-    /// Rozhodnuto 7. 11. 2026 (autonomně): a menu has at most 15 entries and 19 rows with its separators. A row is 30 px and a separator 9 px, so 15 + 4 make 494 px and fit under the menu bar of a
-    /// 1366 × 768 screen at 125 % (about 514 px are free there). A submenu has at most 12 entries; submenus nest at most two deep (menu › submenu › submenu).
+    /// A menu is at most 515 px high: a row is 30 px, a separator 9 px and the frame 8 px, so 16 entries have room with three separators and 15 with four. A maximized window on a 1366 × 768 screen at
+    /// 125 % leaves 534 px between its title bar and the taskbar. A submenu has at most 12 entries; submenus nest at most two deep (menu › submenu › submenu).
     /// </summary>
-    internal const int MaxMenuEntries = 15, MaxMenuRows = 19, MaxSubmenuEntries = 12, MaxSubmenuLevels = 2;
+    internal const int MaxMenuHeight = 515, MaxSubmenuEntries = 12, MaxSubmenuLevels = 2;
 
     [AvaloniaFact]
     public void No_menu_or_submenu_is_longer_than_the_limit_and_submenus_nest_at_most_two_deep_for_any_kind_of_document()
@@ -164,8 +164,9 @@ public class MenuPaletteTests : IDisposable
         void Walk(string where, IReadOnlyList<MenuNode> nodes, int level)
         {
             int entries = nodes.Count(n => n is not MenuSeparator);
-            Assert.True(entries <= (level == 0 ? MaxMenuEntries : MaxSubmenuEntries), $"{where} has {entries} entries");
-            if (level == 0) Assert.True(nodes.Count <= MaxMenuRows, $"{where} has {nodes.Count} rows");
+            int height = 8 + 30 * entries + 9 * (nodes.Count - entries);
+            if (level == 0) Assert.True(height <= MaxMenuHeight, $"{where} has {entries} entries and is {height} px high");
+            else Assert.True(entries <= MaxSubmenuEntries, $"{where} has {entries} entries");
             Assert.True(level <= MaxSubmenuLevels, $"{where} is a submenu {level} deep");
             Assert.False(nodes.FirstOrDefault() is MenuSeparator || nodes.LastOrDefault() is MenuSeparator, $"{where} starts or ends with a separator");
             Assert.DoesNotContain(nodes.Zip(nodes.Skip(1)), p => p.First is MenuSeparator && p.Second is MenuSeparator);

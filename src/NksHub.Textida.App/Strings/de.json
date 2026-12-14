@@ -431,6 +431,7 @@
   "files.error.unsupported": "{path} lässt sich auf diesem System so nicht behandeln.",
   "files.error.unknown": "{path}: {reason}",
   "files.error.openFolder": "Der Ordner lässt sich nicht öffnen: {reason}",
+  "files.folderClosed": "Der Ordner {name} ist geschlossen.",
   "files.openPath.none": "Am Cursor steht kein Dateipfad",
   "related.none": "Keine zugehörige Datei für {name}",
   "related.unsaved": "Speichern Sie das Dokument zuerst, um die zugehörige Datei zu finden",

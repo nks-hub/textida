@@ -436,6 +436,7 @@ public static partial class K
     public const string FilesErrorUnsupported = "files.error.unsupported";
     public const string FilesErrorUnknown = "files.error.unknown";
     public const string FilesErrorOpenFolder = "files.error.openFolder";
+    public const string FilesFolderClosed = "files.folderClosed";
     public const string FilesOpenPathNone = "files.openPath.none";
     public const string RelatedNone = "related.none";
     public const string RelatedUnsaved = "related.unsaved";

@@ -444,6 +444,7 @@
   "files.error.unsupported": "S {path} to na tomto systéme takto nejde.",
   "files.error.unknown": "{path}: {reason}",
   "files.error.openFolder": "Priečinok sa nedá otvoriť: {reason}",
+  "files.folderClosed": "Priečinok {name} je zavretý.",
   "files.openPath.none": "Pod kurzorom nie je cesta k súboru",
   "related.none": "Pre {name} nie je žiadny súvisiaci súbor",
   "related.unsaved": "Dokument najprv uložte, potom sa dá nájsť súvisiaci súbor",

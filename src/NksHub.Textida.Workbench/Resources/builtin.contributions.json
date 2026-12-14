@@ -958,6 +958,13 @@
       "icon": "folder-open"
     },
     {
+      "id": "nks.file.closeFolder",
+      "title": "cmd.file.closeFolder",
+      "category": "cat.file",
+      "icon": "folder",
+      "enablement": "hasFolder"
+    },
+    {
       "id": "nks.file.openPathAtCaret",
       "title": "cmd.file.openPathAtCaret",
       "category": "cat.file",
@@ -3869,6 +3876,12 @@
     },
     {
       "menu": "file",
+      "command": "nks.file.closeFolder",
+      "group": "1_open/05",
+      "order": 65
+    },
+    {
+      "menu": "file",
       "command": "nks.file.openUrl",
       "group": "1_open/06.01",
       "submenu": "special",
@@ -4048,91 +4061,91 @@
     {
       "menu": "file",
       "command": "nks.file.print",
-      "group": "4_out/01.01",
+      "group": "3_disk/02.01",
       "submenu": "export",
       "order": 330
     },
     {
       "menu": "file",
       "command": "nks.file.exportHtml",
-      "group": "4_out/01.02",
+      "group": "3_disk/02.02",
       "submenu": "export",
       "order": 340
     },
     {
       "menu": "file",
       "command": "nks.file.exportRtf",
-      "group": "4_out/01.02",
+      "group": "3_disk/02.02",
       "submenu": "export",
       "order": 350
     },
     {
       "menu": "file",
       "command": "nks.file.exportPdf",
-      "group": "4_out/01.02",
+      "group": "3_disk/02.02",
       "submenu": "export",
       "order": 360
     },
     {
       "menu": "file",
       "command": "nks.file.exportTex",
-      "group": "4_out/01.02",
+      "group": "3_disk/02.02",
       "submenu": "export",
       "order": 370
     },
     {
       "menu": "file",
       "command": "nks.remote.open",
-      "group": "4_out/02.01",
+      "group": "3_disk/03.01",
       "submenu": "remote",
       "order": 380
     },
     {
       "menu": "file",
       "command": "nks.remote.connections",
-      "group": "4_out/02.01",
+      "group": "3_disk/03.01",
       "submenu": "remote",
       "order": 390
     },
     {
       "menu": "file",
       "command": "nks.remote.upload",
-      "group": "4_out/02.02",
+      "group": "3_disk/03.02",
       "submenu": "remote",
       "order": 400
     },
     {
       "menu": "file",
       "command": "nks.remote.check",
-      "group": "4_out/02.02",
+      "group": "3_disk/03.02",
       "submenu": "remote",
       "order": 410
     },
     {
       "menu": "file",
       "command": "nks.remote.sendChanges",
-      "group": "4_out/02.02",
+      "group": "3_disk/03.02",
       "submenu": "remote",
       "order": 420
     },
     {
       "menu": "file",
       "command": "nks.remote.unsent",
-      "group": "4_out/02.02",
+      "group": "3_disk/03.02",
       "submenu": "remote",
       "order": 430
     },
     {
       "menu": "file",
       "command": "nks.remote.cancel",
-      "group": "4_out/02.02",
+      "group": "3_disk/03.02",
       "submenu": "remote",
       "order": 440
     },
     {
       "menu": "file",
       "command": "nks.app.quit",
-      "group": "5_exit/01",
+      "group": "4_exit/01",
       "order": 450
     },
     {

@@ -63,11 +63,12 @@ commands: nks.file.open, nks.file.clearRecent
 - Soubor a Otevřít poslední ukáže naposledy otevřené soubory, nejnovější nahoře; jsou to tytéž soubory, které nabízí Ctrl+P. Prvních deset řádků otevřete klávesami 1 až 9 a 0. Řádek ukazuje název a složku, celá cesta se ukáže po najetí myší. Soubor, který už neexistuje, má u sebe (chybí) a po kliknutí nabídne odebrání ze seznamu. Pod seznamem je Znovu otevřít naposledy zavřenou kartu a Vymazat seznam posledních souborů, který seznam vyprázdní. Kolik souborů si seznam pamatuje (výchozí 15, nejvýš 30), určuje nastavení Počet pamatovaných posledních souborů.
 
 ## [file.openFolder] Otevření složky
-commands: nks.file.openFolder
+commands: nks.file.openFolder, nks.file.closeFolder
 1. Stiskněte Ctrl+K a potom Ctrl+O, nebo zvolte Soubor a Otevřít složku.
 2. V systémovém okně vyberte složku.
 3. Vlevo se ukáže panel Soubory se stromem složky. Hledání souborů podle názvu (Ctrl+P) a Hledat v souborech pak pracují nad touto složkou.
 - Pokud se složka nedá otevřít, stavový řádek napíše důvod.
+- Soubor a pak Zavřít složku složku z panelu zavře a příští spuštění ji už neotevře. Otevřené soubory zůstanou. Stejný příkaz nabízí pravé tlačítko na názvu složky nahoře v panelu a na prázdném místě pod soubory. Když panel ukazuje víc složek, pravé tlačítko na jedné z nich zavře jen ji; v projektu ji tím z projektu odebere.
 
 ## [file.save] Uložení
 commands: nks.file.save, nks.file.saveAll

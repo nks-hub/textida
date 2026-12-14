@@ -129,6 +129,39 @@ public class WorkspaceAppTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Closing_one_folder_of_a_project_keeps_the_others_and_closing_the_rest_ends_the_project_without_changing_it()
+    {
+        var w = Start();
+        w.Show();
+        string one = Folder("one", "x.txt");
+        string two = Folder("two", "y.txt");
+        Assert.True(await w.ShowFolderAsync(one));
+        await w.AddFolderToPanelAsync(two);
+        w.SaveProject("pair");
+        w.SelectFilePath(one);
+
+        await w.CloseSelectedFolderAsync();
+
+        Assert.Equal([two], w.Files!.Roots);
+        Assert.Equal("pair", _app!.Workspace.Active!.Name);
+        Assert.Equal([two], WorkspaceStore.Load(Profile).Find("pair")!.Folders);
+
+        w.OpenFile(Path.Combine(two, "y.txt"), null);
+        w.CloseFolder();
+
+        Assert.Null(w.Files);
+        Assert.Null(_app.Workspace.Active);
+        var saved = WorkspaceStore.Load(Profile);
+        Assert.Null(saved.Active);
+        Assert.Equal([two], saved.Find("pair")!.Folders);
+        Assert.Equal([Path.Combine(two, "y.txt")], saved.Find("pair")!.Files); // the tabs are remembered as when another project is opened
+        w.ToggleFiles(false);
+        w.ToggleFiles(true);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(w.Files);
+    }
+
+    [AvaloniaFact]
     public void Favorites_persist_and_a_missing_one_is_marked_in_the_list()
     {
         var w = Start();

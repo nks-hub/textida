@@ -63,11 +63,12 @@ commands: nks.file.open, nks.file.clearRecent
 - Datei und Zuletzt geöffnet zeigt die zuletzt geöffneten Dateien, die neueste oben; es sind dieselben Dateien, die Strg+P anbietet. Die ersten zehn Zeilen öffnen Sie mit den Tasten 1 bis 9 und 0. Eine Zeile zeigt den Namen und den Ordner, der ganze Pfad erscheint, wenn die Maus darauf ruht. Eine Datei, die nicht mehr existiert, trägt (fehlt) und bietet beim Klick an, sie aus der Liste zu entfernen. Unter der Liste stehen Zuletzt geschlossenen Tab erneut öffnen und Liste der zuletzt geöffneten Dateien leeren, das die Liste leert. Wie viele Dateien die Liste behält (standardmäßig 15, höchstens 30), legt die Einstellung Anzahl gemerkter zuletzt geöffneter Dateien fest.
 
 ## [file.openFolder] Einen Ordner öffnen
-commands: nks.file.openFolder
+commands: nks.file.openFolder, nks.file.closeFolder
 1. Drücken Sie Strg+K und dann Strg+O oder wählen Sie Datei und dann Ordner öffnen.
 2. Wählen Sie im Systemfenster den Ordner.
 3. Links erscheint das Panel Dateien mit dem Ordnerbaum. Die Dateisuche nach Namen (Strg+P) und In Dateien suchen arbeiten dann über diesem Ordner.
 - Lässt sich der Ordner nicht öffnen, nennt die Statusleiste den Grund.
+- Datei und dann Ordner schließen schließt den Ordner im Panel, und der nächste Start öffnet ihn nicht wieder. Offene Dateien bleiben offen. Die rechte Maustaste bietet denselben Befehl auf dem Ordnernamen oben im Panel und auf der freien Fläche unter den Dateien an. Zeigt das Panel mehrere Ordner, schließt die rechte Maustaste auf einem davon nur diesen; in einem Projekt wird er damit aus dem Projekt entfernt.
 
 ## [file.save] Speichern
 commands: nks.file.save, nks.file.saveAll

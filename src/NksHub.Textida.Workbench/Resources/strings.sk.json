@@ -327,6 +327,7 @@
   "cmd.bookmarks.previous": "Predchádzajúca záložka",
   "cmd.bookmarks.clear": "Zmazať záložky",
   "cmd.file.openFolder": "Otvoriť priečinok...",
+  "cmd.file.closeFolder": "Zavrieť priečinok",
   "cmd.file.openPathAtCaret": "Otvoriť cestu pod kurzorom",
   "cmd.view.toggleFilePanel": "Panel súborov",
   "cmd.view.toggleOutput": "Výstup",

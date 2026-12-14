@@ -25,6 +25,7 @@ internal static class NavigationCommands
         Do("nks.search.relatedFile", w => w.GoToRelatedFile());
         Do("nks.file.openPathAtCaret", w => w.OpenPathAtCaret());
         Fire("nks.file.openFolder", w => w.OpenFolderWithDialogAsync());
+        Do("nks.file.closeFolder", w => w.CloseFolder());
         Do("nks.view.toggleFilePanel", w => w.ToggleFiles());
         Do("nks.view.structure", w => w.ShowStructurePanel());
         Do("nks.files.toggleHidden", w => w.ToggleHiddenFiles());

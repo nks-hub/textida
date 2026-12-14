@@ -30,6 +30,7 @@ internal sealed partial class MainWindow
     private readonly Button _filesOpenButton = new();
     private readonly Button _filesFavoritesButton = new();
     private FileTree? _fileTree;
+    private bool _folderClosed;
 
     public bool DocumentsPanelOpen => IsOpen(SidePanel.Documents);
     public bool FilePanelOpen => IsOpen(SidePanel.Files);
@@ -109,6 +110,13 @@ internal sealed partial class MainWindow
             string commandId = id;
             item.Click += (_, _) => _ = wb.Commands.ExecuteAsync(commandId, new ShellContext(this, forMenu: true));
             if (id == "nks.files.openInNewWindow") menu.Opening += (_, _) => item.IsVisible = SelectedFileRow is { Entry.IsDirectory: false }; // a file only
+            menu.Items.Add(item);
+        }
+        if (wb.Commands.TryGet("nks.file.closeFolder", out var closeFolder))
+        {
+            var item = new MenuItem { Header = wb.Strings.Get(closeFolder.TitleKey) };
+            item.Click += (_, _) => _ = CloseSelectedFolderAsync();
+            menu.Opening += (_, _) => item.IsVisible = SelectedFileRow is not { } row || _fileTree is { Roots.Count: > 1 } tree && tree.Roots.Contains(row.Entry.Path); // not on a folder inside, where it would read as collapsing it
             menu.Items.Add(item);
         }
         var special = new MenuItem { Header = Loc.Get(K.SpecialMenu) };
@@ -212,7 +220,7 @@ internal sealed partial class MainWindow
     /// <summary>The folder of the last run is read when the panel or Go to Anything is first used, not at startup.</summary>
     private void RestoreFolder()
     {
-        if (_fileTree is not null) return;
+        if (_fileTree is not null || _folderClosed) return;
         if (_app.Workspace.Active is { } project && project.Folders.Where(Directory.Exists).ToList() is [var first, ..var more])
             _ = ShowTreeAsync(first, more);
         else if (_app.Recent.Folder is { } folder && Directory.Exists(folder))
@@ -222,6 +230,33 @@ internal sealed partial class MainWindow
     internal async Task OpenFolderWithDialogAsync()
     {
         if (await _app.Dialogs.PickFolderAsync(this) is { } folder) await ShowFolderAsync(folder);
+    }
+
+    /// <summary>Closes the folder, or all folders of the project, so that the panel offers to open one again. The open files stay, and the next start does not bring the folder back.</summary>
+    internal void CloseFolder()
+    {
+        if (_fileTree is not { } tree) return;
+        string name = FilesTitle(tree);
+        bool hadFocus = _fileList.IsKeyboardFocusWithin;
+        UpdateActiveProject();
+        ReleaseNavigation();
+        _folderClosed = true;
+        ApplyGitFiles([]);
+        _app.Workspace.SetActive(null);
+        ApplyProjectSettings(null);
+        if (string.Equals(_app.Recent.Folder, tree.Root, PathComparison)) _app.Recent.SetFolder(null); // another window may have opened its folder later
+        _fileList.ItemsSource = null;
+        ApplyFileTexts();
+        _menuModel = BuildMenuModel();
+        SetStatusMessage(Loc.Get(K.FilesFolderClosed, ("name", name)));
+        if (hadFocus) Dispatcher.UIThread.Post(() => _filesOpenButton.Focus(), DispatcherPriority.Input);
+    }
+
+    /// <summary>Closes the folder selected among several of the panel and keeps the others; anywhere else it closes everything the panel shows.</summary>
+    internal async Task CloseSelectedFolderAsync()
+    {
+        if (_fileTree is { Roots.Count: > 1 } tree && SelectedFileRow is { } row && tree.Roots.Contains(row.Entry.Path)) await RemoveFolderFromPanelAsync(row.Entry.Path);
+        else CloseFolder();
     }
 
     private void OnFolderChangedOnDisk(IReadOnlyCollection<string> directories) => Dispatcher.UIThread.Post(async () =>
@@ -313,7 +348,7 @@ internal sealed partial class MainWindow
     private void OnFileListPointer(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(_fileList).Properties.IsRightButtonPressed) return;
-        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>() is { DataContext: FileTreeRow } item) _fileList.SelectedItem = item.DataContext;
+        _fileList.SelectedItem = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext; // beside the rows the menu belongs to the folder itself
     }
 
     internal void SelectFilePath(string path)

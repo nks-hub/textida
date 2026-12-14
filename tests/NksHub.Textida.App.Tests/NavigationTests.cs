@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Text;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -431,6 +433,106 @@ public class NavigationTests : IDisposable
         Assert.True(_w.FilePanelOpen);
     }
 
+    private bool Run(string command) => _app.Workbench.Commands.ExecuteAsync(command, new ShellContext(_w, forMenu: false)).AsTask().GetAwaiter().GetResult() == NksHub.Textida.Workbench.Commands.CommandOutcome.Handled;
+
+    private static MenuItem Item(ContextMenu menu, string title) => menu.Items.OfType<MenuItem>().Single(i => (string)i.Header! == title);
+
+    /// <summary>Presses the right button over the control, by default in its middle, and runs what it opened.</summary>
+    private void RightClick(Control target, Point? at = null)
+    {
+        var point = target.TranslatePoint(at ?? new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), _w)!.Value;
+        _w.MouseMove(point);
+        _w.MouseDown(point, MouseButton.Right);
+        _w.MouseUp(point, MouseButton.Right);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public async Task Close_folder_empties_the_panel_and_neither_the_panel_nor_the_next_start_brings_the_folder_back()
+    {
+        string root = Project();
+        _w.Show();
+        Assert.False(Run("nks.file.closeFolder")); // nothing is open yet
+        Assert.True(await _w.ShowFolderAsync(root));
+        var tab = _w.OpenFile(Path.Combine(root, "docs", "readme.md"), null);
+        _w.SelectFilePath(Path.Combine(root, "src"));
+
+        Assert.True(Run("nks.file.closeFolder"));
+
+        Assert.Null(_w.Files);
+        Assert.Null(_w.FileRootFolder);
+        Assert.Null(_w.SelectedFileRow);
+        Assert.True(_w.FilePanelOpen);
+        Assert.False(_w.FileList.IsVisible);
+        Assert.Equal("Složka proj je zavřená.", _w.StatusMessageText);
+        Assert.Same(tab, _w.Active); // the open files stay
+        Assert.False(_w.HasFolder);
+
+        _w.ToggleFiles(false);
+        _w.ToggleFiles(true);
+        _w.ShowQuickOpen();
+        _w.ClosePalette();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(_w.Files);
+        Assert.Null(RecentFiles.Load(_app.ProfileDirectory, () => 15).Folder);
+
+        Assert.True(await _w.ShowFolderAsync(root)); // and it opens again
+        Assert.Equal(root, _w.FileRootFolder);
+    }
+
+    [AvaloniaFact]
+    public async Task Closing_the_folder_of_one_window_keeps_the_folder_another_window_opened_later_for_the_next_start()
+    {
+        string root = Project();
+        Assert.True(await _w.ShowFolderAsync(Path.Combine(root, "src")));
+        var other = _app.CreateWindow(null);
+        Assert.True(await other.ShowFolderAsync(Path.Combine(root, "docs")));
+
+        _w.CloseFolder();
+
+        Assert.Equal(Path.Combine(root, "docs"), _app.Recent.Folder);
+        _w.ToggleFiles(false);
+        _w.ToggleFiles(true);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(_w.Files); // the window whose folder was closed does not take the folder of the other one
+        Assert.Equal(Path.Combine(root, "docs"), other.FileRootFolder);
+    }
+
+    [AvaloniaFact]
+    public async Task The_title_and_the_free_place_of_the_file_panel_offer_to_close_the_folder_and_a_folder_inside_does_not()
+    {
+        string root = Project();
+        _w.Show();
+        Assert.True(await _w.ShowFolderAsync(root));
+        await WaitFor(() => _w.FileList.ContainerFromIndex(3) is { Bounds.Height: > 0 });
+
+        RightClick(_w.FileList.ContainerFromIndex(0)!);
+        var menu = _w.FileList.ContextMenu!;
+        Assert.True(menu.IsOpen);
+        Assert.Equal("docs", _w.SelectedFileRow?.Entry.Name);
+        Assert.False(Item(menu, "Zavřít složku").IsVisible);
+        menu.Close();
+
+        RightClick(_w.FileList, new Point(_w.FileList.Bounds.Width / 2, _w.FileList.Bounds.Height - 5));
+        Assert.True(menu.IsOpen);
+        Assert.Null(_w.SelectedFileRow); // a new file made from here goes to the folder itself
+        Assert.True(Item(menu, "Zavřít složku").IsVisible);
+        menu.Close();
+
+        var header = _w.PanelHeader(SidePanel.Files);
+        RightClick(header);
+        Assert.True(header.ContextMenu!.IsOpen);
+        var close = Item(header.ContextMenu, "Zavřít složku");
+        Assert.True(close.IsVisible);
+        close.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        header.ContextMenu.Close();
+        Assert.Null(_w.Files);
+
+        RightClick(header);
+        Assert.False(Item(header.ContextMenu!, "Zavřít složku").IsVisible);
+        header.ContextMenu!.Close();
+    }
+
     [AvaloniaFact]
     public async Task The_keyboard_goes_to_the_file_tree_when_the_panel_opens_even_while_the_last_folder_is_still_being_read()
     {
@@ -463,7 +565,7 @@ public class NavigationTests : IDisposable
         Assert.Equal("Panel souborů", AutomationProperties.GetName(_w.FilePanelControl));
         var menu = _w.FileList.ContextMenu!;
         var titles = menu.Items.OfType<MenuItem>().Select(m => (string)m.Header!).ToList();
-        Assert.Equal(["Nový soubor ve složce...", "Nová složka...", "Duplikovat", "Přejmenovat...", "Přesunout...", "Smazat do koše", "Místní historie", "Obnovit soubory", "Přidat k oblíbeným", "Oblíbené...", "Otevřít v novém okně", "Zvláštní otevření"], titles);
+        Assert.Equal(["Nový soubor ve složce...", "Nová složka...", "Duplikovat", "Přejmenovat...", "Přesunout...", "Smazat do koše", "Místní historie", "Obnovit soubory", "Přidat k oblíbeným", "Oblíbené...", "Otevřít v novém okně", "Zavřít složku", "Zvláštní otevření"], titles);
     }
 
     [AvaloniaFact]

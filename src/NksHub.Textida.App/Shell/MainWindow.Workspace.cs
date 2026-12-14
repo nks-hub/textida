@@ -90,13 +90,26 @@ internal sealed partial class MainWindow
     {
         if (_fileTree is null) { await ShowFolderAsync(folder); return; }
         var roots = _fileTree.Roots.Append(folder).ToList();
-        if (!await ShowTreeAsync(roots[0], roots.Skip(1))) return;
+        if (!await ShowFoldersOfProjectAsync(roots)) return;
+        SetStatusMessage(Loc.Get(K.ProjectFolderAdded, ("name", Path.GetFileName(folder) is { Length: > 0 } n ? n : folder)));
+    }
+
+    /// <summary>Takes one of several folders out of the panel; in a project it stops being part of the project.</summary>
+    private async Task RemoveFolderFromPanelAsync(string folder)
+    {
+        if (!await ShowFoldersOfProjectAsync([.. _fileTree!.Roots.Where(r => r != folder)])) return;
+        SetStatusMessage(Loc.Get(K.FilesFolderClosed, ("name", Path.GetFileName(folder) is { Length: > 0 } n ? n : folder)));
+    }
+
+    private async Task<bool> ShowFoldersOfProjectAsync(IReadOnlyList<string> roots)
+    {
+        if (!await ShowTreeAsync(roots[0], roots.Skip(1))) return false;
         if (_app.Workspace.Active is { } project)
         {
             project.Folders = [.. _fileTree!.Roots];
             _app.Workspace.SaveProject(project);
         }
-        SetStatusMessage(Loc.Get(K.ProjectFolderAdded, ("name", Path.GetFileName(folder) is { Length: > 0 } n ? n : folder)));
+        return true;
     }
 
     internal async Task AddFolderToPanelWithDialogAsync()

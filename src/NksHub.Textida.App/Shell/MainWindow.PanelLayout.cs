@@ -367,6 +367,12 @@ internal sealed partial class MainWindow
             item.Click += (_, _) => run();
             menu.Items.Add(item);
         }
+        if (panel == SidePanel.Files)
+        {
+            Add("nks.file.closeFolder", CloseFolder);
+            var close = (MenuItem)menu.Items[0]!;
+            menu.Opening += (_, _) => close.IsVisible = HasFolder;
+        }
         Add("nks.panel.dockLeft", () => MovePanel(panel, PanelDock.Left));
         Add("nks.panel.dockRight", () => MovePanel(panel, PanelDock.Right));
         Add("nks.panel.dockBottom", () => MovePanel(panel, PanelDock.Bottom));

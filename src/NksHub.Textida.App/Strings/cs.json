@@ -445,6 +445,7 @@
   "files.error.unsupported": "S {path} to na tomto systému takto nejde.",
   "files.error.unknown": "{path}: {reason}",
   "files.error.openFolder": "Složku nejde otevřít: {reason}",
+  "files.folderClosed": "Složka {name} je zavřená.",
   "files.openPath.none": "Pod kurzorem není cesta k souboru",
   "related.none": "Pro {name} není žádný související soubor",
   "related.unsaved": "Dokument nejdřív uložte, pak jde najít související soubor",

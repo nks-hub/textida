@@ -394,7 +394,8 @@ public class PanelLayoutTests : IDisposable
         {
             var menu = _w.PanelHeader(panel).ContextMenu;
             Assert.NotNull(menu);
-            Assert.Equal(["Ukotvit panel vlevo", "Ukotvit panel vpravo", "Ukotvit panel dole", "Skrýt panel", "Vrátit výchozí rozložení panelů"], menu.Items.OfType<MenuItem>().Select(m => (string)m.Header!));
+            string[] own = panel == SidePanel.Files ? ["Zavřít složku"] : [];
+            Assert.Equal([.. own, "Ukotvit panel vlevo", "Ukotvit panel vpravo", "Ukotvit panel dole", "Skrýt panel", "Vrátit výchozí rozložení panelů"], menu.Items.OfType<MenuItem>().Select(m => (string)m.Header!));
         }
         _w.ToggleDocuments(true);
         ((MenuItem)_w.PanelHeader(SidePanel.Documents).ContextMenu!.Items[1]!).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));

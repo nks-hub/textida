@@ -63,11 +63,12 @@ commands: nks.file.open, nks.file.clearRecent
 - File and then Open Recent shows the recently opened files, the newest on top; they are the same files Ctrl+P offers. Open one of the first ten rows with the keys 1 to 9 and 0. A row shows the name and the folder, and the whole path appears when the mouse rests on it. A file that no longer exists is marked (missing) and a click offers to remove it from the list. Below the list are Reopen Last Closed Tab and Clear Recent Files List, which empties the list. How many files the list keeps (15 by default, at most 30) is set by the setting Recent files kept.
 
 ## [file.openFolder] Opening a folder
-commands: nks.file.openFolder
+commands: nks.file.openFolder, nks.file.closeFolder
 1. Press Ctrl+K and then Ctrl+O, or choose File and then Open Folder.
 2. Select the folder in the system window.
 3. The Files panel with the folder tree appears on the left. Searching files by name (Ctrl+P) and Find in Files then work over this folder.
 - If the folder cannot be opened, the status bar gives the reason.
+- File and then Close Folder closes the folder in the panel, and the next start does not open it again. Open files stay open. The right button offers the same command on the folder name at the top of the panel and on the free place below the files. When the panel shows several folders, the right button on one of them closes only that one; in a project this takes it out of the project.
 
 ## [file.save] Saving
 commands: nks.file.save, nks.file.saveAll

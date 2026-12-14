@@ -432,6 +432,7 @@
   "files.error.unsupported": "{path} cannot be handled this way on this system.",
   "files.error.unknown": "{path}: {reason}",
   "files.error.openFolder": "The folder cannot be opened: {reason}",
+  "files.folderClosed": "Folder {name} is closed.",
   "files.openPath.none": "No file path at the caret",
   "related.none": "No related file for {name}",
   "related.unsaved": "Save the document first to find its related file",

@@ -115,7 +115,7 @@ internal sealed partial class MainWindow
 
     // ---- bookkeeping when documents come and go ----
 
-    /// <summary>The window closes: the folder watcher and the file index stop.</summary>
+    /// <summary>The window or its folder closes: the folder watcher and the file index stop.</summary>
     private void ReleaseNavigation()
     {
         _fileTree?.Dispose();

@@ -63,11 +63,12 @@ commands: nks.file.open, nks.file.clearRecent
 - Súbor a Otvoriť posledné ukáže naposledy otvorené súbory, najnovší hore; sú to tie isté súbory, ktoré ponúka Ctrl+P. Prvých desať riadkov otvoríte klávesmi 1 až 9 a 0. Riadok ukazuje názov a priečinok, celá cesta sa ukáže po prejdení myšou. Súbor, ktorý už neexistuje, má pri sebe (chýba) a po kliknutí ponúkne odobratie zo zoznamu. Pod zoznamom je Znova otvoriť naposledy zatvorenú kartu a Vymazať zoznam posledných súborov, ktorý zoznam vyprázdni. Koľko súborov si zoznam pamätá (predvolene 15, najviac 30), určuje nastavenie Počet pamätaných posledných súborov.
 
 ## [file.openFolder] Otvorenie priečinka
-commands: nks.file.openFolder
+commands: nks.file.openFolder, nks.file.closeFolder
 1. Stlačte Ctrl+K a potom Ctrl+O, alebo zvoľte Súbor a Otvoriť priečinok.
 2. V systémovom okne vyberte priečinok.
 3. Vľavo sa ukáže panel Súbory so stromom priečinka. Hľadanie súborov podľa názvu (Ctrl+P) a Hľadať v súboroch potom pracujú nad týmto priečinkom.
 - Ak sa priečinok nedá otvoriť, stavový riadok napíše dôvod.
+- Súbor a potom Zavrieť priečinok priečinok v paneli zavrie a ďalšie spustenie ho už neotvorí. Otvorené súbory zostanú. Rovnaký príkaz ponúka pravé tlačidlo na názve priečinka hore v paneli a na prázdnom mieste pod súbormi. Keď panel ukazuje viac priečinkov, pravé tlačidlo na jednom z nich zavrie len ten; v projekte ho tým z projektu odoberie.
 
 ## [file.save] Uloženie
 commands: nks.file.save, nks.file.saveAll
