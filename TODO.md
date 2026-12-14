@@ -3420,6 +3420,17 @@ Odhad etapy 10,5–16 ČT, **neúplný**: pochází z doby před R10 a nemá dol
   - **Umístění:** jádro, texty jako data
   - **Stav 28. 10. 2026 (odpoledne):** částečně. Každý příkaz registru má v nápovědě kroky ve 4 jazycích, 86 hlášení doslovně; testy prošly. Zbývá ověření na buildu 1.0.
   - **Kontrola 6. 11. 2026:** v kódu nic nezbývá; zbývá kontrola na buildu 1.0.
+- [ ] **P9.2.4** Zjednodušená čínština (zh-CN) a angličtina pro neznámý jazyk systému
+  - **Co a proč:** Požadavek uživatele z GitHubu (issue 2) a pokyn majitele 14. 12. 2026 „při neznámém má spadnout na English, čínštinu přidej“. Do teď se Textida na systému v jazyce, který nemá, spustila česky; instalátor už angličtinu používá.
+  - **Funkce:** žádná (rozšíření P9.2.2)
+  - **Kroky:**
+    - jazyk `zh-CN` v rozhraní, nastavení, příkazech, hlášeních přibalených pluginů, instalátoru, v balíčku pro macOS a v položce pro Linux
+    - automatický výběr: zjednodušená čínština jen pro systém se zjednodušeným písmem, tradiční čínština a každý jiný neznámý jazyk dostane angličtinu
+    - nápověda (F1) se v čínském rozhraní ukáže anglicky
+  - **Hotovo, když:** brány překladů projdou i pro zh-CN, test výběru jazyka pokryje zh-CN, zh-Hans, zh-SG, zh-TW, zh-HK a neznámý jazyk, a čínské rozhraní je zkontrolované na obrázku skutečného okna.
+  - **Závisí na:** P9.2.2
+  - **Odhad:** bez odhadu
+  - **Umístění:** jádro, texty jako data
 
 ### P9.3 Náhledy a export
 
@@ -3575,6 +3586,16 @@ Kap. 6 tyto funkce 1.0 do žádné etapy nezařazuje; jsou tu, protože patří 
   - **Umístění:** jádro
   - **Stav 27. 10. 2026 (noc):** částečně. Podmenu Zvláštní otevření v Soubor, v paletě a v kontextovém menu panelu: hex, s kódováním, jen pro čtení, nová kopie, složka v systému, výchozí aplikace, znovu otevřít zavřenou kartu; seznam variant v kódu jako OPEN. Chybí test spuštění systémového správce a výchozí aplikace.
   - **Ověření 28. 10. 2026 (odpoledne):** hotovo. spuštění správce souborů a výchozí aplikace v `SystemLauncher`, testy variant, cest, selhání a skutečného startu procesu prošly; `open`/`xdg-open` na Windows spustit nejdou.
+- [ ] **P9.5.4** Zavřít složku
+  - **Co a proč:** Požadavek uživatele z GitHubu (issue 1): otevřená složka nejde z panelu Soubory zavřít, jen ruční úpravou `recent.json`.
+  - **Funkce:** F007
+  - **Kroky:**
+    - příkaz `nks.file.closeFolder` v menu Soubor pod Otevřít složku, v paletě a v místní nabídce názvu složky i prázdného místa panelu
+    - v panelu s více složkami zavře místní nabídka jedné z nich jen ji
+  - **Hotovo, když:** po zavření panel nabízí otevření složky, složka se nevrátí po přepnutí panelu ani po novém startu, sledování souborů a Git nad ní skončí a otevřené karty zůstanou.
+  - **Závisí na:** P9.5.1
+  - **Odhad:** bez odhadu
+  - **Umístění:** jádro
 
 ### P9.6 Distribuce a aktualizace
 
@@ -3942,10 +3963,10 @@ Počty celků a úkolů spočítal `tools/check_todo.py --stats` a kontrolor je 
 | P7 | 1 | 7 | 16–24 (neúplné) |
 | P8 | 10 | 32 | 38–64,5 |
 | P8b | 3 | 10 | 12,5–20 |
-| P9 | 6 | 19 | 10,5–16 (neúplné, bez R10) |
+| P9 | 6 | 21 | 10,5–16 (neúplné, bez R10) |
 | P10 | 1 | 4 | 8–12 |
 | Později | 10 | 32 | mimo 1.0 |
-| **Celkem** | **91** | **355** | MVP (P0–P3) 58,5–94,5, s rezervou 74–119; 1.0 (P0–P10) 228,5–369,5, s rezervou 286–462 |
+| **Celkem** | **91** | **357** | MVP (P0–P3) 58,5–94,5, s rezervou 74–119; 1.0 (P0–P10) 228,5–369,5, s rezervou 286–462 |
 
 ### Kritická cesta
 
