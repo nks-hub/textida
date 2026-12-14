@@ -5,6 +5,9 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NksHub.Textida.App.Services;
 using NksHub.Textida.App.Shell;
 using NksHub.Textida.App.Text;
@@ -44,6 +47,7 @@ public class ZoomStatusTests : IDisposable
         Assert.Equal("100 %", _w.ZoomItem.Content);
         Assert.Equal("Přiblížení textu 100 %", AutomationProperties.GetName(_w.ZoomItem));
 
+        Settle(); // the new tab has no place in the window before its first layout
         var inside = tab.Editor.TranslatePoint(new Point(100, 50), _w)!.Value;
         _w.MouseWheel(inside, new Vector(0, 1), TestApp.Mod);
         _w.MouseWheel(inside, new Vector(0, 1), TestApp.Mod);
@@ -99,6 +103,93 @@ public class ZoomStatusTests : IDisposable
         _app.SetLanguage("en");
         Assert.Equal("100%", _w.ZoomItem.Content);
         Assert.Equal("Original Size (100%)", _w.ShowZoomMenu().Items.OfType<MenuItem>().First().Header);
+    }
+
+    // ---- the page of a Markdown file ----
+
+    private void Settle()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            _w.UpdateLayout();
+        }
+    }
+
+    private async Task<(DocTab Tab, MarkdownPreview Page)> OpenPage(string text, string mode)
+    {
+        (_w.Width, _w.Height) = (1400, 900);
+        _app.Workbench.Set("markdown.defaultMode", mode);
+        var tab = _w.OpenFile(_temp.File("page.md", text), null);
+        var page = (tab.Custom as MarkdownPreview ?? tab.SidePreview)!;
+        await page.RenderTask;
+        Settle();
+        return (tab, page);
+    }
+
+    private static Rect Shown(Visual control, Visual on) =>
+        new(control.TranslatePoint(default, on)!.Value, control.TranslatePoint(new Point(control.Bounds.Width, control.Bounds.Height), on)!.Value);
+
+    [AvaloniaFact]
+    public async Task Ctrl_wheel_zooms_the_text_and_the_pictures_of_a_Markdown_page()
+    {
+        File.WriteAllBytes(Path.Combine(_temp.Path, "wide.png"), Pictures.Png(1600, 400));
+        var (_, page) = await OpenPage("Words above.\n\n![wide](wide.png)\n\nWords below.\n", "read");
+        Image? Picture() => page.GetVisualDescendants().OfType<Image>().FirstOrDefault();
+        for (int i = 0; i < 200 && Picture() is null; i++)
+        {
+            await Task.Delay(20);
+            Settle();
+        }
+        Assert.Equal(1600, Assert.IsType<Bitmap>(Picture()!.Source).PixelSize.Width); // the pixels a zoomed page shows
+        Assert.Equal(new Size(800, 200), Shown(Picture()!, page).Size);
+        Assert.Equal(16, page.Reader!.BaseFontSize);
+        Assert.Equal("100 %", _w.ZoomItem.Content);
+        Assert.Contains("100 %", _w.StatusRightText);
+
+        var inside = page.TranslatePoint(new Point(200, 60), _w)!.Value;
+        _w.MouseWheel(inside, new Vector(0, 1), TestApp.Mod);
+        _w.MouseWheel(inside, new Vector(0, 1), TestApp.Mod);
+        Settle();
+        Assert.Equal(16, FontSize);
+        Assert.Equal(16 * 16 / 14.0, page.Reader.BaseFontSize, 3);
+        Assert.Contains("114 %", _w.StatusRightText);
+        var picture = Shown(Picture()!, page.Reader);
+        Assert.Equal(800 * 16 / 14.0, picture.Width, 1);
+        Assert.Equal(200 * 16 / 14.0, picture.Height, 1);
+        Assert.True(page.Reader.BlockBounds(2).Top >= picture.Bottom, "the picture does not cover the text below it");
+
+        _w.KeyPress(Key.D0, TestApp.Mod, PhysicalKey.Digit0, "0");
+        Settle();
+        Assert.Equal(16, page.Reader.BaseFontSize);
+        Assert.Equal(new Size(800, 200), Shown(Picture()!, page).Size);
+    }
+
+    [AvaloniaFact]
+    public async Task Zooming_a_long_Markdown_page_keeps_the_line_at_its_top()
+    {
+        var (_, page) = await OpenPage(string.Concat(Enumerable.Range(0, 400).Select(i => i % 10 == 0 ? $"## Part {i}\n\n" : $"Paragraph {i} " + string.Concat(Enumerable.Repeat("with more words ", i % 7 * 8)) + "\n\n")), "read");
+        page.ScrollToLine(500);
+        Settle();
+        Assert.Equal(500, page.TopLine, 0.5);
+        var inside = page.TranslatePoint(new Point(200, 60), _w)!.Value;
+        foreach (int step in Enumerable.Repeat(1, 10).Concat(Enumerable.Repeat(-1, 14)))
+        {
+            _w.MouseWheel(inside, new Vector(0, step), TestApp.Mod);
+            Settle();
+            Assert.Equal(500, page.TopLine, 1.0);
+        }
+        Assert.Equal(10, FontSize);
+    }
+
+    [AvaloniaFact]
+    public async Task Ctrl_wheel_over_the_page_beside_the_editor_zooms_both()
+    {
+        var (tab, page) = await OpenPage("# Title\n\nWords.\n", "edit");
+        _w.MouseWheel(page.TranslatePoint(new Point(60, 60), _w)!.Value, new Vector(0, 1), TestApp.Mod);
+        Settle();
+        Assert.Equal(15, tab.Editor!.FontSize);
+        Assert.Equal(16 * 15 / 14.0, page.Reader!.BaseFontSize, 3);
     }
 
     private NksHub.Textida.Workbench.Settings.SettingSource SettingSourceOf(string key) => _app.Workbench.Settings.Resolve(key)!.Source;

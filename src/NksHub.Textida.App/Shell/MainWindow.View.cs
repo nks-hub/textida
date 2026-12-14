@@ -45,12 +45,12 @@ internal sealed partial class MainWindow
         tab?.Minimap?.SetMarks(hits is null ? [] : hits.Select(h => new MinimapMark(h.Line - 1, MinimapMarkKind.Match)).ToList());
     }
 
-    /// <summary>Ctrl+wheel over a text view, Ctrl+Shift+wheel over a hex view zoom like the zoom commands, so the size is the setting and not a leftover of the control.</summary>
+    /// <summary>Ctrl+wheel over a text view or a Markdown page, Ctrl+Shift+wheel over a hex view zoom like the zoom commands, so the size is the setting and not a leftover of the control.</summary>
     private void OnWheelZoom(object? sender, PointerWheelEventArgs e)
     {
         if (e.Delta.Y == 0 || Active is not { } tab || e.Source is not Visual source || !tab.Root.IsVisualAncestorOf(source)) return;
         bool hex = source.FindAncestorOfType<HexView>(includeSelf: true) is not null;
-        if (hex ? e.KeyModifiers != (Shortcuts.Primary | KeyModifiers.Shift) : e.KeyModifiers != Shortcuts.Primary || tab.Custom is not null) return;
+        if (hex ? e.KeyModifiers != (Shortcuts.Primary | KeyModifiers.Shift) : e.KeyModifiers != Shortcuts.Primary || tab.Custom is not (null or MarkdownPreview)) return;
         Zoom(e.Delta.Y > 0 ? 1 : -1);
         e.Handled = true;
     }

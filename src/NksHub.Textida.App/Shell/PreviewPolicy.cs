@@ -18,8 +18,10 @@ internal static class PreviewPolicy
     /// <summary>The scheme with which text refers to a picture a plugin attached.</summary>
     public const string AttachedScheme = "preview:";
 
-    /// <summary>Widest an image is decoded and drawn, in pixels.</summary>
+    /// <summary>Widest an image is drawn on a page that is not zoomed, in pixels.</summary>
     public const int MaxImageWidth = 800;
+    /// <summary>Widest an image is decoded, in pixels: a page zoomed to 200 % or a screen scaled to 200 % still shows it sharp.</summary>
+    public const int MaxDecodedWidth = 2 * MaxImageWidth;
     /// <summary>Largest decoded height in pixels; a width limit alone does not bound a narrow picture.</summary>
     public const int MaxImageHeight = 4096;
 

@@ -425,7 +425,8 @@ internal sealed partial class MainWindow : Window
         if (key.StartsWith("editor.font", StringComparison.Ordinal))
         {
             if (_preview is not null) RenderPreview(keepScroll: true);
-            RefreshTabPreviews();
+            if (key == "editor.fontSize") ApplyReaderFontSize();
+            else RefreshTabPreviews();
         }
         UpdateStatus();
         _menuModel = BuildMenuModel();

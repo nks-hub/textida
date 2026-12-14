@@ -18,7 +18,9 @@ namespace NksHub.Textida.App.Shell;
 /// </summary>
 internal sealed partial class MarkdownReader : Control
 {
-    public static readonly StyledProperty<double> BaseFontSizeProperty = AvaloniaProperty.Register<MarkdownReader, double>(nameof(BaseFontSize), 16);
+    internal const double DefaultFontSize = 16;
+
+    public static readonly StyledProperty<double> BaseFontSizeProperty = AvaloniaProperty.Register<MarkdownReader, double>(nameof(BaseFontSize), DefaultFontSize);
 
     public static readonly StyledProperty<double> MaxTextWidthProperty = AvaloniaProperty.Register<MarkdownReader, double>(nameof(MaxTextWidth));
 
@@ -748,7 +750,7 @@ internal sealed partial class MarkdownReader : Control
             {
                 bool heading = b.Kind == ReaderBlockKind.Heading;
                 bool muted = b.Small || heading && b.Level == 6 || b.Path.Any(c => c.Kind == ReaderContainerKind.Quote);
-                var pictures = b.Pictures.Select(picture => (picture.Offset, Control: PictureControl(picture.Image))).ToList();
+                var pictures = b.Pictures.Select(picture => (picture.Offset, Control: Zoomed(PictureControl(picture.Image)))).ToList();
                 foreach (var (_, control) in pictures)
                 {
                     LogicalChildren.Add(control);
@@ -909,10 +911,39 @@ internal sealed partial class MarkdownReader : Control
     /// <summary>The child control of a row of pictures or of a diagram; a picture inside a link opens it like a link of the text.</summary>
     private Control Embed(ReaderBlock b)
     {
-        if (b.Chart is { } chart) return PreviewRenderer.DrawFlowchart(chart);
+        if (b.Chart is { } chart) return Zoomed(PreviewRenderer.DrawFlowchart(chart));
         var row = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 4, LineSpacing = 4 };
         foreach (var image in b.Images) row.Children.Add(PictureControl(image));
-        return row;
+        return Zoomed(row);
+    }
+
+    /// <summary>Pictures and diagrams have sizes in pixels, not in multiples of the font size; on a zoomed page they are drawn at the scale of the text.</summary>
+    private Control Zoomed(Control control) => BaseFontSize == DefaultFontSize ? control : new ScaledBox(control, BaseFontSize / DefaultFontSize);
+
+    /// <summary>Draws its child at a scale and takes the room of the scaled child. LayoutTransformControl does not serve here: without a limit of height it limits the child to a square.</summary>
+    private sealed class ScaledBox : Decorator
+    {
+        private readonly double _scale;
+
+        public ScaledBox(Control child, double scale)
+        {
+            _scale = scale;
+            child.RenderTransformOrigin = RelativePoint.TopLeft;
+            child.RenderTransform = new ScaleTransform(scale, scale);
+            Child = child;
+        }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            Child!.Measure(availableSize / _scale);
+            return Child.DesiredSize * _scale;
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            Child!.Arrange(new Rect(finalSize / _scale));
+            return finalSize;
+        }
     }
 
     /// <summary>The control of one picture, or the note that stands for it; inside a link it is a button that follows the link.</summary>

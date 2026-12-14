@@ -119,12 +119,21 @@ internal sealed partial class MainWindow
         return new ViewModeBar(Loc.Get(K.ViewModeBar, ("mode", ModeName(od, od.Mode))), items, od.Mode, mode => _ = ChooseModeAsync(tab, mode, fromBar: true), topic);
     }
 
-    /// <summary>The status line of a picture (size in pixels, format, size of the file, zoom) and of the page of a Markdown file; the mode stands at the right.</summary>
+    private readonly TextBlock _modeItem = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Margin = new Avalonia.Thickness(6, 0) };
+
+    /// <summary>The status line of a picture (size in pixels, format, size of the file, zoom) and of the page of a Markdown file; the mode stands at the right, beside the zoom of the page.</summary>
     private void ShowViewerStatus(DocTab tab)
     {
         string text = tab.Custom is ImageView image ? image.StatusText : Loc.Get(K.StatusReady);
         _statusLeft.Text = _message.Length == 0 ? text : tab.Custom is ImageView ? text + " · " + _message : _message;
-        _statusRight.Children.Add(new TextBlock { Text = ModeName(tab.Doc, tab.Doc.Mode), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+        _modeItem.Text = ModeName(tab.Doc, tab.Doc.Mode);
+        if (tab.Custom is not MarkdownPreview)
+        {
+            ShowStatusItems([_modeItem]);
+            return;
+        }
+        ShowZoomItem(relabel: true);
+        ShowStatusItems([_modeItem, _zoomItem]);
     }
 
     private void WireImage(DocTab tab, ImageView image)
@@ -176,6 +185,14 @@ internal sealed partial class MainWindow
         foreach (var tab in Tabs)
             if ((tab.Custom as MarkdownPreview ?? tab.SidePreview)?.Reader is { } reader) reader.MaxTextWidth = ReaderMaxWidth;
         if (_previewScroll.Content is MarkdownReader panel) panel.MaxTextWidth = ReaderMaxWidth;
+    }
+
+    /// <summary>The base font size of the Markdown reader: its own size at 100 %, zoomed like the text of the editor.</summary>
+    internal double ReaderFontSize => MarkdownReader.DefaultFontSize * _app.Workbench.Settings.GetNumber("editor.fontSize") / DefaultFontSize();
+
+    private void ApplyReaderFontSize()
+    {
+        foreach (var tab in Tabs) (tab.Custom as MarkdownPreview ?? tab.SidePreview)?.ApplyFontSize();
     }
 
     /// <summary>A host was allowed for pictures: the pages in the tabs are drawn again.</summary>

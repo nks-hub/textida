@@ -139,8 +139,12 @@ internal sealed partial class MainWindow
             _previewSettling = follow;
             var ctx = new PreviewRenderer.Ctx(mono, uri => _ = OpenPreviewLinkAsync(uri), PreviewPictures, folder, content.Images, _previewAnchors, JumpPreviewToLine);
             if (document is null) _previewScroll.Content = PreviewRenderer.Render(content.Format, content.Text, ctx);
-            else if (_previewScroll.Content is MarkdownReader reader && reader.Context.Attached == content.Images && reader.Context.BaseDirectory == folder) reader.SetDocument(document);
-            else _previewScroll.Content = new MarkdownReader(document, ctx) { MaxTextWidth = ReaderMaxWidth };
+            else if (_previewScroll.Content is MarkdownReader reader && reader.Context.Attached == content.Images && reader.Context.BaseDirectory == folder)
+            {
+                reader.BaseFontSize = ReaderFontSize;
+                reader.SetDocument(document);
+            }
+            else _previewScroll.Content = new MarkdownReader(document, ctx) { MaxTextWidth = ReaderMaxWidth, BaseFontSize = ReaderFontSize };
             Dispatcher.UIThread.Post(() =>
             {
                 if (generation != _previewLayoutGeneration) return;

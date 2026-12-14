@@ -42,7 +42,7 @@ internal sealed class PreviewImages(Func<HttpClientHandler> handler, Func<string
         try
         {
             using var stream = new MemoryStream(bytes);
-            double widthScale = Math.Min(1, PreviewPolicy.MaxImageWidth / (double)size.Width);
+            double widthScale = Math.Min(1, PreviewPolicy.MaxDecodedWidth / (double)size.Width);
             double scale = Math.Min(widthScale, PreviewPolicy.MaxImageHeight / (double)size.Height);
             if (size.Width * scale < 1 || size.Height * scale < 1)
             {
@@ -53,7 +53,7 @@ internal sealed class PreviewImages(Func<HttpClientHandler> handler, Func<string
             }
             return size.Height * widthScale > PreviewPolicy.MaxImageHeight
                 ? Bitmap.DecodeToHeight(stream, PreviewPolicy.MaxImageHeight)
-                : Bitmap.DecodeToWidth(stream, Math.Min(size.Width, PreviewPolicy.MaxImageWidth));
+                : Bitmap.DecodeToWidth(stream, Math.Min(size.Width, PreviewPolicy.MaxDecodedWidth));
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {

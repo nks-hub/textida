@@ -118,7 +118,7 @@ internal sealed partial class MainWindow
         _app.Plugins.TrackActivation(this, Active);
         Core.TypingTrace.End("win.status.pluginTrackers", part);
         part = Core.TypingTrace.Begin();
-        if (Active is not { Custom: null, Hex: null }) _statusRight.Children.Clear(); // a text tab keeps its items and swaps them only when they differ
+        if (Active is not ({ Custom: null, Hex: null } or { Custom: ImageView or MarkdownPreview })) _statusRight.Children.Clear(); // the others keep their items and swap them only when they differ
         if (Active is not { } tab)
         {
             _statusLeft.Text = Loc.Get(K.StatusReady);
@@ -180,7 +180,7 @@ internal sealed partial class MainWindow
         SetStatusItem(_encodingItem, codec.Name.Replace(" with BOM", " BOM", StringComparison.Ordinal) + (od.EncodingUncertain ? "?" : ""), K.StatusEncodingA11y, relabel);
         SetStatusItem(_eolItem, EolLabel(od, opts), K.StatusEolA11y, relabel);
         SetStatusItem(_languageItem, od.Language.Id == LanguageModes.PlainId ? Loc.Get(K.LanguagePlain) : od.Language.Name, K.StatusLanguageA11y, relabel);
-        SetStatusItem(_zoomItem, Loc.Get(K.StatusZoom, ("percent", ZoomPercent)), K.StatusZoomA11y, relabel);
+        ShowZoomItem(relabel);
         var configs = ConfigHitsOf(od).Where(h => h.Path is not null).ToList();
         _configItem.Content = ConfigLabel(configs);
         _configItem.IsVisible = configs.Count > 0;
@@ -193,12 +193,23 @@ internal sealed partial class MainWindow
         if (configs.Count > 0) ToolTip.SetTip(_configItem, Loc.Get(K.StatusConfigFilesTip) + "\n" + string.Join("\n", configs.Select(h => h.Path)));
         ToolTip.SetTip(_eolItem, Loc.Get(K.StatusEolTip));
         ToolTip.SetTip(_languageItem, Loc.Get(K.StatusLanguageTip));
-        ToolTip.SetTip(_zoomItem, Loc.Get(K.StatusZoomTip));
 
         Core.TypingTrace.End("win.status.tips", part);
-        var items = new List<Button> { _indentItem, _encodingItem, _eolItem, _languageItem, _zoomItem };
+        var items = new List<Control> { _indentItem, _encodingItem, _eolItem, _languageItem, _zoomItem };
         if (_configItem.IsVisible) items.Add(_configItem);
         if (_tokensItem.IsVisible) items.Add(_tokensItem);
+        ShowStatusItems(items);
+    }
+
+    private void ShowZoomItem(bool relabel)
+    {
+        SetStatusItem(_zoomItem, Loc.Get(K.StatusZoom, ("percent", ZoomPercent)), K.StatusZoomA11y, relabel);
+        ToolTip.SetTip(_zoomItem, Loc.Get(K.StatusZoomTip));
+    }
+
+    /// <summary>Puts the items at the right of the status bar with dots between them. A bar that shows them already stays as it is: a button taken out while the mouse is down would lose its click.</summary>
+    private void ShowStatusItems(List<Control> items)
+    {
         var shown = new List<Control>(items.Count * 2);
         for (int i = 0; i < items.Count; i++)
         {

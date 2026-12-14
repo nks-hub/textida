@@ -96,7 +96,7 @@ internal sealed class MarkdownPreview : ScrollViewer, IDisposable
             _settling = true;
             if (_reader is null)
             {
-                _reader = new MarkdownReader(document, _window.PreviewContext(_doc, null) with { JumpToLine = line => ScrollToLine(line) }) { MaxTextWidth = _window.ReaderMaxWidth };
+                _reader = new MarkdownReader(document, _window.PreviewContext(_doc, null) with { JumpToLine = line => ScrollToLine(line) }) { MaxTextWidth = _window.ReaderMaxWidth, BaseFontSize = _window.ReaderFontSize };
                 _reader.CreateAutomationHost();
                 Content = _reader;
             }
@@ -111,6 +111,25 @@ internal sealed class MarkdownPreview : ScrollViewer, IDisposable
                 ApplyPendingLine();
             }, DispatcherPriority.Background);
         });
+    }
+
+    /// <summary>Lays the page out with the font size of the window's zoom; the line at the top of the view stays there.</summary>
+    public void ApplyFontSize()
+    {
+        if (_reader is null || _reader.BaseFontSize == _window.ReaderFontSize) return;
+        double line = _pendingLine ?? TopLine;
+        bool settling = _settling;
+        _settling = true;
+        _reader.BaseFontSize = _window.ReaderFontSize;
+        // the first pass only has estimated heights for the blocks around the line, the second one has measured them
+        for (int pass = 0; pass < 2; pass++)
+        {
+            UpdateLayout();
+            if (Map() is { } map) Offset = new Vector(0, Math.Clamp(map.OffsetFor(line), 0, Math.Max(0, Extent.Height - Viewport.Height)));
+        }
+        _settling = settling;
+        if (settling) _pendingLine = line;
+        else if (_editor is not null) SyncPreviewToEditor();
     }
 
     /// <summary>The names follow the interface language.</summary>
