@@ -658,17 +658,35 @@ internal sealed partial class MarkdownReader : Control
     {
         if (_laid.TryGetValue(index, out var existing))
         {
-            if (existing.Embed is null && _doc.Blocks[index].Kind is ReaderBlockKind.Images or ReaderBlockKind.Diagram) _laid.Remove(index);
-            else return;
+            if (existing.Embed is { } embed)
+            {
+                // a picture that finished loading is taller than the line of text that stood for it
+                MeasureEmbed(existing, embed, BlockWidth(_doc.Blocks[index]));
+                TakeHeight(index, existing);
+                return;
+            }
+            if (_doc.Blocks[index].Kind is not (ReaderBlockKind.Images or ReaderBlockKind.Diagram)) return;
+            _laid.Remove(index);
         }
         var laid = Lay(index);
         _laid[index] = laid;
+        TakeHeight(index, laid);
+    }
+
+    private void TakeHeight(int index, Laid laid)
+    {
         if (!_measured[index] || Math.Abs(_heights[index] - laid.Height) > 0.01)
         {
             _heights[index] = laid.Height;
             _topsDirty = true;
         }
         _measured[index] = true;
+    }
+
+    private static void MeasureEmbed(Laid laid, Control embed, double width)
+    {
+        embed.Measure(new Size(width, double.PositiveInfinity));
+        laid.Height = Math.Max(1, embed.DesiredSize.Height);
     }
 
     private Laid Lay(int index)
@@ -688,8 +706,7 @@ internal sealed partial class MarkdownReader : Control
                 laid.Embed = embed;
                 LogicalChildren.Add(embed);
                 VisualChildren.Add(embed);
-                embed.Measure(new Size(width, double.PositiveInfinity));
-                laid.Height = Math.Max(1, embed.DesiredSize.Height);
+                MeasureEmbed(laid, embed, width);
                 break;
             }
             case ReaderBlockKind.Code:

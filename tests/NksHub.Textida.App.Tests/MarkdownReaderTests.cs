@@ -8,6 +8,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NksHub.Textida.Accessibility;
 using NksHub.Textida.App.Shell;
 using NksHub.Textida.App.Text;
@@ -23,13 +24,14 @@ internal sealed class ReaderHost : IDisposable
     public readonly ScrollViewer Scroller;
     public readonly MarkdownReader Reader;
 
-    public ReaderHost(string source, double width = 1000, double height = 800, ThemeVariant? theme = null, bool jumpScrolls = false, bool links = true)
+    public ReaderHost(string source, double width = 1000, double height = 800, ThemeVariant? theme = null, bool jumpScrolls = false, bool links = true, string? folder = null)
     {
+        var images = folder is null ? null : new PreviewImages(() => new HttpClientHandler(), _ => Task.FromResult(false), () => { });
         var ctx = new PreviewRenderer.Ctx(new FontFamily("Consolas"), Open: links ? Opened.Add : null, JumpToLine: line =>
         {
             Jumps.Add(line);
             if (jumpScrolls) ScrollToLine(line);
-        });
+        }, Images: images, BaseDirectory: folder);
         Reader = new MarkdownReader(MarkdownReaderModel.Build(source), ctx);
         Scroller = new ScrollViewer { Content = Reader, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         Window = new Window { Content = Scroller, Width = width, Height = height };
@@ -89,9 +91,9 @@ public class MarkdownReaderTests : IDisposable
         Loc.SetLanguage(Loc.DefaultLanguage);
     }
 
-    private ReaderHost Host(string source, double width = 1000, double height = 800, bool jumpScrolls = false)
+    private ReaderHost Host(string source, double width = 1000, double height = 800, bool jumpScrolls = false, string? folder = null)
     {
-        var host = new ReaderHost(source, width, height, jumpScrolls: jumpScrolls);
+        var host = new ReaderHost(source, width, height, jumpScrolls: jumpScrolls, folder: folder);
         _hosts.Add(host);
         return host;
     }
@@ -410,5 +412,57 @@ public class MarkdownReaderTests : IDisposable
         host.Settle();
         Assert.True(text.VisibleRange.Start <= far && text.VisibleRange.End > far, $"{text.VisibleRange} should hold {far}");
         Assert.NotEmpty(text.GetRangeBounds(far, 5));
+    }
+
+    private static Image? PictureNamed(ReaderHost host, string alt) =>
+        host.Reader.GetVisualDescendants().OfType<Image>().FirstOrDefault(i => Avalonia.Automation.AutomationProperties.GetName(i) == alt);
+
+    private static void AssertPictureHasItsRoom(ReaderHost host, string alt, double height)
+    {
+        int index = host.Find(b => b.Images.Any(i => i.Alt == alt));
+        var picture = PictureNamed(host, alt)!;
+        var block = host.Reader.BlockBounds(index);
+        double top = picture.TranslatePoint(default, host.Reader)!.Value.Y;
+        Assert.Equal(height, picture.Bounds.Height, 1);
+        Assert.True(top >= block.Top - 0.5 && top + picture.Bounds.Height <= block.Bottom + 0.5, $"{alt}: {top} + {picture.Bounds.Height} inside {block}");
+        Assert.True(host.Reader.BlockBounds(index + 1).Top >= top + height, $"{alt} covers the text below it");
+    }
+
+    [AvaloniaFact]
+    public async Task A_picture_read_from_disk_after_the_page_was_laid_out_pushes_the_text_below_it_down()
+    {
+        using var temp = new TempDir();
+        File.WriteAllBytes(Path.Combine(temp.Path, "one.png"), Pictures.Png(400, 300));
+        File.WriteAllBytes(Path.Combine(temp.Path, "two.png"), Pictures.Png(300, 200));
+        const string source = "# Title\n\n![one](one.png)\n\nBetween.\n\n![two](two.png)\n\nBelow.\n";
+        var host = Host(source, folder: temp.Path);
+        await Until(() => PictureNamed(host, "one") is not null && PictureNamed(host, "two") is not null, "the pictures", host);
+        AssertPictureHasItsRoom(host, "one", 300);
+        AssertPictureHasItsRoom(host, "two", 200);
+
+        // the document is read again from disk after one picture got another size
+        File.WriteAllBytes(Path.Combine(temp.Path, "one.png"), Pictures.Png(400, 420));
+        host.Reader.SetDocument(MarkdownReaderModel.Build(source + "\nMore.\n"));
+        await Until(() => PictureNamed(host, "one") is { Bounds.Height: > 400 }, "the new picture", host);
+        AssertPictureHasItsRoom(host, "one", 420);
+        AssertPictureHasItsRoom(host, "two", 200);
+    }
+
+    [AvaloniaFact]
+    public async Task A_picture_that_grows_above_the_view_does_not_move_the_text_being_read()
+    {
+        using var temp = new TempDir();
+        File.WriteAllBytes(Path.Combine(temp.Path, "late.png"), Pictures.Png(100, 40));
+        var host = Host("![late](late.png)\n\n" + string.Concat(Enumerable.Range(0, 60).Select(i => $"Paragraph number {i}.\n\n")), 800, 400, folder: temp.Path);
+        await Until(() => PictureNamed(host, "late") is not null, "the picture", host);
+        host.Scroller.Offset = new Vector(0, 200);
+        host.Settle();
+        int read = host.Reader.BlockAtY(host.Scroller.Offset.Y);
+        double place = host.Reader.BlockBounds(read).Top - host.Scroller.Offset.Y;
+        double page = host.Scroller.Extent.Height;
+        PictureNamed(host, "late")!.FindAncestorOfType<ContentControl>()!.Content = new Border { Width = 100, Height = 340 };
+        host.Settle();
+        Assert.Equal(page + 300, host.Scroller.Extent.Height, 1);
+        Assert.Equal(place, host.Reader.BlockBounds(read).Top - host.Scroller.Offset.Y, 1);
     }
 }

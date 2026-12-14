@@ -6,6 +6,7 @@ The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15
 
 - On Windows, an update from the editor now waits up to 20 seconds for another Textida process of the same installation to end. A process that a closed window had left behind for a few seconds used to stop the update, and Textida started again in the old version without saying why.
 - If an update is not installed, the next start says so and offers the download page.
+- In the Markdown reading view, a picture on its own line no longer covers the text below it. The page kept the height of the "loading image" line after the picture was read from disk.
 
 ## [0.1.16] - 2026-12-12
 
