@@ -11,7 +11,7 @@ public sealed class StringTable(IReadOnlyDictionary<string, string> texts, Strin
     /// The UI languages the product ships, in menu order; the first is the default. The only list of languages:
     /// both string catalogues, the <c>workbench.uiLanguage</c> setting and the language commands are tested against it.
     /// </summary>
-    public static IReadOnlyList<string> UiLanguages { get; } = ["cs", "en", "sk", "de"];
+    public static IReadOnlyList<string> UiLanguages { get; } = ["cs", "en", "sk", "de", "zh-CN"];
 
     /// <summary>True when this table itself (not its fallback) has the key, i.e. the text is translated.</summary>
     public bool HasOwn(string key) => texts.ContainsKey(key);

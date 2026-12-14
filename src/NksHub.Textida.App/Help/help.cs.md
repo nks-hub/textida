@@ -313,7 +313,7 @@ Program jde ovládat jen klávesnicí a se čtečkou obrazovky. Ověřuje se př
 - V ostatních částech se Tab a Shift+Tab pohybují mezi ovládacími prvky shora dolů a zleva doprava; v seznamu se mezi řádky pohybujete šipkami. Esc zavře dialog, paletu a panely a vrátí klávesnici do dokumentu.
 - Po zavření dialogu se klávesnice vrátí na prvek, který ji měl předtím.
 ### Co dostane čtečka obrazovky
-- Každý ovládací prvek, okno a dialog má jméno a roli ve všech čtyřech jazycích rozhraní (čeština, angličtina, slovenština, němčina). Jména se při změně jazyka změní hned.
+- Každý ovládací prvek, okno a dialog má jméno a roli ve všech jazycích rozhraní (čeština, angličtina, slovenština, němčina, zjednodušená čínština). Jména se při změně jazyka změní hned.
 - Zpráva ve stavovém řádku, upozornění nad dokumentem, počet shod při hledání, vybraný řádek v paletě a stav agenta se přečtou, jakmile se objeví, aniž by se hnula klávesnice.
 ### Vysoký kontrast
 - Když systém žádá vysoký kontrast (vysoce kontrastní motiv ve Windows), program pro okna, karty, seznamy, rámečky a rámeček fokusu použije barvy systému, i v editoru. Text vybraného řádku má barvu, kterou pro něj systém určuje. Na macOS to platí, když systém tento údaj programu sdělí (volba Zvýšit kontrast).
@@ -976,10 +976,10 @@ commands: nks.settings.theme.system, nks.settings.theme.light, nks.settings.them
 - Podle systému znamená, že se program řídí nastavením systému.
 
 ## [settings.language] Jazyk rozhraní
-commands: nks.settings.language.cs, nks.settings.language.en, nks.settings.language.sk, nks.settings.language.de
-1. Otevřete Nastavení (Ctrl+čárka), kategorii Vzhled, a v Jazyku rozhraní vyberte Podle systému, Čeština, English, Slovenčina nebo Deutsch.
+commands: nks.settings.language.cs, nks.settings.language.en, nks.settings.language.sk, nks.settings.language.de, nks.settings.language.zh-CN
+1. Otevřete Nastavení (Ctrl+čárka), kategorii Vzhled, a v Jazyku rozhraní vyberte Podle systému, Čeština, English, Slovenčina, Deutsch nebo 简体中文.
 2. Nabídky, hlášení i tato nápověda se přepnou hned.
-- Výchozí volba je podle systému (nastavení Jazyk rozhraní).
+- Výchozí volba je podle systému (nastavení Jazyk rozhraní). Když Textida jazyk systému nemá, spustí se anglicky. Zjednodušenou čínštinu dostane jen systém se zjednodušeným písmem. Nápověda se v čínském rozhraní ukazuje anglicky.
 
 ## [settings.profile] Profil chování
 commands: nks.settings.profile.default, nks.settings.profile.pspad
@@ -1597,7 +1597,7 @@ Nápověda popisuje jen to, co tato verze umí. Tyto věci v ní nejsou a tady j
 - Hex: dvě revize z místní historie nejde porovnat bajt po bajtu a šablony struktury jsou podmnožina formátu .ksy (téma Hex: šablona struktury).
 - Programy, které editor jen spouští (git, lintery, formátovače, jazykové servery, make, npm, Composer, HTML Tidy): musí být nainstalované a nalezené v PATH. Editor žádný z nich nestahuje.
 - Nabídka Průzkumníka a přiřazení souborů: jen Windows.
-- Jazyky rozhraní: čeština, angličtina, slovenština a němčina. Staré překlady PSPadu se převzít nedají.
+- Jazyky rozhraní: čeština, angličtina, slovenština, němčina a zjednodušená čínština. Staré překlady PSPadu se převzít nedají.
 
 ## [edit.clips] Klipy
 commands: nks.edit.insertClip, nks.edit.clipFromSelection, nks.clips.editVariables, nks.clips.editProjectVariables, nks.snippet.next, nks.snippet.previous, nks.snippet.end

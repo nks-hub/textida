@@ -25,7 +25,7 @@ public class HelpCatalogTests
 {
     private static IReadOnlyList<string> CommandIds() => [.. WorkbenchHost.CreateBuiltin().Commands.Commands.Select(c => c.Id)];
 
-    public static IEnumerable<object[]> Languages => StringTable.UiLanguages.Select(l => new object[] { l });
+    public static IEnumerable<object[]> Languages => HelpCatalog.Languages.Select(l => new object[] { l });
 
     [Theory]
     [MemberData(nameof(Languages))]
@@ -284,7 +284,9 @@ public class HelpCatalogTests
     public void Help_needs_no_network_to_be_read()
     {
         var resources = typeof(HelpCatalog).Assembly.GetManifestResourceNames();
-        Assert.All(StringTable.UiLanguages, l => Assert.Contains($"NksHub.Textida.App.Help.help.{l}.md", resources));
+        Assert.All(HelpCatalog.Languages, l => Assert.Contains($"NksHub.Textida.App.Help.help.{l}.md", resources));
+        Assert.Equal(["zh-CN"], StringTable.UiLanguages.Except(HelpCatalog.Languages)); // its help is the English one
+        Assert.Same(HelpCatalog.Topics("en"), HelpCatalog.Topics("zh-CN"));
 
         var markup = new Regex(@"!\[|\]\(|<\s*/?\s*(?:a|img|iframe|script|link|video|audio|source|object|embed|style)\b[^>]*>|\bsrc\s*=|\bhref\s*=|\burl\(|(?:https?|ftp|file)://[A-Za-z0-9]|\bwww\.", RegexOptions.IgnoreCase);
         var remote = StringTable.UiLanguages.SelectMany(l => HelpCatalog.Topics(l).SelectMany(t => t.Lines.Select(line => (Place: $"{l}:{t.Id}", Line: line))))
@@ -315,7 +317,7 @@ public class HelpCatalogTests
     public void Error_topics_quote_the_messages_the_program_shows(string language)
     {
         int column = Array.IndexOf(new[] { "cs", "en", "sk", "de" }, language);
-        var templates = Loc.Catalog(language).Values.Concat(TranslationGateTests.PluginRows().Where(r => r.Columns.Length == 4).Select(r => r.Columns[column])).ToList();
+        var templates = Loc.Catalog(language).Values.Concat(TranslationGateTests.PluginRows().Select(r => r.Columns[column])).ToList();
         var patterns = templates.SelectMany(t => new[] { t, FirstSentence(t) }).Distinct().Select(MessagePattern).ToList();
 
         var updates = HelpCatalog.Find(language, "help.updates")!.Lines;

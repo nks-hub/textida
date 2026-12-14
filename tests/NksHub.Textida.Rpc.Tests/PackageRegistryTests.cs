@@ -472,7 +472,7 @@ public class PackageRegistryTests
     public void Every_problem_of_the_proxy_has_its_own_text_in_each_language_of_the_editor()
     {
         RegistryProblem[] problems = [RegistryProblem.ProxyNeedsLogin, RegistryProblem.ProxyLoginRefused, RegistryProblem.ProxyUnavailable, RegistryProblem.ProxyNoPassword];
-        foreach (var language in new[] { "cs", "en", "sk", "de" })
+        foreach (var language in new[] { "cs", "en", "sk", "de", "zh-CN" })
         {
             var texts = problems.Select(p => PackageTexts.For(language).Failure(RegistryException.Proxy(p))).ToList();
             Assert.Equal(4, texts.Distinct().Count());

@@ -1273,6 +1273,12 @@
       "icon": "text"
     },
     {
+      "id": "nks.settings.language.zh-CN",
+      "title": "cmd.settings.language.zh-CN",
+      "category": "cat.app",
+      "icon": "text"
+    },
+    {
       "id": "nks.help.about",
       "title": "cmd.help.about",
       "category": "cat.app",
@@ -7115,14 +7121,16 @@
         "czech",
         "english",
         "slovak",
-        "german"
+        "german",
+        "chinese"
       ],
       "enum": [
         "auto",
         "cs",
         "en",
         "sk",
-        "de"
+        "de",
+        "zh-CN"
       ]
     },
     {

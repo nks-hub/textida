@@ -2622,6 +2622,7 @@
   "settings.value.language.en": "English",
   "settings.value.language.sk": "Slovenčina",
   "settings.value.language.de": "Deutsch",
+  "settings.value.language.zh-CN": "简体中文",
   "lsp.textTitle": "{title} ({file})",
   "lsp.textOpened": "Das Ergebnis des Servers steht in einem schreibgeschützten Tab.",
   "iconSkin.empty": "In {folder} gibt es kein brauchbares Symbol: {reason}",

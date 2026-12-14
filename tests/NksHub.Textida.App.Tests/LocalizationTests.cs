@@ -39,9 +39,9 @@ public class LocalizationTests : IDisposable
     public static IEnumerable<object[]> Languages() => Loc.Languages.Select(l => new object[] { l });
 
     [Fact]
-    public void The_mvp_languages_ship_and_every_embedded_catalogue_is_one_of_them()
+    public void The_languages_ship_and_every_embedded_catalogue_is_one_of_them()
     {
-        Assert.Equal(["cs", "en", "sk", "de"], Loc.Languages); // P1.1.7: MVP UI languages
+        Assert.Equal(["cs", "en", "sk", "de", "zh-CN"], Loc.Languages); // P1.1.7: the first four; P9.2.4: Simplified Chinese
         Assert.Equal(Loc.DefaultLanguage, Loc.Languages[0]);
         const string prefix = "NksHub.Textida.App.Strings.";
         var embedded = typeof(Loc).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix, StringComparison.Ordinal))
@@ -144,6 +144,7 @@ public class LocalizationTests : IDisposable
     [InlineData("en", "1 result", "3 results", "5 results")]
     [InlineData("sk", "1 výsledok", "3 výsledky", "5 výsledkov")]
     [InlineData("de", "1 Ergebnis", "3 Ergebnisse", "5 Ergebnisse")]
+    [InlineData("zh-CN", "1 个结果", "3 个结果", "5 个结果")]
     public void Plural_forms_read_naturally(string lang, string one, string three, string five)
     {
         Loc.SetLanguage(lang);
@@ -188,6 +189,7 @@ public class LocalizationTests : IDisposable
     [InlineData("en", 0, "other"), InlineData("en", 1, "one"), InlineData("en", 2, "other"), InlineData("en", 21, "other")]
     [InlineData("sk", 0, "other"), InlineData("sk", 1, "one"), InlineData("sk", 2, "few"), InlineData("sk", 4, "few"), InlineData("sk", 5, "other"), InlineData("sk", 22, "other"), InlineData("sk", -3, "few")]
     [InlineData("de", 0, "other"), InlineData("de", 1, "one"), InlineData("de", 2, "other"), InlineData("de", 3, "other"), InlineData("de", 21, "other")]
+    [InlineData("zh-CN", 0, "other"), InlineData("zh-CN", 1, "other"), InlineData("zh-CN", 2, "other")]
     [InlineData("xx", 1, "one")]
     public void Plural_categories(string lang, long n, string expected) => Assert.Equal(expected, PluralRules.Select(lang, n));
 
@@ -212,14 +214,16 @@ public class LocalizationTests : IDisposable
     }
 
     [Fact]
-    public void Unknown_language_tag_uses_the_default_and_switching_back_restores_the_texts()
+    public void Unknown_language_tag_uses_english_and_switching_back_restores_the_texts()
     {
         var cs = Loc.Get(K.DialogSave);
         Assert.Equal("en", Loc.SetLanguage("en"));
         var en = Loc.Get(K.DialogSave);
         Assert.NotEqual(cs, en);
-        Assert.Equal("cs", Loc.SetLanguage("xx"));
+        Assert.Equal("cs", Loc.SetLanguage("cs"));
         Assert.Equal(cs, Loc.Get(K.DialogSave));
+        Assert.Equal("en", Loc.SetLanguage("xx"));
+        Assert.Equal(en, Loc.Get(K.DialogSave));
     }
 
     [Fact]

@@ -4,8 +4,8 @@ using Avalonia;
 namespace NksHub.Textida.App.Tests;
 
 /// <summary>
-/// One walk of the gate: the same screens in the four languages. It collects what is wrong with the controls found and, once every language has been
-/// walked, which names did not change from one language to the next, because a name that is the same in all four was never translated.
+/// One walk of the gate: the same screens in every language. It collects what is wrong with the controls found and, once every language has been
+/// walked, which names did not change from one language to the next, because a name that is the same in all of them was never translated.
 /// </summary>
 internal sealed class GateRun
 {
@@ -38,7 +38,7 @@ internal sealed class GateRun
         foreach (var problem in A11yAudit.ReadingOrderProblems(top, A11yAudit.TabSequence(top))) Problems.Add($"[{scenario}] {problem}");
     }
 
-    /// <summary>Every screen was walked in every language, found controls, and no name stayed the same in all four.</summary>
+    /// <summary>Every screen was walked in every language, found controls, and no name stayed the same in all of them.</summary>
     public void Finish()
     {
         foreach (var scenario in _names.Keys.Select(k => k.Scenario).Distinct())
@@ -47,11 +47,11 @@ internal sealed class GateRun
             var sets = A11yAudit.Languages.Where(l => _names.ContainsKey((scenario, l))).Select(l => _names[(scenario, l)]).ToList();
             if (sets.Count < A11yAudit.Languages.Length)
             {
-                Problems.Add($"[{scenario}] was not walked in all four languages");
+                Problems.Add($"[{scenario}] was not walked in every language");
                 continue;
             }
             foreach (var name in sets[0].Where(n => sets.All(s => s.Contains(n)) && !A11yAudit.IsLanguageNeutral(n, _data, _neutral)))
-                Problems.Add($"[{scenario}] the name '{name}' is the same in all four languages, so it was never translated");
+                Problems.Add($"[{scenario}] the name '{name}' is the same in every language, so it was never translated");
         }
     }
 

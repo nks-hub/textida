@@ -107,7 +107,7 @@ public class SetupWindowTests : IDisposable
         var window = Open("sk");
         Assert.Equal("Inštalácia Textidy", window.Title);
         Assert.Contains(Texts(window), t => t == "Licencia");
-        Assert.Equal(["Čeština", "English", "Slovenčina", "Deutsch"], Get<ComboBox>(window, "language").Items.Cast<string>());
+        Assert.Equal(["Čeština", "English", "Slovenčina", "Deutsch", "简体中文"], Get<ComboBox>(window, "language").Items.Cast<string>());
 
         window.SelectLanguage("de");
         Assert.Equal("Textida-Setup", window.Title);

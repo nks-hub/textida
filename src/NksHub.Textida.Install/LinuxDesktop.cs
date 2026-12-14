@@ -31,7 +31,7 @@ public static class LinuxDesktop
 
     /// <summary>The names of the entry in the languages of the program; English is the default.</summary>
     public static readonly IReadOnlyList<(string Language, string Name)> ProjectNames =
-        [("cs", "Otevřít v Textidě jako projekt"), ("sk", "Otvoriť v Textide ako projekt"), ("de", "In Textida als Projekt öffnen")];
+        [("cs", "Otevřít v Textidě jako projekt"), ("sk", "Otvoriť v Textide ako projekt"), ("de", "In Textida als Projekt öffnen"), ("zh_CN", "在 Textida 中作为项目打开")];
 
     public const string ProjectName = "Open in Textida as project";
 

@@ -26,7 +26,7 @@ namespace NksHub.Textida.App.Tests;
 /// P9.2.2: the layout with texts longer than the translations. Every text of both catalogues is wrapped in a marker and, for the 40 % test, lengthened by a filler.
 /// The windows, dialogs, panels and bars are then laid out headless and every label that shows such a text is measured: a label that needs more room than its slot
 /// gives it (clipped, trimmed with an ellipsis, wrapped into a slot that is too low, or pushed out of the window) is reported with the text, the room needed and the room it has.
-/// The German test uses the real German texts, which are the longest of the four languages.
+/// The German test uses the real German texts, which are the longest of all the languages.
 /// </summary>
 [Collection("LocState")]
 public class PseudoLocalizationTests : IDisposable

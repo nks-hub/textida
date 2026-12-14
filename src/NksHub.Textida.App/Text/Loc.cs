@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NksHub.Textida.Install;
 using NksHub.Textida.Workbench.Commands;
 
 namespace NksHub.Textida.App.Text;
@@ -13,10 +14,11 @@ internal sealed partial class StringsJson : JsonSerializerContext;
 /// UI text catalogue. One embedded JSON file per language of <see cref="StringTable.UiLanguages"/> (<c>Strings/{tag}.json</c>, flat key to text).
 /// Placeholders are named, <c>{name}</c>; <c>{{</c> and <c>}}</c> are literal braces.
 /// Plural forms are separate keys <c>key.one</c>, <c>key.few</c>, <c>key.many</c>, <c>key.other</c> chosen by <see cref="PluralRules"/>.
-/// A missing key falls back to the default language, then to the key itself, so a label is never empty.
+/// A missing key falls back to English, then to the key itself, so a label is never empty.
 /// </summary>
 public static class Loc
 {
+    /// <summary>The language the texts are written in first; a system in a language the program does not have gets <see cref="SystemLanguage.Fallback"/> instead.</summary>
     public const string DefaultLanguage = "cs";
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> Catalogs = LoadAll();
@@ -32,10 +34,10 @@ public static class Loc
 
     internal static IReadOnlyDictionary<string, string> Catalog(string language) => Catalogs[language];
 
-    /// <summary>Switches the language; an unknown tag falls back to the default. Returns the tag actually in use.</summary>
+    /// <summary>Switches the language; an unknown tag gives English. Returns the tag actually in use.</summary>
     public static string SetLanguage(string tag)
     {
-        var use = Catalogs.ContainsKey(tag) ? tag : DefaultLanguage;
+        var use = Catalogs.ContainsKey(tag) ? tag : SystemLanguage.Fallback;
         if (use == Language && !_transformed) return use;
         _transformed = false;
         Language = use;
@@ -66,9 +68,9 @@ public static class Loc
         return Format(text, [("count", count), .. args]);
     }
 
-    private static string Lookup(string key, string? fallbackKey = null) => Resolve(_current, Catalogs[DefaultLanguage], key, fallbackKey);
+    private static string Lookup(string key, string? fallbackKey = null) => Resolve(_current, Catalogs[SystemLanguage.Fallback], key, fallbackKey);
 
-    /// <summary>Active language first, then the default language, then the key itself. <paramref name="fallbackKey"/> is tried within each language (plural "other").</summary>
+    /// <summary>Active language first, then the fallback language, then the key itself. <paramref name="fallbackKey"/> is tried within each language (plural "other").</summary>
     internal static string Resolve(IReadOnlyDictionary<string, string> current, IReadOnlyDictionary<string, string> defaults, string key, string? fallbackKey = null) =>
         Find(current, key, fallbackKey) ?? Find(defaults, key, fallbackKey) ?? key; // no array of the two: this runs for every text of every status update
 
@@ -147,6 +149,7 @@ public static class PluralRules
     public static IReadOnlyList<string> Categories(string language) => language switch
     {
         "cs" or "sk" => ["one", "few", "other"],
+        "zh-CN" => ["other"],
         _ => ["one", "other"], // en, de and the default rule
     };
 
@@ -156,6 +159,7 @@ public static class PluralRules
         return language switch
         {
             "cs" or "sk" => n == 1 ? "one" : n is >= 2 and <= 4 ? "few" : "other",
+            "zh-CN" => "other",
             _ => n == 1 ? "one" : "other",
         };
     }

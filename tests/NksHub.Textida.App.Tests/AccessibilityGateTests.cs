@@ -28,7 +28,7 @@ using NksHub.Textida.Workbench.Toolbar;
 namespace NksHub.Textida.App.Tests;
 
 /// <summary>
-/// P9.1.1: the gate that walks the visual trees of the main window, of every window the program opens and of every dialog it can show, in the four languages
+/// P9.1.1: the gate that walks the visual trees of the main window, of every window the program opens and of every dialog it can show, in every language
 /// of the interface. A control the keyboard reaches must have a role and a name that is a text of the language in use. This is the part of the
 /// accessibility of the program that a headless run can prove; what NVDA and VoiceOver say needs a person with a screen reader.
 /// </summary>
@@ -65,7 +65,7 @@ public class AccessibilityGateTests : IDisposable
 
     private static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-    /// <summary>Walks one state of the window in all four languages. The state is built once, in the default language, so every other language is a switch while the screen is open.</summary>
+    /// <summary>Walks one state of the window in every language. The state is built once, in the default language, so every other language is a switch while the screen is open.</summary>
     private void Walk(GateRun run, string scenario, Func<Visual> root, Action<string>? prepare = null)
     {
         foreach (var lang in A11yAudit.Languages)
@@ -519,7 +519,7 @@ public class AccessibilityGateTests : IDisposable
         var commands = wb.Commands.Commands.ToDictionary(c => c.Id, StringComparer.Ordinal);
         Assert.All(named, id => Assert.Contains(id, commands.Keys));
 
-        // all of them, in all four languages, in the palette (not hidden); the frequent ones also in the Hex menu (review of 7. 11. 2026: the rare ones live in the palette)
+        // all of them, in every language, in the palette (not hidden); the frequent ones also in the Hex menu (review of 7. 11. 2026: the rare ones live in the palette)
         var inMenu = CommandIds(_w.MenuModel).ToHashSet(StringComparer.Ordinal);
         var hexCommands = commands.Values.Where(c => c.Id.StartsWith("nks.hex.", StringComparison.Ordinal)).Concat(named.Select(id => commands[id])).DistinctBy(c => c.Id).ToList();
         Assert.True(hexCommands.Count >= 30, $"only {hexCommands.Count} hex commands");

@@ -313,7 +313,7 @@ The program can be used with the keyboard alone and with a screen reader. It is 
 - In the other parts Tab and Shift+Tab move between the controls from top to bottom and from left to right; in a list the arrow keys move between the rows. Esc closes a dialog, the palette and the panels and returns the keyboard to the document.
 - When a dialog closes, the keyboard returns to the control that had it before.
 ### What a screen reader gets
-- Every control, window and dialog has a name and a role in all four languages of the interface (Czech, English, Slovak, German). The names follow a change of language at once.
+- Every control, window and dialog has a name and a role in all languages of the interface (Czech, English, Slovak, German, Simplified Chinese). The names follow a change of language at once.
 - A message in the status bar, a notice above the document, the number of matches of a search, the chosen row of the palette and the state of the agent are read out as they appear, without the keyboard moving.
 ### High contrast
 - When the system asks for high contrast (a high contrast theme in Windows), the program uses the colours of the system for its windows, tabs, lists, borders and the focus frame, in the editor as well. The text of a chosen row has the colour the system sets for it. On macOS this applies when the system tells the program about it (the Increase contrast option).
@@ -976,10 +976,10 @@ commands: nks.settings.theme.system, nks.settings.theme.light, nks.settings.them
 - Follow System means the program follows the system setting.
 
 ## [settings.language] Interface language
-commands: nks.settings.language.cs, nks.settings.language.en, nks.settings.language.sk, nks.settings.language.de
-1. Open Settings (Ctrl+comma), the category Appearance, and in Interface language choose Follow System, Čeština, English, Slovenčina or Deutsch.
+commands: nks.settings.language.cs, nks.settings.language.en, nks.settings.language.sk, nks.settings.language.de, nks.settings.language.zh-CN
+1. Open Settings (Ctrl+comma), the category Appearance, and in Interface language choose Follow System, Čeština, English, Slovenčina, Deutsch or 简体中文.
 2. Menus, messages and this help switch at once.
-- The default is to follow the system (setting Interface language).
+- The default is to follow the system (setting Interface language). When Textida does not have the language of the system, it starts in English. Only a system in the simplified script gets Simplified Chinese. With the Chinese interface this help is in English.
 
 ## [settings.profile] Behaviour profile
 commands: nks.settings.profile.default, nks.settings.profile.pspad
@@ -1597,7 +1597,7 @@ This help describes only what this version can do. These things are not in it, a
 - Hex: two revisions from the local history cannot be compared byte by byte, and structure templates are a subset of the .ksy format (topic Hex: structure template).
 - Programs the editor only starts (git, linters, formatters, language servers, make, npm, Composer, HTML Tidy): they must be installed and found in PATH. The editor downloads none of them.
 - The Explorer menu and the file associations: Windows only.
-- Interface languages: Czech, English, Slovak and German. Old PSPad translation files cannot be imported.
+- Interface languages: Czech, English, Slovak, German and Simplified Chinese. Old PSPad translation files cannot be imported.
 
 ## [edit.clips] Clips
 commands: nks.edit.insertClip, nks.edit.clipFromSelection, nks.clips.editVariables, nks.clips.editProjectVariables, nks.snippet.next, nks.snippet.previous, nks.snippet.end

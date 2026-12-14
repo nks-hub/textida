@@ -23,7 +23,7 @@ public sealed record TestEditorOptions
     /// <summary>The plugin API version the editor offers in the handshake.</summary>
     public int ApiVersion { get; init; } = PluginApi.Version;
 
-    /// <summary>The language of the interface sent with every command (cs, en, sk, de).</summary>
+    /// <summary>The language of the interface sent with every command (cs, en, sk, de, zh-CN).</summary>
     public string Language { get; init; } = "en";
 
     /// <summary>How long a request to the plugin may take.</summary>

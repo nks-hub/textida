@@ -10,8 +10,8 @@ namespace NksHub.Textida.App.Tests;
 /// <summary>
 /// P9.2.2: the inventory of the UI texts per language with the review of each area, and the gates that need no window. <c>TranslationReview.json</c> sorts every
 /// key of the three sources of texts (the application, the Workbench with its menus, commands and settings, and the bundled plugins) into an area of the
-/// interface and records for each language and area who read the texts. A reviewer of OPEN, or none, means that nobody did: the Slovak and German texts
-/// were written and checked by program only, and the other two languages have had no second reader either. These tests keep that record complete; they
+/// interface and records for each language and area who read the texts. A reviewer of OPEN, or none, means that nobody did: the Slovak, German
+/// and Chinese texts were written and checked by program only, and the other two languages have had no second reader either. These tests keep that record complete; they
 /// cannot tell whether a name in it is true, so a name is entered by the person who did the review and by nobody else.
 /// </summary>
 public class TranslationReviewTests
@@ -31,8 +31,6 @@ public class TranslationReviewTests
 
     private static readonly string[] Catalogues = ["app", "workbench", "plugin"];
 
-    private static readonly string[] PluginColumns = ["cs", "en", "sk", "de"];
-
     private static Register LoadRegister() => JsonSerializer.Deserialize<Register>(
         File.ReadAllText(Path.Combine(Repo.Root, "tests", "NksHub.Textida.App.Tests", "TranslationReview.json")), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
@@ -41,9 +39,9 @@ public class TranslationReviewTests
     {
         foreach (var (key, text) in Loc.Catalog(lang)) yield return ("app", key, text);
         foreach (var (key, text) in TranslationGateTests.WorkbenchTexts(lang)) yield return ("workbench", key, text);
-        int column = Array.IndexOf(PluginColumns, lang);
+        int column = Array.IndexOf(TranslationGateTests.PluginColumns, lang);
         foreach (var (plugin, key, columns) in TranslationGateTests.PluginRows())
-            if (columns.Length == 4) yield return ("plugin", $"{plugin}:{key}", columns[column]);
+            if (columns.Length == TranslationGateTests.PluginColumns.Length) yield return ("plugin", $"{plugin}:{key}", columns[column]);
     }
 
     private static bool Matches(Rule rule, string catalogue, string key) =>
@@ -214,7 +212,7 @@ public class TranslationReviewTests
     private static string Ending(string text)
     {
         string plain = Placeholder.Replace(text, "x").TrimEnd();
-        return plain.EndsWith("...", StringComparison.Ordinal) || plain.EndsWith('…') ? "…" : plain.EndsWith(':') ? ":" : "";
+        return plain.EndsWith("...", StringComparison.Ordinal) || plain.EndsWith('…') ? "…" : plain.EndsWith(':') || plain.EndsWith('：') ? ":" : "";
     }
 
     [Fact]
@@ -254,6 +252,7 @@ public class TranslationReviewTests
     [InlineData("en")]
     [InlineData("sk")]
     [InlineData("de")]
+    [InlineData("zh-CN")]
     public void The_find_bar_tips_name_the_accelerators_the_bar_handles_and_no_two_are_the_same(string lang)
     {
         var catalogue = Loc.Catalog(lang);

@@ -24,7 +24,7 @@ public static class MacBundle
     public const int MinimumMajor = 14;
 
     /// <summary>The languages of the program, for the system dialogs that follow the bundle.</summary>
-    public static readonly IReadOnlyList<string> Localizations = ["en", "cs", "sk", "de"];
+    public static readonly IReadOnlyList<string> Localizations = ["en", "cs", "sk", "de", "zh-Hans"];
 
     /// <summary>
     /// The version in the form the bundle keys take: up to three numbers separated by dots. A version such as <c>1.4.0-beta.2+abc123</c> or <c>0.0.0-3f2a9c1</c> keeps its numbers

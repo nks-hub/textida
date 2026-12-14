@@ -2622,6 +2622,7 @@
   "settings.value.language.en": "English",
   "settings.value.language.sk": "Slovenčina",
   "settings.value.language.de": "Deutsch",
+  "settings.value.language.zh-CN": "简体中文",
   "lsp.textTitle": "{title} ({file})",
   "lsp.textOpened": "The result from the server is in a read only tab.",
   "iconSkin.empty": "There is no usable icon in {folder}: {reason}",

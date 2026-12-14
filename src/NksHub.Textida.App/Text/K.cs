@@ -631,6 +631,7 @@ public static partial class K
     public const string SettingsValueLanguageEn = "settings.value.language.en";
     public const string SettingsValueLanguageSk = "settings.value.language.sk";
     public const string SettingsValueLanguageDe = "settings.value.language.de";
+    public const string SettingsValueLanguageZhCn = "settings.value.language.zh-CN";
     public const string LspTextTitle = "lsp.textTitle";
     public const string LspTextOpened = "lsp.textOpened";
     public const string IconSkinEmpty = "iconSkin.empty";

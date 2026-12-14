@@ -18,7 +18,7 @@ using NksHub.Textida.Workbench.Commands;
 namespace NksHub.Textida.App.Tests;
 
 /// <summary>
-/// P9.2.2: what the four languages do to the shell that a catalogue test cannot see. Menus and the palette are laid out in every language and measured,
+/// P9.2.2: what the languages do to the shell that a catalogue test cannot see. Menus and the palette are laid out in every language and measured,
 /// the menus are searched for texts, access keys and shortcuts that collide, every command is looked up in the palette by its translated name,
 /// a switch of the language is made with panels open and a screen that still shows a text of the old language is reported, and the switch must change
 /// nothing but the language setting. Nobody who speaks Slovak or German has read the texts yet; these gates find what a program can find.

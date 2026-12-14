@@ -75,22 +75,22 @@ internal static class S
     public const string FolderMenuLabel = "menu.folderLabel";
 }
 
-/// <summary>The texts of the setup in one of the four languages. The language of the system is the first choice; the user can switch.</summary>
+/// <summary>The texts of the setup in one of its languages. The language of the system is the first choice; the user can switch.</summary>
 internal sealed class SetupText(string language)
 {
-    public static readonly IReadOnlyList<string> Languages = ["cs", "en", "sk", "de"];
+    public static readonly IReadOnlyList<string> Languages = ["cs", "en", "sk", "de", "zh-CN"];
 
     /// <summary>The names of the languages in themselves; they are the same whatever language is shown.</summary>
-    public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string> { ["cs"] = "Čeština", ["en"] = "English", ["sk"] = "Slovenčina", ["de"] = "Deutsch" };
+    public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string> { ["cs"] = "Čeština", ["en"] = "English", ["sk"] = "Slovenčina", ["de"] = "Deutsch", ["zh-CN"] = "简体中文" };
 
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> Catalogs = LoadAll();
 
     public string Language { get; } = Pick(language);
 
     /// <summary>The language of the system when the setup has one, else English.</summary>
-    public static string Detect() => Pick(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
+    public static string Detect() => SystemLanguage.Pick(CultureInfo.CurrentUICulture, Languages);
 
-    public static string Pick(string? tag) => tag is not null && Catalogs.ContainsKey(tag.ToLowerInvariant()) ? tag.ToLowerInvariant() : "en";
+    public static string Pick(string? tag) => Languages.FirstOrDefault(l => string.Equals(l, tag, StringComparison.OrdinalIgnoreCase)) ?? SystemLanguage.Fallback;
 
     internal static IReadOnlyDictionary<string, string> Catalog(string tag) => Catalogs[tag];
 

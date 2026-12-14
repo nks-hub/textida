@@ -20,7 +20,7 @@ internal sealed class SetupCommand
           --desktop | --no-desktop   desktop shortcut
           --assoc LIST | all | none  file types offered under Open with, like .txt,.md
           --launch | --no-launch     start Textida when done (silent: off by default)
-          --lang cs|en|sk|de         language of the messages (default: the language of Windows)
+          --lang cs|en|sk|de|zh-CN   language of the messages (default: the language of Windows)
           --uninstall                remove Textida (window, or --silent); --delete-settings removes the settings too
           --apply-update DIR         switch the install folder to the unpacked update in DIR (--dir, --wait-pid N, --restart)
           --rollback                 swap the install folder with the previous version (--dir, --wait-pid N, --restart)
@@ -100,8 +100,8 @@ internal sealed class SetupCommand
                 default: command.Fail($"unknown option {args[i]}"); break;
             }
         }
-        if (command.Error is null && command.Language is not null && !SetupText.Languages.Contains(command.Language.ToLowerInvariant()))
-            command.Fail($"unknown language {command.Language} (cs, en, sk, de)");
+        if (command.Error is null && command.Language is not null && !SetupText.Languages.Contains(command.Language, StringComparer.OrdinalIgnoreCase))
+            command.Fail($"unknown language {command.Language} ({string.Join(", ", SetupText.Languages)})");
         return command;
     }
 

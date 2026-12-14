@@ -5,7 +5,7 @@ using NksHub.Textida.Setup;
 
 namespace NksHub.Textida.Setup.Tests;
 
-/// <summary>The command line of the setup, its four languages, and the tokens of the D5 look it shares with the editor.</summary>
+/// <summary>The command line of the setup, its languages, and the tokens of the D5 look it shares with the editor.</summary>
 public class CommandAndTextTests
 {
     // ---- command line ----
@@ -114,7 +114,7 @@ public class CommandAndTextTests
 
     // ---- texts ----
 
-    private static readonly string[] Tags = ["cs", "en", "sk", "de"];
+    private static readonly string[] Tags = ["cs", "en", "sk", "de", "zh-CN"];
 
     public static IEnumerable<object[]> Languages() => Tags.Select(t => new object[] { t });
 
@@ -122,10 +122,10 @@ public class CommandAndTextTests
         typeof(S).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!);
 
     [Fact]
-    public void The_four_languages_ship_and_the_names_are_written_in_themselves()
+    public void The_languages_ship_and_the_names_are_written_in_themselves()
     {
         Assert.Equal(Tags, SetupText.Languages);
-        Assert.Equal(["Čeština", "English", "Slovenčina", "Deutsch"], Tags.Select(t => SetupText.Names[t]));
+        Assert.Equal(["Čeština", "English", "Slovenčina", "Deutsch", "简体中文"], Tags.Select(t => SetupText.Names[t]));
     }
 
     [Theory, MemberData(nameof(Languages))]
@@ -151,6 +151,10 @@ public class CommandAndTextTests
         Assert.Equal("Textida 1.2.3 je nainstalovaná v C:\\x.", new SetupText("cs").Get(S.DoneInstalled, ("version", "1.2.3"), ("dir", "C:\\x")));
         Assert.Equal("en", new SetupText("fr").Language);
         Assert.Equal("de", SetupText.Pick("DE"));
+        Assert.Equal("zh-CN", SetupText.Pick("zh-cn"));
+        Assert.Equal("en", SetupText.Pick("zh-TW"));
+        Assert.Null(SetupCommand.Parse(["--lang", "zh-cn"]).Error);
+        Assert.Contains("zh-CN", SetupCommand.Parse(["--lang", "fr"]).Error);
         Assert.Equal("en", SetupText.Pick(null));
         Assert.Equal("no.such.key", new SetupText("cs").Get("no.such.key"));
     }

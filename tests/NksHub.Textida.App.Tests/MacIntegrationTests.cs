@@ -77,7 +77,7 @@ public class MacBundleTests
         Assert.Equal("1.4.0", entries["CFBundleVersion"].Value);
         Assert.Equal("14.0", entries["LSMinimumSystemVersion"].Value);
         Assert.Equal("true", entries["NSHighResolutionCapable"].Name.LocalName);
-        Assert.Equal(["en", "cs", "sk", "de"], entries["CFBundleLocalizations"].Elements().Select(e => e.Value));
+        Assert.Equal(["en", "cs", "sk", "de", "zh-Hans"], entries["CFBundleLocalizations"].Elements().Select(e => e.Value));
 
         var types = entries["CFBundleDocumentTypes"].Elements("dict").Select(Entries).ToList();
         Assert.Equal(FileTypeIcons.Groups.Count + 1, types.Count);

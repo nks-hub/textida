@@ -2673,6 +2673,7 @@
   "settings.value.language.en": "English",
   "settings.value.language.sk": "Slovenčina",
   "settings.value.language.de": "Deutsch",
+  "settings.value.language.zh-CN": "简体中文",
   "lsp.textTitle": "{title} ({file})",
   "lsp.textOpened": "Výsledok zo servera je v karte len na čítanie.",
   "iconSkin.empty": "V priečinku {folder} nie je použiteľná ikona: {reason}",

@@ -313,7 +313,7 @@ Das Programm lässt sich allein mit der Tastatur und mit einem Screenreader bedi
 - In den übrigen Teilen bewegen Tab und Umschalt+Tab zwischen den Bedienelementen von oben nach unten und von links nach rechts; in einer Liste wechseln Sie mit den Pfeiltasten zwischen den Zeilen. Esc schließt einen Dialog, die Palette und die Bereiche und gibt die Tastatur an das Dokument zurück.
 - Nach dem Schließen eines Dialogs kehrt die Tastatur zu dem Element zurück, das sie vorher hatte.
 ### Was ein Screenreader erhält
-- Jedes Bedienelement, jedes Fenster und jeder Dialog hat in allen vier Sprachen der Oberfläche (Tschechisch, Englisch, Slowakisch, Deutsch) einen Namen und eine Rolle. Die Namen folgen einem Sprachwechsel sofort.
+- Jedes Bedienelement, jedes Fenster und jeder Dialog hat in allen Sprachen der Oberfläche (Tschechisch, Englisch, Slowakisch, Deutsch, vereinfachtes Chinesisch) einen Namen und eine Rolle. Die Namen folgen einem Sprachwechsel sofort.
 - Eine Meldung der Statusleiste, ein Hinweis über dem Dokument, die Zahl der Treffer einer Suche, die gewählte Zeile der Palette und der Zustand des Agenten werden vorgelesen, sobald sie erscheinen, ohne dass sich die Tastatur bewegt.
 ### Hoher Kontrast
 - Verlangt das System hohen Kontrast (ein Kontrastdesign unter Windows), nimmt das Programm für Fenster, Karteireiter, Listen, Rahmen und den Fokusrahmen die Farben des Systems, auch im Editor. Der Text einer gewählten Zeile hat die Farbe, die das System dafür vorgibt. Unter macOS gilt das, wenn das System die Einstellung Kontrast erhöhen an das Programm meldet.
@@ -976,10 +976,10 @@ commands: nks.settings.theme.system, nks.settings.theme.light, nks.settings.them
 - Wie System bedeutet, dass das Programm der Systemeinstellung folgt.
 
 ## [settings.language] Sprache der Oberfläche
-commands: nks.settings.language.cs, nks.settings.language.en, nks.settings.language.sk, nks.settings.language.de
-1. Öffnen Sie die Einstellungen (Strg+Komma), die Kategorie Erscheinungsbild, und wählen Sie bei Sprache der Oberfläche Wie System, Čeština, English, Slovenčina oder Deutsch.
+commands: nks.settings.language.cs, nks.settings.language.en, nks.settings.language.sk, nks.settings.language.de, nks.settings.language.zh-CN
+1. Öffnen Sie die Einstellungen (Strg+Komma), die Kategorie Erscheinungsbild, und wählen Sie bei Sprache der Oberfläche Wie System, Čeština, English, Slovenčina, Deutsch oder 简体中文.
 2. Menüs, Meldungen und diese Hilfe schalten sofort um.
-- Standard ist die Systemsprache (Einstellung Sprache der Oberfläche).
+- Standard ist die Systemsprache (Einstellung Sprache der Oberfläche). Hat Textida die Sprache des Systems nicht, startet es auf Englisch. Vereinfachtes Chinesisch bekommt nur ein System mit vereinfachter Schrift. Mit chinesischer Oberfläche erscheint diese Hilfe auf Englisch.
 
 ## [settings.profile] Verhaltensprofil
 commands: nks.settings.profile.default, nks.settings.profile.pspad
@@ -1597,7 +1597,7 @@ Diese Hilfe beschreibt nur, was diese Version kann. Diese Dinge gibt es nicht, u
 - Hex: Zwei Revisionen aus dem lokalen Verlauf lassen sich nicht Byte für Byte vergleichen, und Strukturvorlagen sind eine Teilmenge des Formats .ksy (Thema Hex: Strukturvorlage).
 - Programme, die der Editor nur startet (git, Linter, Formatierer, Sprachserver, make, npm, Composer, HTML Tidy): Sie müssen installiert und im PATH zu finden sein. Der Editor lädt keines davon herunter.
 - Das Explorer-Menü und die Dateizuordnungen: nur unter Windows.
-- Sprachen der Oberfläche: Tschechisch, Englisch, Slowakisch und Deutsch. Alte PSPad-Übersetzungen lassen sich nicht übernehmen.
+- Sprachen der Oberfläche: Tschechisch, Englisch, Slowakisch, Deutsch und vereinfachtes Chinesisch. Alte PSPad-Übersetzungen lassen sich nicht übernehmen.
 
 ## [edit.clips] Clips
 commands: nks.edit.insertClip, nks.edit.clipFromSelection, nks.clips.editVariables, nks.clips.editProjectVariables, nks.snippet.next, nks.snippet.previous, nks.snippet.end

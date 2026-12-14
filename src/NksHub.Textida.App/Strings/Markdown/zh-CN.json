@@ -1,0 +1,16 @@
+{
+  "preview.markdownLimit": "无法解析 Markdown，已改为显示源文本。原因：{reason}",
+  "markdown.parseFailed": "无法处理 Markdown。文档未更改。原因：{reason}",
+  "markdown.nestingLimit": "嵌套深度超过了 {limit} 层的上限。",
+  "markdown.tableExpansionLimit": "需要为表格补充超过 {limit} 个空单元格。",
+  "markdown.inputFailed": "无法解析 Markdown 结构。",
+  "preview.reader.copy": "复制",
+  "preview.reader.copyMarkdown": "复制为 Markdown",
+  "preview.reader.selectAll": "全选",
+  "panel.headings.name": "标题",
+  "headings.filter": "筛选标题",
+  "headings.tree": "文档中的标题",
+  "headings.level": "显示到第 {level} 级标题",
+  "headings.noMatch": "没有符合筛选条件的标题。",
+  "headings.current": "当前标题"
+}

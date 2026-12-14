@@ -20,7 +20,7 @@ namespace NksHub.Textida.App.Tests;
 /// </summary>
 internal static class A11yAudit
 {
-    public static readonly string[] Languages = ["cs", "en", "sk", "de"];
+    public static readonly string[] Languages = [.. Loc.Languages];
 
     /// <summary>The control that holds the keyboard in the text views is drawn by the program and published through a native element; its name is the one given to the view.</summary>
     private static bool IsNativeProxied(Control c) => c is TextArea or EditorSurface or PagedTextView;
@@ -122,7 +122,7 @@ internal static class A11yAudit
     public static IReadOnlySet<string> Keys() =>
         Loc.Catalog("cs").Keys.Concat(WorkbenchCatalogues["cs"].Keys).ToHashSet(StringComparer.Ordinal);
 
-    /// <summary>Texts that are the same in all four languages in the catalogues themselves ("OK", names of formats): a control named so is not an untranslated one.</summary>
+    /// <summary>Texts that are the same in all languages in the catalogues themselves ("OK", names of formats): a control named so is not an untranslated one.</summary>
     public static IReadOnlySet<string> NeutralTexts()
     {
         var neutral = new HashSet<string>(StringComparer.Ordinal);

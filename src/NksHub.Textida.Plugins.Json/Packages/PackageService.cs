@@ -6,7 +6,7 @@ using NksHub.Textida.Rpc;
 
 namespace NksHub.Textida.Plugins.Json.Packages;
 
-/// <summary>Texts of the package check, in the languages of the editor (cs, en, sk, de); the editor passes the language with the command.</summary>
+/// <summary>Texts of the package check, in the languages of the editor (cs, en, sk, de, zh-CN); the editor passes the language with the command.</summary>
 internal sealed record PackageTexts(string Newer, string Cached, string[] Proxy)
 {
     public string NewerVersion(string latest, string pinned, bool cached) => Newer.Replace("{latest}", latest).Replace("{pinned}", pinned) + (cached ? " " + Cached : "");
@@ -43,6 +43,13 @@ internal sealed record PackageTexts(string Newer, string Cached, string[] Proxy)
             "Der Proxy hat die Anmeldung abgelehnt. Prüfen Sie Benutzername und Passwort in den Netzwerk-Proxy-Einstellungen des Editors.",
             "Die Netzwerkeinstellungen des Editors können nicht verwendet werden, deshalb wird keine Abfrage gesendet.",
             "Der Proxy verlangt eine Anmeldung, aber sein Passwort ist nicht gespeichert. Geben Sie den Netzwerk-Proxy erneut ein.",
+        ]),
+        "zh-CN" => new("有新版本可用：{latest}（文件中锁定的版本为 {pinned}）。", "（结果来自缓存）",
+        [
+            "代理要求登录。请在编辑器的网络代理设置中输入用户名和密码。",
+            "代理拒绝了登录请求。请检查编辑器的网络代理设置中的用户名和密码。",
+            "无法使用编辑器的网络设置，因此未发送查询请求。",
+            "代理要求登录，但代理密码未保存。请重新配置网络代理。",
         ]),
         _ => new("A newer version is available: {latest} (the file pins {pinned}).", "(answer from cache)",
         [

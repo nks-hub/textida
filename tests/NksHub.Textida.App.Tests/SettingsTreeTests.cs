@@ -151,7 +151,7 @@ public class SettingsTreeTests : IDisposable
         var view = Open();
         var row = view.RowOf("workbench.uiLanguage")!;
         var combo = row.GetVisualDescendants().OfType<ComboBox>().Single();
-        Assert.Equal(["auto", "cs", "en", "sk", "de"], combo.ItemsSource!.Cast<string>());
+        Assert.Equal(["auto", "cs", "en", "sk", "de", "zh-CN"], combo.ItemsSource!.Cast<string>());
         Assert.Equal(AutomationProperties.GetName(combo), "Jazyk rozhraní");
         Assert.Equal("Čeština", SettingsWindow.ValueLabel("workbench.uiLanguage", "cs"));
         Assert.Equal("Podle systému", SettingsWindow.ValueLabel("workbench.uiLanguage", "auto"));

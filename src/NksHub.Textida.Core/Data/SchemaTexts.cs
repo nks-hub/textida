@@ -3,7 +3,7 @@ using System.Globalization;
 namespace NksHub.Textida.Core.Data;
 
 /// <summary>
-/// The texts of the schema features in the languages of the editor (cs, en, sk, de; the editor passes the language with the command). A finding of the validator carries its English text and the
+/// The texts of the schema features in the languages of the editor (cs, en, sk, de, zh-CN; the editor passes the language with the command). A finding of the validator carries its English text and the
 /// values it is made of; <see cref="Issue"/> writes it again in the language asked for, and English (or an unknown language, or a code without a text) keeps the English text.
 /// </summary>
 public sealed record SchemaTexts(
@@ -123,6 +123,35 @@ public sealed record SchemaTexts(
                 ["multipleOf"] = "Der Wert muss ein Vielfaches von {0} sein.",
                 ["folder"] = "Der Name muss dem Ordnernamen „{0}“ entsprechen.",
             }, "Typ", "Werte", "Standard", "Veraltet"),
+        "zh-CN" => new("第 {line} 行第 {column} 列有语法错误：{detail}", "或", "应为 {types}。", Types("对象", "数组", "字符串", "数字", "整数", "布尔值", "null"),
+            new Dictionary<string, string>
+            {
+                ["false"] = "此处不允许任何值。",
+                ["enum"] = "该值不在允许的取值列表中。",
+                ["const"] = "该值与指定的常量不一致。",
+                ["anyOf"] = "该值不符合任何一个备选 Schema。",
+                ["oneOf"] = "该值不符合任何一个备选 Schema。",
+                ["oneOf.many"] = "该值同时符合多个备选 Schema。",
+                ["not"] = "该值符合不允许使用的 Schema。",
+                ["required"] = "缺少必需的属性“{0}”。",
+                ["minProperties"] = "至少需要 {0} 个属性。",
+                ["maxProperties"] = "最多允许 {0} 个属性。",
+                ["additionalProperties"] = "此处不允许使用属性“{0}”。",
+                ["propertyNames"] = "不允许使用属性名“{0}”。",
+                ["minItems"] = "至少需要 {0} 个元素。",
+                ["maxItems"] = "最多允许 {0} 个元素。",
+                ["uniqueItems"] = "元素不得重复。",
+                ["contains"] = "没有元素符合指定的 Schema。",
+                ["minLength"] = "至少需要 {0} 个字符。",
+                ["maxLength"] = "最多允许 {0} 个字符。",
+                ["pattern"] = "文本与模式“{0}”不匹配。",
+                ["minimum"] = "该值不得小于 {0}。",
+                ["maximum"] = "该值不得大于 {0}。",
+                ["exclusiveMinimum"] = "该值必须大于 {0}。",
+                ["exclusiveMaximum"] = "该值必须小于 {0}。",
+                ["multipleOf"] = "该值必须是 {0} 的倍数。",
+                ["folder"] = "名称必须与文件夹名“{0}”一致。",
+            }, "类型", "值", "默认值", "已弃用"),
         _ => new("Syntax error at line {line}, column {column}: {detail}", "or", "Expected {types}.", Types("object", "array", "string", "number", "integer", "boolean", "null"),
             new Dictionary<string, string>(), "Type", "Values", "Default", "Deprecated"),
     };

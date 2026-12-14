@@ -731,6 +731,27 @@ public partial class ViewOptionsTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public void The_chinese_interface_adds_the_fonts_of_the_simplified_script_after_those_of_the_editor()
+    {
+        static IEnumerable<string> Names(EditorFontFallbacks fonts) => fonts.Select(f => f.FontFamily.Name);
+        var fonts = new EditorFontFallbacks();
+        fonts.UseLanguage("zh-CN");
+        var chinese = Names(fonts).ToList();
+        Assert.SkipWhen(chinese.Count == 0, "no font of the simplified script is installed");
+        foreach (var name in chinese)
+            Assert.True(FontManager.Current.TryGetGlyphTypeface(new Typeface(name), out var face) && "简体设置门".All(c => face.CharacterToGlyphMap.ContainsGlyph(c)), name);
+
+        string editor = FontManager.Current.SystemFonts.Select(f => f.Name).First(n => !chinese.Contains(n));
+        fonts.Use(editor);
+        Assert.Equal([editor, .. chinese], Names(fonts));
+        fonts.UseLanguage("cs");
+        Assert.Equal([editor], Names(fonts));
+
+        _app.SetLanguage("zh-CN"); // what the app does when the language is chosen
+        Assert.Equal(chinese, Names(EditorFontFallbacks.Shared).TakeLast(chinese.Count));
+    }
+
     // ---- commands and settings ----
 
     [AvaloniaFact]

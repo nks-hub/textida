@@ -87,6 +87,7 @@ public class FileTypeIconTests
         Assert.Equal("Application", keys["Type"]);
         Assert.Equal("Open in Textida as project", keys["Name"]);
         Assert.Equal("Otevřít v Textidě jako projekt", keys["Name[cs]"]);
+        Assert.Equal("在 Textida 中作为项目打开", keys["Name[zh_CN]"]);
         Assert.Equal("\"/opt/textida/Textida\" --project %f", keys["Exec"]);
         Assert.Equal("inode/directory;", keys["MimeType"]);
         Assert.Equal("true", keys["NoDisplay"]);

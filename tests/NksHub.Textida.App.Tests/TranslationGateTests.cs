@@ -6,9 +6,9 @@ using NksHub.Textida.Workbench.Commands;
 namespace NksHub.Textida.App.Tests;
 
 /// <summary>
-/// Gates of P9.2.2 over every text the UI shows in cs, en, sk and de: translated and not copied from English, no text of another language, the same placeholders.
+/// Gates of P9.2.2 over every text the UI shows: translated and not copied from English, no text of another language, the same placeholders.
 /// The catalogues are the app texts, the texts of commands, menus and settings (Workbench) and the texts of the bundled plugins.
-/// A native speaker has not read the Slovak and German texts; these gates find what a program can find.
+/// A native speaker has not read the Slovak, German and Chinese texts; these gates find what a program can find.
 /// </summary>
 public class TranslationGateTests
 {
@@ -16,59 +16,59 @@ public class TranslationGateTests
     // A text with no word of its own (only placeholders, symbols and one-letter units) needs no entry.
     private static readonly Dictionary<string, string> AppSameAsEnglish = new()
     {
-        ["app.name"] = "cs sk de",
+        ["app.name"] = "cs sk de zh-CN",
         ["lorem.title"] = "cs sk de", // the name of the classic placeholder text
         ["palette.categoryPlan"] = "de", // Plan
         ["terminal.panel"] = "de", // Terminal
         ["agentFiles.kindSkill"] = "cs sk de", // the name of the file kind of agents
-        ["encoding.group.Unicode"] = "cs sk de", // the name of a standard
-        ["settings.section.markdown"] = "cs sk de", // the name of a format
-        ["settings.value.files.encoding.utf-8"] = "cs sk de", // the name of a standard or a product
+        ["encoding.group.Unicode"] = "cs sk de zh-CN", // the name of a standard
+        ["settings.section.markdown"] = "cs sk de zh-CN", // the name of a format
+        ["settings.value.files.encoding.utf-8"] = "cs sk de zh-CN", // the name of a standard or a product
         ["settings.value.files.encoding.utf-16le"] = "cs sk de", // the name of a standard or a product
         ["settings.value.files.encoding.utf-16be"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.files.encoding.windows-1250"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.files.encoding.windows-1252"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.files.encoding.iso-8859-2"] = "cs sk de", // the name of a standard or a product
+        ["settings.value.files.encoding.windows-1250"] = "cs sk de zh-CN", // the name of a standard or a product
+        ["settings.value.files.encoding.windows-1252"] = "cs sk de zh-CN", // the name of a standard or a product
+        ["settings.value.files.encoding.iso-8859-2"] = "cs sk de zh-CN", // the name of a standard or a product
         ["settings.value.files.eol.lf"] = "cs sk de", // the name of a standard or a product
         ["settings.value.files.eol.crlf"] = "cs sk de", // the name of a standard or a product
         ["settings.value.git.gutterBase.index"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.git.gutterBase.head"] = "cs sk de", // the name of a standard or a product
+        ["settings.value.git.gutterBase.head"] = "cs sk de zh-CN", // the name of a standard or a product
         ["settings.value.git.pullMode.rebase"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.editor.profile.pspad"] = "cs sk de", // the name of a standard or a product
+        ["settings.value.editor.profile.pspad"] = "cs sk de zh-CN", // the name of a standard or a product
         ["settings.value.editor.altDragMode.block"] = "de", // the name of a standard or a product
-        ["settings.value.editor.pairStyle.pspad"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.sql.dialect.mysql"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.sql.dialect.postgres"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.sql.dialect.sqlite"] = "cs sk de", // the name of a standard or a product
-        ["settings.value.sql.dialect.tsql"] = "cs sk de", // the name of a standard or a product
-        ["encoding.group.Dos"] = "cs sk de", // the name of an operating system
+        ["settings.value.editor.pairStyle.pspad"] = "cs sk de zh-CN", // the name of a standard or a product
+        ["settings.value.sql.dialect.mysql"] = "cs sk de zh-CN", // the name of a standard or a product
+        ["settings.value.sql.dialect.postgres"] = "cs sk de zh-CN", // the name of a standard or a product
+        ["settings.value.sql.dialect.sqlite"] = "cs sk de zh-CN", // the name of a standard or a product
+        ["settings.value.sql.dialect.tsql"] = "cs sk de zh-CN", // the name of a standard or a product
+        ["encoding.group.Dos"] = "cs sk de zh-CN", // the name of an operating system
         ["a11y.minimap"] = "de",
         ["dialog.about.version"] = "de",
         ["dialog.about.build"] = "de",
         ["dialog.ok"] = "cs sk de",
         ["preview.alert.tip"] = "cs sk", // the title of a GitHub alert; "tip" is the same word in Czech and Slovak
         ["restore.details"] = "de",
-        ["source.editorConfig"] = "cs sk de",
+        ["source.editorConfig"] = "cs sk de zh-CN",
         ["source.plugin"] = "cs sk",
-        ["find.case"] = "cs sk de",
-        ["find.word"] = "cs sk de",
+        ["find.case"] = "cs sk de zh-CN",
+        ["find.word"] = "cs sk de zh-CN",
         ["find.hexMode"] = "cs sk de",
-        ["hex.inspector.little"] = "cs sk de",
-        ["hex.inspector.big"] = "cs sk de",
+        ["hex.inspector.little"] = "cs sk de zh-CN",
+        ["hex.inspector.big"] = "cs sk de zh-CN",
         ["hex.goto.label"] = "cs sk de",
         ["hex.bm.name"] = "de",
         ["hex.format.python"] = "cs sk",
-        ["hex.format.javascript"] = "cs sk de",
-        ["hex.format.base64"] = "cs sk de",
-        ["hex.format.intelHex"] = "cs sk de",
-        ["hex.format.srec"] = "cs sk",
+        ["hex.format.javascript"] = "cs sk de zh-CN",
+        ["hex.format.base64"] = "cs sk de zh-CN",
+        ["hex.format.intelHex"] = "cs sk de zh-CN",
+        ["hex.format.srec"] = "cs sk zh-CN",
         ["hex.format.hexdump"] = "cs sk de",
-        ["hex.pasteAs.base64"] = "cs sk de",
+        ["hex.pasteAs.base64"] = "cs sk de zh-CN",
         ["hex.op.xor"] = "cs sk de",
         ["hex.op.and"] = "cs sk de",
         ["hex.op.or"] = "cs sk de",
         ["hex.op.not"] = "cs sk de",
-        ["hex.sum.crcMenu"] = "cs sk de",
+        ["hex.sum.crcMenu"] = "cs sk de zh-CN",
         ["plugin.log.source"] = "de",
         ["lines.insert.mode.text"] = "cs sk de",
         ["lines.insert.text"] = "cs sk de",
@@ -76,23 +76,23 @@ public class TranslationGateTests
         ["clips.form.title"] = "de",
         ["palette.category.symbol"] = "cs sk de",
         ["tool.out.directory"] = "de",
-        ["tidy.output.source"] = "cs sk de",
+        ["tidy.output.source"] = "cs sk de zh-CN",
         ["table.copyAs.sql"] = "cs sk de",
-        ["table.copyAs.json"] = "cs sk de",
+        ["table.copyAs.json"] = "cs sk de zh-CN",
         ["panel.output.remote"] = "de",
-        ["remote.sshRsa.title"] = "cs sk de", // the name of an SSH signature algorithm
+        ["remote.sshRsa.title"] = "cs sk de zh-CN", // the name of an SSH signature algorithm
         ["compare.side.revisionBare"] = "de",
         ["source.compare.remote"] = "de",
         ["ide.status.connected"] = "cs sk de",
         ["ide.agent.unnamed"] = "cs sk",
         ["ide.proposal"] = "cs sk de",
-        ["mcp.agents.outputSource"] = "cs sk de",
+        ["mcp.agents.outputSource"] = "cs sk de zh-CN",
         ["mcp.client.toolRow"] = "de",
         ["mcp.client.argsSchema"] = "de",
         ["agent.title"] = "cs sk de",
         ["tool.edit.id"] = "cs sk de",
         ["tool.edit.program"] = "cs sk",
-        ["make.title"] = "cs sk de",
+        ["make.title"] = "cs sk de zh-CN",
         ["a11y.plugins.manager"] = "de",
         ["update.title"] = "de",
         ["viewmode.text"] = "cs sk de",
@@ -100,22 +100,25 @@ public class TranslationGateTests
         ["viewmode.code"] = "de", // Code is the German word for it
         ["structure.mode.graph"] = "de", // The graph theory term is the same in German.
         ["structure.scope.name"] = "de",
-        ["structure.scope.queryJson"] = "cs sk de",
-        ["structure.scope.queryXml"] = "cs sk de",
+        ["structure.scope.queryJson"] = "cs sk de zh-CN",
+        ["structure.scope.queryXml"] = "cs sk de zh-CN",
         ["structure.kind.JsonArray"] = "de",
         ["structure.kind.XmlElement"] = "de",
         ["structure.kind.XmlText"] = "cs sk de",
-        ["structure.kind.XmlCData"] = "cs sk de",
+        ["structure.kind.XmlCData"] = "cs sk de zh-CN",
         ["commit.title"] = "cs sk de", // Commit is the word of Git in each of them
         ["commit.commit"] = "cs sk de",
         ["panel.commit.name"] = "cs sk de",
         ["commit.branch"] = "de",
-        ["commit.side.head"] = "cs sk de",
+        ["commit.side.head"] = "cs sk de zh-CN",
         ["commit.side.index"] = "cs sk de",
-        ["settings.value.language.cs"] = "cs sk de", // each language is named in itself
-        ["settings.value.language.en"] = "cs sk de",
-        ["settings.value.language.sk"] = "cs sk de",
-        ["settings.value.language.de"] = "cs sk de",
+        ["settings.value.language.cs"] = "cs sk de zh-CN", // each language is named in itself
+        ["settings.value.language.en"] = "cs sk de zh-CN",
+        ["settings.value.language.sk"] = "cs sk de zh-CN",
+        ["settings.value.language.de"] = "cs sk de zh-CN",
+        ["clips.hint.date"] = "zh-CN",
+        ["hooks.field.url"] = "zh-CN",
+        ["settings.value.language.zh-CN"] = "cs sk de zh-CN",
     };
 
     private static readonly Dictionary<string, string> WorkbenchSameAsEnglish = new()
@@ -124,26 +127,27 @@ public class TranslationGateTests
         ["setting.editor.minimap.title"] = "de",
         ["cat.format"] = "de",
         ["menu.format"] = "de",
-        ["menu.html"] = "cs sk de",
+        ["menu.html"] = "cs sk de zh-CN",
         ["menu.hex"] = "cs sk de",
         ["cmd.view.toggleTerminal"] = "de",
         ["cmd.view.modeSvgCode"] = "de", // Code is the German word for it
         ["cat.log"] = "cs sk de",
-        ["submenu.markdown"] = "cs sk de",
+        ["submenu.markdown"] = "cs sk de zh-CN",
         ["submenu.log"] = "cs sk de",
-        ["submenu.git"] = "cs sk de",
-        ["cmd.settings.language.cs"] = "cs sk de", // each language is named in itself
-        ["cmd.settings.language.en"] = "cs sk de",
-        ["cmd.settings.language.sk"] = "cs sk de",
-        ["cmd.settings.language.de"] = "cs sk de",
+        ["submenu.git"] = "cs sk de zh-CN",
+        ["cmd.settings.language.cs"] = "cs sk de zh-CN", // each language is named in itself
+        ["cmd.settings.language.en"] = "cs sk de zh-CN",
+        ["cmd.settings.language.sk"] = "cs sk de zh-CN",
+        ["cmd.settings.language.de"] = "cs sk de zh-CN",
         ["cat.hex"] = "cs sk de",
         ["cmd.git.commit"] = "de", // the names of the Git actions that German keeps
         ["cmd.git.fetch"] = "de",
         ["cmd.git.pull"] = "de",
         ["cmd.git.push"] = "de",
-        ["cat.git"] = "cs sk de",
+        ["cat.git"] = "cs sk de zh-CN",
         ["cat.plugins"] = "de",
         ["cat.system"] = "de",
+        ["cmd.settings.language.zh-CN"] = "cs sk de zh-CN",
     };
 
     private static readonly Dictionary<string, string> PluginSameAsEnglish = new()
@@ -165,7 +169,10 @@ public class TranslationGateTests
     private static readonly Regex NotCzech = new("[ľĺŕôä]");
     private static readonly Regex Slavic = new("[ěřůľĺŕôščťžýčňď]", RegexOptions.IgnoreCase);
 
-    private static readonly string[] Others = ["cs", "sk", "de"];
+    /// <summary>The languages of the columns of the plugin tables, in their order.</summary>
+    internal static readonly string[] PluginColumns = ["cs", "en", "sk", "de", "zh-CN"];
+
+    private static readonly string[] Others = ["cs", "sk", "de", "zh-CN"];
 
     public static IEnumerable<object[]> OtherLanguages() => Others.Select(l => new object[] { l });
 
@@ -186,7 +193,7 @@ public class TranslationGateTests
     private static readonly Regex PluginRow = new(@"^\s*\[""((?:[^""\\]|\\.)*)""\]\s*=\s*\[(.*)\],?\s*$", RegexOptions.Multiline);
     private static readonly Regex PluginLiteral = new(@"""((?:[^""\\]|\\.)*)""");
 
-    /// <summary>Every row of the Texts.cs tables of the bundled plugins: columns cs, en, sk, de. A row the reader cannot parse fails the test, so none is skipped.</summary>
+    /// <summary>Every row of the Texts.cs tables of the bundled plugins: columns <see cref="PluginColumns"/>. A row the reader cannot parse fails the test, so none is skipped.</summary>
     internal static List<(string Plugin, string Key, string[] Columns)> PluginRows()
     {
         var rows = new List<(string, string, string[])>();
@@ -215,7 +222,7 @@ public class TranslationGateTests
         foreach (var (plugin, key, columns) in PluginRows())
         {
             if (columns.Length != 4) continue;
-            for (int i = 0; i < 4; i++) yield return ("plugin", new[] { "cs", "en", "sk", "de" }[i], $"{plugin}:{key}", columns[i]);
+            for (int i = 0; i < PluginColumns.Length; i++) yield return ("plugin", PluginColumns[i], $"{plugin}:{key}", columns[i]);
         }
     }
 
@@ -257,16 +264,16 @@ public class TranslationGateTests
     }
 
     [Fact]
-    public void Plugin_texts_have_four_columns_the_same_placeholders_and_are_translated()
+    public void Plugin_texts_have_every_language_the_same_placeholders_and_are_translated()
     {
         var rows = PluginRows();
         Assert.True(rows.Count >= 150, $"only {rows.Count} plugin texts were read");
         var problems = new List<string>();
         foreach (var (plugin, key, c) in rows)
         {
-            if (c.Length != 4 || c.Any(string.IsNullOrWhiteSpace)) { problems.Add($"{plugin}:{key} needs four non-empty columns (cs, en, sk, de)"); continue; }
+            if (c.Length != PluginColumns.Length || c.Any(string.IsNullOrWhiteSpace)) { problems.Add($"{plugin}:{key} needs the non-empty columns {string.Join(", ", PluginColumns)}"); continue; }
             var en = c[1];
-            foreach (var (lang, text) in new[] { ("cs", c[0]), ("sk", c[2]), ("de", c[3]) })
+            foreach (var (lang, text) in PluginColumns.Zip(c).Where(p => p.First != "en"))
             {
                 if (!Loc.Placeholders(en).SetEquals(Loc.Placeholders(text))) problems.Add($"{plugin}:{key} {lang}: placeholders differ");
                 if (text == en && !HasNoWords(en) && !Allowed(PluginSameAsEnglish, $"{plugin}:{key}", lang)) problems.Add($"{plugin}:{key} {lang} is left in English: {en}");
@@ -275,7 +282,7 @@ public class TranslationGateTests
         Assert.True(problems.Count == 0, string.Join("\n", problems));
 
         var rowKeys = rows.ToDictionary(r => $"{r.Plugin}:{r.Key}", r => r.Columns);
-        var stale = PluginSameAsEnglish.Where(e => !rowKeys.TryGetValue(e.Key, out var cols) || e.Value.Split(' ').Any(l => cols[Array.IndexOf(new[] { "cs", "en", "sk", "de" }, l)] != cols[1])).Select(e => e.Key).ToList();
+        var stale = PluginSameAsEnglish.Where(e => !rowKeys.TryGetValue(e.Key, out var cols) || e.Value.Split(' ').Any(l => cols[Array.IndexOf(PluginColumns, l)] != cols[1])).Select(e => e.Key).ToList();
         Assert.True(stale.Count == 0, "neutral plugin texts that are translated or missing: " + string.Join(", ", stale));
     }
 

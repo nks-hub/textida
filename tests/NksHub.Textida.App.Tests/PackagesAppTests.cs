@@ -209,7 +209,7 @@ public class PackagesAppTests : IDisposable
     public void The_status_text_of_a_schema_says_what_became_of_it_in_every_language()
     {
         var ready = new PluginServices.SchemaResult(1, "thing.json", "ready", null, false, false);
-        foreach (var language in new[] { "cs", "en", "sk", "de" })
+        foreach (var language in Loc.Languages)
         {
             Loc.SetLanguage(language);
             var texts = new[]

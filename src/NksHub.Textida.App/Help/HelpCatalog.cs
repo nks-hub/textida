@@ -1,6 +1,5 @@
 using System.Text;
-using NksHub.Textida.App.Text;
-using NksHub.Textida.Workbench.Commands;
+using NksHub.Textida.Install;
 using NksHub.Textida.Workbench.Matching;
 
 namespace NksHub.Textida.App.Help;
@@ -13,18 +12,20 @@ internal sealed record HelpTopic(string Id, string Title, IReadOnlyList<string> 
 }
 
 /// <summary>
-/// Offline help. One embedded file per UI language (<c>Help/help.{tag}.md</c>); a topic starts with <c>## [id] Title</c>,
+/// Offline help. One embedded file per language of <see cref="Languages"/> (<c>Help/help.{tag}.md</c>); a topic starts with <c>## [id] Title</c>,
 /// an optional <c>commands: id, id</c> line follows, then one line per paragraph. A line starting with <c>### </c> is a subheading,
-/// <c>- </c> a bullet, <c>1. </c> a numbered step. A missing language falls back to the default one, like the UI texts.
+/// <c>- </c> a bullet, <c>1. </c> a numbered step. A UI language without help of its own shows the English one.
 /// </summary>
 internal static class HelpCatalog
 {
-    private static readonly Dictionary<string, IReadOnlyList<HelpTopic>> Pages = StringTable.UiLanguages.ToDictionary(t => t, Load, StringComparer.Ordinal);
+    internal static readonly IReadOnlyList<string> Languages = ["cs", "en", "sk", "de"];
+
+    private static readonly Dictionary<string, IReadOnlyList<HelpTopic>> Pages = Languages.ToDictionary(t => t, Load, StringComparer.Ordinal);
 
     /// <summary>Topic that opens when nothing more specific is known.</summary>
     public const string StartTopic = "start";
 
-    public static IReadOnlyList<HelpTopic> Topics(string language) => Pages.TryGetValue(language, out var topics) ? topics : Pages[Loc.DefaultLanguage];
+    public static IReadOnlyList<HelpTopic> Topics(string language) => Pages.TryGetValue(language, out var topics) ? topics : Pages[SystemLanguage.Fallback];
 
     public static HelpTopic? Find(string language, string id) => Topics(language).FirstOrDefault(t => t.Id == id);
 

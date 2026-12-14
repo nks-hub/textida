@@ -376,6 +376,7 @@
   "cmd.settings.language.en": "English",
   "cmd.settings.language.sk": "Slovenčina",
   "cmd.settings.language.de": "Deutsch",
+  "cmd.settings.language.zh-CN": "简体中文",
   "cmd.help.about": "O aplikaci",
   "cmd.help.contents": "Nápověda",
   "setting.editor.autoClosePairs.title": "Párové znaky",

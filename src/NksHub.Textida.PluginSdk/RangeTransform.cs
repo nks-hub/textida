@@ -38,7 +38,7 @@ public static class RangeTransform
         Func<string, string, int, int, Task<RangeResult>> transform, CancellationToken ct) =>
         RunAsync(rpc, CommandContext.From(p), maxBytes, title, preview, range => transform(range.Text, range.NewLine, range.Number, range.Count), ct);
 
-    /// <param name="texts">Messages of this command in place of the standard ones, by the keys of <see cref="RangeTexts"/> (columns cs, en, sk, de).</param>
+    /// <param name="texts">Messages of this command in place of the standard ones, by the keys of <see cref="RangeTexts"/> (columns cs, en, sk, de, zh-CN).</param>
     public static async Task<RangeRun> RunAsync(JsonRpcDispatcher rpc, CommandContext command, long maxBytes, string title, bool preview,
         Func<RangeContext, Task<RangeResult>> transform, CancellationToken ct, IReadOnlyDictionary<string, string[]>? texts = null)
     {
@@ -120,23 +120,23 @@ public static class RangeTransform
     public static string NewLineOf(string text) => LineEndingIn(text) ?? "\n";
 }
 
-/// <summary>The messages of <see cref="RangeTransform"/> in the languages of the editor (cs, en, sk, de). Placeholders are written <c>{name}</c>.</summary>
+/// <summary>The messages of <see cref="RangeTransform"/> in the languages of the editor (cs, en, sk, de, zh-CN). Placeholders are written <c>{name}</c>.</summary>
 public static class RangeTexts
 {
-    // columns: cs, en, sk, de
+    // columns: cs, en, sk, de, zh-CN
     private static readonly Dictionary<string, string[]> Table = new()
     {
-        ["stale"] = ["Dokument se mezitím změnil. Spusťte příkaz znovu.", "The document changed in the meantime. Run the command again.", "Dokument sa medzitým zmenil. Spustite príkaz znova.", "Das Dokument hat sich inzwischen geändert. Führen Sie den Befehl erneut aus."],
-        ["unchanged"] = ["Text už je v požadované podobě.", "The text is already in the wanted form.", "Text je už v požadovanej podobe.", "Der Text hat bereits die gewünschte Form."],
-        ["overlap"] = ["Označené části se překrývají.", "The selected ranges overlap.", "Označené časti sa prekrývajú.", "Die markierten Bereiche überlappen sich."],
-        ["doneOne"] = ["Hotovo.", "Done.", "Hotovo.", "Fertig."],
-        ["doneMany"] = ["Změněno částí: {count}.", "{count} ranges changed.", "Zmenených častí: {count}.", "{count} Bereiche geändert."],
-        ["tooLarge"] = ["Text má {size} B, limit je {max} B. Označte menší část.", "The text is {size} bytes; the limit is {max} bytes. Select a smaller part.", "Text má {size} B, limit je {max} B. Označte menšiu časť.", "Der Text hat {size} Bytes, das Limit ist {max} Bytes. Markieren Sie einen kleineren Teil."],
-        ["invalidBytes"] = ["Text obsahuje bajty, které nejsou v kódování souboru platné. Nic se nezměnilo.", "The text contains bytes that are not valid in the encoding of the file. Nothing was changed.", "Text obsahuje bajty, ktoré nie sú v kódovaní súboru platné. Nič sa nezmenilo.", "Der Text enthält Bytes, die in der Dateikodierung nicht gültig sind. Nichts wurde geändert."],
-        ["range"] = ["Část {n} z {count}:", "Range {n} of {count}:", "Časť {n} z {count}:", "Bereich {n} von {count}:"],
+        ["stale"] = ["Dokument se mezitím změnil. Spusťte příkaz znovu.", "The document changed in the meantime. Run the command again.", "Dokument sa medzitým zmenil. Spustite príkaz znova.", "Das Dokument hat sich inzwischen geändert. Führen Sie den Befehl erneut aus.", "文档在此期间已更改。请重新运行命令。"],
+        ["unchanged"] = ["Text už je v požadované podobě.", "The text is already in the wanted form.", "Text je už v požadovanej podobe.", "Der Text hat bereits die gewünschte Form.", "文本已符合要求。"],
+        ["overlap"] = ["Označené části se překrývají.", "The selected ranges overlap.", "Označené časti sa prekrývajú.", "Die markierten Bereiche überlappen sich.", "所选范围有重叠。"],
+        ["doneOne"] = ["Hotovo.", "Done.", "Hotovo.", "Fertig.", "已完成。"],
+        ["doneMany"] = ["Změněno částí: {count}.", "{count} ranges changed.", "Zmenených častí: {count}.", "{count} Bereiche geändert.", "已更改 {count} 段文本。"],
+        ["tooLarge"] = ["Text má {size} B, limit je {max} B. Označte menší část.", "The text is {size} bytes; the limit is {max} bytes. Select a smaller part.", "Text má {size} B, limit je {max} B. Označte menšiu časť.", "Der Text hat {size} Bytes, das Limit ist {max} Bytes. Markieren Sie einen kleineren Teil.", "文本大小为 {size} 字节，上限为 {max} 字节。请缩小选区。"],
+        ["invalidBytes"] = ["Text obsahuje bajty, které nejsou v kódování souboru platné. Nic se nezměnilo.", "The text contains bytes that are not valid in the encoding of the file. Nothing was changed.", "Text obsahuje bajty, ktoré nie sú v kódovaní súboru platné. Nič sa nezmenilo.", "Der Text enthält Bytes, die in der Dateikodierung nicht gültig sind. Nichts wurde geändert.", "文本中包含不符合文件编码的字节。未更改任何内容。"],
+        ["range"] = ["Část {n} z {count}:", "Range {n} of {count}:", "Časť {n} z {count}:", "Bereich {n} von {count}:", "第 {n} 段文本（共 {count} 段）："],
     };
 
-    private static int Column(string language) => language switch { "cs" => 0, "sk" => 2, "de" => 3, _ => 1 };
+    private static int Column(string language) => language switch { "cs" => 0, "sk" => 2, "de" => 3, "zh-CN" => 4, _ => 1 };
 
     public static string Get(string language, string key, params (string Name, string Value)[] arguments) => Get(null, language, key, arguments);
 

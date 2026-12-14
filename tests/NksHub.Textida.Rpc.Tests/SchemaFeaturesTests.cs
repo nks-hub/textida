@@ -5,7 +5,7 @@ using NksHub.Textida.Plugins.Json.Schema;
 
 namespace NksHub.Textida.Rpc.Tests;
 
-/// <summary>P8.7.1: association by <c>$schema</c> and by the catalog, values and descriptions from a schema, the texts in four languages, the completion in an empty TOML table.</summary>
+/// <summary>P8.7.1: association by <c>$schema</c> and by the catalog, values and descriptions from a schema, the texts in every language, the completion in an empty TOML table.</summary>
 public class SchemaFeaturesTests
 {
     static readonly SchemaOptions Opt = new(64, TimeSpan.FromSeconds(1));
@@ -264,12 +264,12 @@ public class SchemaFeaturesTests
         """;
 
     [Fact]
-    public void Every_finding_of_the_validator_has_a_text_in_czech_slovak_and_german_and_english_keeps_the_original()
+    public void Every_finding_of_the_validator_has_a_text_in_every_other_language_and_english_keeps_the_original()
     {
         var issues = new SchemaValidator(Parse(Kitchen), Opt).Validate(Parse(KitchenData));
         Assert.Equal(25, issues.Select(i => i.Code + (i.Args is ["many"] ? "*" : "")).Distinct().Count());
 
-        foreach (var language in new[] { "cs", "sk", "de" })
+        foreach (var language in new[] { "cs", "sk", "de", "zh-CN" })
         {
             var texts = SchemaTexts.For(language);
             foreach (var issue in issues)

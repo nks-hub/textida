@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
+using Avalonia.Media;
 using NksHub.Textida.Install;
 
 [assembly: SupportedOSPlatform("windows")]
@@ -46,7 +47,10 @@ public static partial class Program
 
     /// <summary>The window is drawn by the software renderer: a setup needs no GPU, and it starts the same on a machine without one.</summary>
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<SetupApp>().UsePlatformDetect().With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] }).LogToTrace();
+        AppBuilder.Configure<SetupApp>().UsePlatformDetect().With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] }).With(Fonts).LogToTrace();
+
+    /// <summary>The only texts the setup has outside the letters of Segoe UI are the Chinese ones.</summary>
+    internal static FontManagerOptions Fonts => new() { FontFallbacks = [.. SystemLanguage.SimplifiedChineseFonts.Select(name => new FontFallback { FontFamily = new FontFamily(name) })] };
 
     /// <summary>
     /// A folder cannot be moved from under the program that runs from it. A switch of the folders started from the install folder therefore starts a copy of the setup from a temporary folder,

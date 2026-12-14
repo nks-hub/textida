@@ -18,7 +18,7 @@ using NksHub.Textida.App.Text;
 
 namespace NksHub.Textida.App.Tests;
 
-/// <summary>The About window: every fact it shows, the block "Copy information" copies, the links that open only on a click, the notices viewer, the names in four languages.</summary>
+/// <summary>The About window: every fact it shows, the block "Copy information" copies, the links that open only on a click, the notices viewer, the names in every language.</summary>
 [Collection("LocState")]
 public class AboutDialogTests : IDisposable
 {

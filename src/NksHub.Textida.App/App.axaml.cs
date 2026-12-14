@@ -20,6 +20,7 @@ using NksHub.Textida.Core.Search;
 using NksHub.Textida.Core.Secrets;
 using NksHub.Textida.Workbench.Clips;
 using NksHub.Textida.Core.Tools;
+using NksHub.Textida.Install;
 using NksHub.Textida.Workbench.Settings;
 
 namespace NksHub.Textida.App;
@@ -221,6 +222,7 @@ public sealed partial class App : Application
         var settings = Workbench.Settings;
         Settings = new Settings { Theme = settings.GetString("workbench.theme"), Language = ctx.Args.Smoke ? Loc.DefaultLanguage : EffectiveLanguage() };
         Workbench.SetLanguage(Settings.Language);
+        EditorFontFallbacks.Shared.UseLanguage(Settings.Language);
         Loc.SetLanguage(Settings.Language);
         ApplyThemeVariant();
         WatchContrast();
@@ -293,8 +295,7 @@ public sealed partial class App : Application
     {
         var chosen = Workbench.Settings.GetString("workbench.uiLanguage");
         if (chosen != "auto") return chosen;
-        var system = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-        return Loc.Languages.Contains(system) ? system : Loc.DefaultLanguage;
+        return SystemLanguage.Pick(CultureInfo.CurrentUICulture, Loc.Languages);
     }
 
     private void RunStartupOpen(CommandLineArgs args)
@@ -545,6 +546,7 @@ public sealed partial class App : Application
             case "workbench.uiLanguage":
                 Settings.Language = EffectiveLanguage();
                 Workbench.SetLanguage(Settings.Language);
+                EditorFontFallbacks.Shared.UseLanguage(Settings.Language);
                 Loc.SetLanguage(Settings.Language);
                 foreach (var w in _windows) w.ApplyTexts();
                 break;

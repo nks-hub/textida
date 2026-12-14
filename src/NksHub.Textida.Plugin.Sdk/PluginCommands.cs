@@ -6,7 +6,7 @@ namespace NksHub.Textida.PluginSdk;
 
 /// <summary>
 /// One <c>command/execute</c> request of the editor. <see cref="DocumentId"/> and <see cref="Revision"/> name the document and the revision the command was started on
-/// (null for a command that has no document); <see cref="Language"/> is the language of the editor (cs, en, sk, de) for the texts the plugin shows.
+/// (null for a command that has no document); <see cref="Language"/> is the language of the editor (cs, en, sk, de, zh-CN) for the texts the plugin shows.
 /// </summary>
 public sealed record CommandContext(string Command, string? DocumentId, long? Revision, string Language, JsonElement Parameters)
 {

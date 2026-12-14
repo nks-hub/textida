@@ -24,7 +24,7 @@ Performance tests, NativeAOT publishing and the platform packages are described 
 - Keep one change per pull request. For a larger feature, open an issue first so the approach can be agreed before you write it.
 - Commit messages follow Conventional Commits on one line, as in the existing history: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`.
 - Add or update tests for the behaviour you change, and run the tests above before you open the pull request.
-- The user interface is translated into English, Czech, Slovak and German (`src/NksHub.Textida.App/Strings/` and `src/NksHub.Textida.Workbench/Resources/strings.*.json`). A new key has to be in every language file; `LocalizationTests` fails otherwise. If you cannot translate a text, use English and say so in the pull request.
+- The user interface is translated into English, Czech, Slovak, German and Simplified Chinese (`src/NksHub.Textida.App/Strings/` and `src/NksHub.Textida.Workbench/Resources/strings.*.json`). A new key has to be in every language file; `LocalizationTests` fails otherwise. If you cannot translate a text, use English and say so in the pull request.
 - For a change in the user interface, attach a screenshot of the running editor with a sample document.
 - Do not add code, resources or files taken from PSPad. `dotnet run tools/CheckCleanRoom.cs` fails when a tracked file matches a file of the PSPad distribution, and the release build runs it.
 

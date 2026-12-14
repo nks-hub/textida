@@ -212,7 +212,8 @@
             "cs",
             "en",
             "sk",
-            "de"
+            "de",
+            "zh-CN"
           ],
           "description": "Interface language. Language of menus and messages. Auto follows the system.",
           "x-scope": "application"

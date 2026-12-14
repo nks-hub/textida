@@ -173,6 +173,17 @@
     { "language": "de", "area": "dialogs", "reviewer": "OPEN", "reviewedOn": "" },
     { "language": "de", "area": "panels", "reviewer": "OPEN", "reviewedOn": "" },
     { "language": "de", "area": "plugins", "reviewer": "OPEN", "reviewedOn": "" },
-    { "language": "de", "area": "windows-and-tools", "reviewer": "OPEN", "reviewedOn": "" }
+    { "language": "de", "area": "windows-and-tools", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "menus", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "palette", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "settings", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "status-bar", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "accessible-names", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "errors", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "recovery-and-updates", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "dialogs", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "panels", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "plugins", "reviewer": "OPEN", "reviewedOn": "" },
+    { "language": "zh-CN", "area": "windows-and-tools", "reviewer": "OPEN", "reviewedOn": "" }
   ]
 }
