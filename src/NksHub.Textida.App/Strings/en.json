@@ -2230,6 +2230,8 @@
   "update.unavailable": "Automatic updates are unavailable for this installation.",
   "update.packageManager": "This installation is managed by apt. Update it through your package manager.",
   "update.failed": "Update failed: {reason}",
+  "update.stillRunning": "Textida is still running in another process. End it in Task Manager and try the update again.",
+  "update.notInstalled": "The update was not installed, you still have version {version}. Try it again or download the installer.",
   "update.available": "Textida {version} is available, you have {current}. Open documents are kept. Textida restarts to install it, and the current version stays for Return to the Previous Version.",
   "update.install": "Install and restart",
   "update.progress": "Downloading Textida {version}: {done} of {total} MB ({percent} %)",

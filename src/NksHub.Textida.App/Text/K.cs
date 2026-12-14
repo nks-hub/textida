@@ -2774,6 +2774,8 @@ public static partial class K
     public const string UpdateNotConfigured = "update.notConfigured";
     public const string UpdateUnavailable = "update.unavailable";
     public const string UpdateFailed = "update.failed";
+    public const string UpdateStillRunning = "update.stillRunning";
+    public const string UpdateNotInstalled = "update.notInstalled";
     public const string UpdateAvailable = "update.available";
     public const string UpdateInstall = "update.install";
     public const string UpdateProgress = "update.progress";

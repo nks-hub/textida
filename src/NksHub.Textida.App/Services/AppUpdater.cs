@@ -10,7 +10,7 @@ namespace NksHub.Textida.App.Services;
 /// <summary>The one build the signed feed offers: <paramref name="Url"/> may be relative to the feed; <paramref name="Sha256"/> is hex, <paramref name="Size"/> in bytes.</summary>
 internal sealed record UpdateRelease(string Version, string Rid, string Url, string Sha256, long Size);
 
-internal enum UpdateError { NotConfigured, Network, BadFeed, BadSignature, WrongSystem, BadPackage, NoPrevious }
+internal enum UpdateError { NotConfigured, Network, BadFeed, BadSignature, WrongSystem, BadPackage, NoPrevious, StillRunning }
 
 internal sealed class UpdateException(UpdateError error, string message, Exception? inner = null) : Exception(message, inner)
 {
@@ -241,6 +241,28 @@ internal sealed partial class AppUpdater(HttpClient http, string feedUrl, string
         if (UninstallKey is not null) { start.ArgumentList.Add("-UninstallKey"); start.ArgumentList.Add(UninstallKey); }
         if (restart) start.ArgumentList.Add("-Restart");
         return Process.Start(start)!;
+    }
+
+    /// <summary>Seconds an update waits for other Textida processes of the installation to end. Decided: a closed editor was measured to need up to 12 s until its process ended.</summary>
+    public const int DefaultOtherProcessSeconds = 20;
+
+    /// <summary>The wait of <see cref="WaitForOtherProcessesAsync"/>; tests set a short one.</summary>
+    public TimeSpan OtherProcessWait { get; init; } = TimeSpan.FromSeconds(DefaultOtherProcessSeconds);
+
+    /// <summary>
+    /// Waits until this is the only process that runs the installed program. The setup refuses to move the folders while another one does, and the editor is closed by then, so nobody would see why.
+    /// Such a process is mostly an editor that was closed a moment ago: it lets a new one start before it has ended itself. Only Windows needs this, the other systems exchange folders in use.
+    /// </summary>
+    public async Task WaitForOtherProcessesAsync(CancellationToken cancel)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var exe = Path.Combine(InstallDir, "Textida.exe");
+        var waited = Stopwatch.StartNew();
+        while (Install.Installer.ProgramIsRunning(exe, except: Environment.ProcessId))
+        {
+            if (waited.Elapsed >= OtherProcessWait) throw new UpdateException(UpdateError.StillRunning, "Another Textida process still runs from the installation folder.");
+            await Task.Delay(100, cancel);
+        }
     }
 
     /// <summary>The page a user can download the package from by hand: the release page of the package address on GitHub, else the releases page of the project.</summary>

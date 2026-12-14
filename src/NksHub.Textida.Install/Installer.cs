@@ -361,13 +361,16 @@ public sealed class Installer(SystemLocations locations)
         foreach (var sub in Directory.GetDirectories(from)) CopyTree(sub, Path.Combine(to, Path.GetFileName(sub)));
     }
 
-    private static bool ProgramIsRunning(string exe)
+    private static bool ProgramIsRunning(string exe) => ProgramIsRunning(exe, except: 0);
+
+    /// <summary>Whether a process of this user runs <paramref name="exe"/>; the process with the id <paramref name="except"/> does not count.</summary>
+    public static bool ProgramIsRunning(string exe, int except)
     {
         foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ProgramFile)))
         {
             using (process)
             {
-                try { if (string.Equals(process.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase)) return true; }
+                try { if (process.Id != except && string.Equals(process.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase)) return true; }
                 catch (Exception e) when (e is Win32Exception or InvalidOperationException) { /* a process of another user, or one that just ended */ }
             }
         }

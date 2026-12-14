@@ -171,6 +171,7 @@ internal sealed partial class MainWindow
             });
             ShowNotice(UpdateProgressKey, Loc.Get(K.UpdateInstalling, ("version", release.Version)));
             var staged = await Task.Run(() => updater.Stage(zip, release));
+            await updater.WaitForOtherProcessesAsync(CancellationToken.None);
             if (!DocumentsAreSafe()) return;
             try { File.WriteAllText(UpdatedFromFile, current); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* only the confirmation after the restart is lost */ }
             updater.Switch(staged, restart: true);
@@ -203,11 +204,14 @@ internal sealed partial class MainWindow
     private void ReportUpdateFailure(UpdateRelease release, Exception e)
     {
         _app.Output.Append(OutputChannel.Tasks, Loc.Get(K.UpdateTitle), e.ToString());
-        ShowNotice(UpdateFailedKey, Loc.Get(K.UpdateFailed, ("reason", e.Message)), [(Loc.Get(K.UpdateReleasePage), () => _ = OpenInBrowserAsync(new Uri(AppUpdater.ReleasePage(release))))], warning: true);
+        ShowNotice(UpdateFailedKey, Loc.Get(K.UpdateFailed, ("reason", Reason(e))), [(Loc.Get(K.UpdateReleasePage), () => _ = OpenInBrowserAsync(new Uri(AppUpdater.ReleasePage(release))))], warning: true);
     }
 
+    private static string Reason(Exception e) => e is UpdateException { Error: UpdateError.StillRunning } ? Loc.Get(K.UpdateStillRunning) : e.Message;
+
     /// <summary>
-    /// After a restart into a new version: tells where the update came from and offers the release notes. Also removes download folders that an earlier run left behind (older than a day).
+    /// After a restart into a new version: tells where the update came from and offers the release notes. A start with the old version means the switch failed while no window was open to say so,
+    /// so it is said now. Also removes download folders that an earlier run left behind (older than a day).
     /// </summary>
     internal void AnnounceUpdateResult()
     {
@@ -223,7 +227,13 @@ internal sealed partial class MainWindow
             var from = File.ReadAllText(UpdatedFromFile).Trim();
             File.Delete(UpdatedFromFile);
             var to = AppUpdater.InstalledVersion(AppUpdater.InstallationFolder(AppContext.BaseDirectory));
-            if (from.Length == 0 || from == to) return;
+            if (from.Length == 0) return;
+            if (from == to)
+            {
+                ShowNotice(UpdateFailedKey, Loc.Get(K.UpdateNotInstalled, ("version", to)),
+                    [(Loc.Get(K.UpdateReleasePage), () => _ = OpenInBrowserAsync(new Uri("https://github.com/nks-hub/textida/releases/latest")))], warning: true);
+                return;
+            }
             ShowNotice("update:done", Loc.Get(K.UpdateDone, ("from", from), ("to", to)),
                 [(Loc.Get(K.UpdateNotes), () => _ = OpenInBrowserAsync(new Uri($"https://github.com/nks-hub/textida/releases/tag/v{to}")))]);
         }
@@ -240,11 +250,16 @@ internal sealed partial class MainWindow
         var previous = AppUpdater.InstalledVersion(updater.PreviousDir);
         int answer = await _app.Dialogs.ChooseAsync(this, new ChoiceRequest(Loc.Get(K.UpdateReturnTitle), Loc.Get(K.UpdateReturnAsk, ("version", previous)),
             [new DialogButton(Loc.Get(K.UpdateReturn), IsDefault: true), new DialogButton(Loc.Get(K.DialogCancel), IsCancel: true)], HelpTopic: "help.updates"));
-        if (answer != 0 || !DocumentsAreSafe()) return;
-        try { updater.Rollback(restart: true); }
+        if (answer != 0) return;
+        try
+        {
+            await updater.WaitForOtherProcessesAsync(CancellationToken.None);
+            if (!DocumentsAreSafe()) return;
+            updater.Rollback(restart: true);
+        }
         catch (Exception e) when (e is UpdateException or Win32Exception or IOException)
         {
-            SetStatusMessage(Loc.Get(K.UpdateFailed, ("reason", e.Message)));
+            SetStatusMessage(Loc.Get(K.UpdateFailed, ("reason", Reason(e))));
             return;
         }
         _app.Exit();

@@ -2,6 +2,11 @@
 
 The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15, the macOS app has a Developer ID signature and Apple notarization.
 
+## Unreleased
+
+- On Windows, an update from the editor now waits up to 20 seconds for another Textida process of the same installation to end. A process that a closed window had left behind for a few seconds used to stop the update, and Textida started again in the old version without saying why.
+- If an update is not installed, the next start says so and offers the download page.
+
 ## [0.1.16] - 2026-12-12
 
 - Switch between decompiled C#, Text and Hex in the same [.NET assembly tab](https://textida.nks-hub.cz/en/wiki/dll). Text and Hex show the original file bytes. All three views are read-only.

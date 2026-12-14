@@ -216,6 +216,39 @@ public class AppUpdaterTests : IDisposable
         Assert.Equal(["--rollback", "--dir", _dir, "--wait-pid", "4321", "--temp-copy"], helper.StartInfo.ArgumentList);
     }
 
+    /// <summary>A process that runs the Textida.exe of the install folder for <paramref name="seconds"/>, like an editor that was closed and has not ended yet.</summary>
+    internal static Process StartLingering(string dir, int seconds)
+    {
+        var exe = Path.Combine(dir, "Textida.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe, overwrite: true);
+        return Process.Start(new ProcessStartInfo(exe, ["-n", (seconds + 1).ToString(), "127.0.0.1"]) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() })!;
+    }
+
+    [Fact]
+    public async Task The_switch_waits_for_a_closed_editor_whose_process_has_not_ended_yet()
+    {
+        using var closing = StartLingering(_dir, seconds: 2);
+
+        await Updater().WaitForOtherProcessesAsync(CancellationToken.None);
+
+        Assert.True(closing.HasExited);
+    }
+
+    [Fact]
+    public async Task Another_process_that_stays_is_named_as_the_reason_after_the_wait()
+    {
+        using var other = StartLingering(_dir, seconds: 60);
+        try
+        {
+            var updater = new AppUpdater(new HttpClient(), _server.Base + "feed.json", PublicKey, _dir) { OtherProcessWait = TimeSpan.FromMilliseconds(300) };
+
+            var error = await Assert.ThrowsAsync<UpdateException>(() => updater.WaitForOtherProcessesAsync(CancellationToken.None));
+
+            Assert.Equal(UpdateError.StillRunning, error.Error);
+        }
+        finally { other.Kill(); other.WaitForExit(); }
+    }
+
     [Fact]
     public void The_setup_program_alone_is_enough_for_the_update_and_without_either_there_is_none()
     {
@@ -523,6 +556,52 @@ public class AppUpdaterWindowTests : IDisposable
         Assert.Contains(w.Notices, n => n.Message.StartsWith(Loc.Get(K.UpdateFailed, ("reason", "")).TrimEnd())); // the package is not on the server: the install ran and reported
         w.Close();
         await w.AutoCheckTask;
+    }
+
+    [AvaloniaFact]
+    public async Task An_install_that_another_process_blocks_keeps_the_editor_open_and_says_why()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "the per-user install is Windows only");
+        var dir = Path.Combine(_temp.Path, "Textida");
+        var pack = Directory.CreateDirectory(Path.Combine(_temp.Path, "pack")).FullName;
+        foreach (var (name, text) in new[] { ("Textida.exe", "new"), ("Setup.ps1", ""), ("version.txt", "1.1.0") }) File.WriteAllText(Path.Combine(pack, name), text);
+        var zip = Path.Combine(_temp.Path, "p.zip");
+        ZipFile.CreateFromDirectory(pack, zip);
+        var bytes = File.ReadAllBytes(zip);
+        var (_, w, dialogs) = Open(checkOnStart: false);
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        _server.Routes["/feed.json"] = Encoding.UTF8.GetBytes(AppUpdater.CreateFeed(key, new UpdateRelease("1.1.0", AppUpdater.CurrentRid, "p.zip", Convert.ToHexString(SHA256.HashData(bytes)), bytes.Length)));
+        _server.Routes["/p.zip"] = bytes;
+        w.UpdaterOverride = new AppUpdater(new HttpClient(), _server.Base + "feed.json", Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), dir) { OtherProcessWait = TimeSpan.FromMilliseconds(300) };
+        dialogs.Answers.Enqueue(0);
+        using var other = AppUpdaterTests.StartLingering(dir, seconds: 60);
+        try
+        {
+            w.CheckForUpdates();
+            await w.UpdateTask;
+        }
+        finally { other.Kill(); other.WaitForExit(); }
+
+        var bar = Assert.Single(w.Notices);
+        Assert.Equal(Loc.Get(K.UpdateFailed, ("reason", Loc.Get(K.UpdateStillRunning))), bar.Message);
+        Assert.Equal("1.0.0", AppUpdater.InstalledVersion(dir));
+        w.Close();
+    }
+
+    [AvaloniaFact]
+    public void A_restart_into_the_old_version_after_an_update_is_reported()
+    {
+        var (app, w, _) = Open(checkOnStart: false);
+        var current = AppUpdater.InstalledVersion(AppUpdater.InstallationFolder(AppContext.BaseDirectory));
+        File.WriteAllText(Path.Combine(app.ProfileDirectory, "updated-from.txt"), current);
+
+        w.AnnounceUpdateResult();
+
+        Assert.Equal(Loc.Get(K.UpdateNotInstalled, ("version", current)), Assert.Single(w.Notices).Message);
+        w.DismissNotice("update:failed");
+        w.AnnounceUpdateResult(); // said once
+        Assert.Empty(w.Notices);
+        w.Close();
     }
 
     [AvaloniaFact]

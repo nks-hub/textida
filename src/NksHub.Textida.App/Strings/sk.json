@@ -2279,6 +2279,8 @@
   "update.unavailable": "Automatické aktualizácie nie sú pre túto inštaláciu dostupné.",
   "update.packageManager": "Túto inštaláciu spravuje apt. Aktualizujte ju cez správcu balíkov.",
   "update.failed": "Aktualizácia zlyhala: {reason}",
+  "update.stillRunning": "Textida beží ešte v inom procese. Ukončite ho v Správcovi úloh a skúste aktualizáciu znova.",
+  "update.notInstalled": "Aktualizácia sa nenainštalovala, máte stále verziu {version}. Skúste ju znova alebo si stiahnite inštalátor.",
   "update.available": "Je k dispozícii Textida {version}, máte {current}. Otvorené dokumenty zostanú. Textida sa kvôli inštalácii reštartuje a súčasná verzia zostane pre Návrat na predchádzajúcu verziu.",
   "update.install": "Nainštalovať a reštartovať",
   "update.progress": "Sťahujem Textidu {version}: {done} z {total} MB ({percent} %)",
