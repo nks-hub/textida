@@ -3420,7 +3420,7 @@ Odhad etapy 10,5–16 ČT, **neúplný**: pochází z doby před R10 a nemá dol
   - **Umístění:** jádro, texty jako data
   - **Stav 28. 10. 2026 (odpoledne):** částečně. Každý příkaz registru má v nápovědě kroky ve 4 jazycích, 86 hlášení doslovně; testy prošly. Zbývá ověření na buildu 1.0.
   - **Kontrola 6. 11. 2026:** v kódu nic nezbývá; zbývá kontrola na buildu 1.0.
-- [ ] **P9.2.4** Zjednodušená čínština (zh-CN) a angličtina pro neznámý jazyk systému
+- [x] **P9.2.4** Zjednodušená čínština (zh-CN) a angličtina pro neznámý jazyk systému
   - **Co a proč:** Požadavek uživatele z GitHubu (issue 2) a pokyn majitele 14. 12. 2026 „při neznámém má spadnout na English, čínštinu přidej“. Do teď se Textida na systému v jazyce, který nemá, spustila česky; instalátor už angličtinu používá.
   - **Funkce:** žádná (rozšíření P9.2.2)
   - **Kroky:**
@@ -3431,6 +3431,7 @@ Odhad etapy 10,5–16 ČT, **neúplný**: pochází z doby před R10 a nemá dol
   - **Závisí na:** P9.2.2
   - **Odhad:** bez odhadu
   - **Umístění:** jádro, texty jako data
+  - **Ověření 15. 12. 2026:** hotovo. 4 198 textů (rozhraní, příkazy, přibalené pluginy, instalátor), výběr jazyka v `SystemLanguage` společný pro editor i instalátor, písmo pro zjednodušenou čínštinu i na systému v jiném jazyce; brány překladů, přístupnosti a instalátoru prošly, okna zkontrolovaná na vykreslených obrázcích. Rodilý mluvčí texty nečetl, záznamy v `TranslationReview.json` jsou OPEN.
 
 ### P9.3 Náhledy a export
 
@@ -3586,7 +3587,7 @@ Kap. 6 tyto funkce 1.0 do žádné etapy nezařazuje; jsou tu, protože patří 
   - **Umístění:** jádro
   - **Stav 27. 10. 2026 (noc):** částečně. Podmenu Zvláštní otevření v Soubor, v paletě a v kontextovém menu panelu: hex, s kódováním, jen pro čtení, nová kopie, složka v systému, výchozí aplikace, znovu otevřít zavřenou kartu; seznam variant v kódu jako OPEN. Chybí test spuštění systémového správce a výchozí aplikace.
   - **Ověření 28. 10. 2026 (odpoledne):** hotovo. spuštění správce souborů a výchozí aplikace v `SystemLauncher`, testy variant, cest, selhání a skutečného startu procesu prošly; `open`/`xdg-open` na Windows spustit nejdou.
-- [ ] **P9.5.4** Zavřít složku
+- [x] **P9.5.4** Zavřít složku
   - **Co a proč:** Požadavek uživatele z GitHubu (issue 1): otevřená složka nejde z panelu Soubory zavřít, jen ruční úpravou `recent.json`.
   - **Funkce:** F007
   - **Kroky:**
@@ -3596,6 +3597,7 @@ Kap. 6 tyto funkce 1.0 do žádné etapy nezařazuje; jsou tu, protože patří 
   - **Závisí na:** P9.5.1
   - **Odhad:** bez odhadu
   - **Umístění:** jádro
+  - **Ověření 15. 12. 2026:** hotovo. Testy v `NavigationTests` a `WorkspaceAppTests`: zavření z menu, palety a obou místních nabídek, dvě okna, projekt s více složkami, návrat složky po přepnutí panelu a po novém startu.
 
 ### P9.6 Distribuce a aktualizace
 

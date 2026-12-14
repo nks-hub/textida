@@ -2,6 +2,12 @@
 
 The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15, the macOS app has a Developer ID signature and Apple notarization.
 
+## [0.1.18] - 2026-12-15
+
+- **Close Folder** in the File menu, below Open Folder, closes the folder in the Files panel and the next start does not open it again. The command is also in the palette and in the menu of the folder name at the top of the panel. In a panel with several folders, the right button on one of them closes only that one. Open files stay open.
+- The interface and the Windows installer are available in Simplified Chinese (zh-CN). A system in the simplified script gets it automatically. The help (F1) is in English there.
+- On a system in a language that Textida does not have, it now starts in English instead of Czech.
+
 ## [0.1.17] - 2026-12-14
 
 - On Windows, an update from the editor now waits up to 20 seconds for another Textida process of the same installation to end. A process that a closed window had left behind for a few seconds used to stop the update, and Textida started again in the old version without saying why. The wait is in the editor that starts the update, so it helps from 0.1.17 on.
