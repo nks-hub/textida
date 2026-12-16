@@ -23,6 +23,7 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
     private readonly List<RpcId> _toolSubscriptions = [];
     private JsonRpcDispatcher? _rpc;
     private volatile bool _legacy;
+    private volatile bool _initialized;
     private volatile string? _clientName;
 
     /// <summary>The name the client gave in <c>clientInfo</c> (at <c>initialize</c>, or in the <c>_meta</c> of a request of the current protocol); null before it said any.</summary>
@@ -44,8 +45,8 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
 
     public void Close() => _ = _rpc?.DisposeAsync().AsTask();
 
-    /// <summary>True once the client has opened with <c>initialize</c>; a notification sent earlier would reach a client that has not asked for the server yet.</summary>
-    public bool IsInitialized => _legacy;
+    /// <summary>True after the client confirms that it is ready to receive notifications.</summary>
+    public bool IsInitialized => _initialized;
 
     public async Task SendNotificationAsync(string method, byte[] payload)
     {
@@ -72,7 +73,11 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
 
     public ValueTask HandleNotificationAsync(string method, JsonElement parameters)
     {
-        if (method == "notifications/initialized") peer?.Ready();
+        if (method == "notifications/initialized" && _legacy)
+        {
+            _initialized = true;
+            peer?.Ready();
+        }
         return ValueTask.CompletedTask;
     }
 
@@ -283,7 +288,7 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
     public void ToolsListChanged()
     {
         // Clients using initialize (2025-11-25) have no subscriptions/listen request.
-        if (_legacy) _ = SendNotificationAsync("notifications/tools/list_changed", DocumentApi.Obj(_ => { }));
+        if (IsInitialized) _ = SendNotificationAsync("notifications/tools/list_changed", DocumentApi.Obj(_ => { }));
         RpcId[] ids;
         lock (_gate) ids = [.. _toolSubscriptions];
         foreach (var id in ids) _ = Notify("notifications/tools/list_changed", id, _ => { });

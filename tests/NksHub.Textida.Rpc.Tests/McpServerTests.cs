@@ -288,6 +288,9 @@ public class McpServerTests
         await using var rig = Rig.Create(o => o with { ClientGate = _ => allowed });
         var init = await rig.RequestAsync("initialize", """{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"editor","version":"1"}}""");
         Assert.True(init.Result.GetProperty("capabilities").GetProperty("tools").GetProperty("listChanged").GetBoolean());
+        rig.Server.ClientsChanged();
+        await rig.RequestAsync("ping", "{}");
+        lock (rig.Notifications) Assert.Empty(rig.Notifications);
         await rig.SendAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
         Assert.Empty((await rig.RequestAsync("tools/list", "{}")).Result.GetProperty("tools").EnumerateArray());
         allowed = true;
