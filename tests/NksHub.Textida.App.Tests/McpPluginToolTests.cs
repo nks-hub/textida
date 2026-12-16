@@ -111,6 +111,25 @@ public class McpPluginToolTests : IDisposable
     private static IEnumerable<string> NamesOf(JsonElement reply) => reply.GetProperty("result").GetProperty("tools").EnumerateArray().Select(t => t.GetProperty("name").GetString()!);
 
     [AvaloniaFact]
+    public async Task Ending_two_shares_during_a_command_releases_the_document_when_the_command_finishes()
+    {
+        var plugins = _app.Plugins;
+        var tab = _w.NewDocument();
+        tab.Editor!.Document.Text = "alpha beta gamma";
+        var id = tab.Doc.Doc.Id;
+        plugins.Mcp.Share(_w, tab, revealSecrets: false);
+        plugins.Acp.Share(_w, tab);
+        Assert.True(plugins.Mcp.Unshare(id));
+        Assert.True(plugins.Documents.IsExposed(id));
+        var stats = plugins.RunTextToolAsync(_w, tab, "text.stats");
+        Assert.True(plugins.IsRunningOn(id));
+        Assert.True(plugins.Acp.Unshare(id));
+        Assert.True(plugins.Documents.IsExposed(id));
+        Assert.True(await Pump(stats));
+        Assert.False(plugins.Documents.IsExposed(id));
+    }
+
+    [AvaloniaFact]
     public async Task A_manifest_with_tools_but_without_the_permission_or_the_command_is_refused()
     {
         _dialogs.Answers.Enqueue(0);

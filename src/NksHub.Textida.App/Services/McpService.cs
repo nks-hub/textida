@@ -25,7 +25,10 @@ namespace NksHub.Textida.App.Services;
 internal sealed class McpService : IProposalReviewer, IAsyncDisposable
 {
     /// <param name="Withdrawn">Fires when the share ends; a proposal still waiting for the user is then withdrawn from the change review.</param>
-    private sealed record Shared(MainWindow Window, DocTab Tab, OpenDocument Open, Document Document, bool ExposedByUs, Action Replaced, CancellationTokenSource Withdrawn);
+    private sealed record Shared(MainWindow Window, OpenDocument Open, Document Document, Action Replaced, CancellationTokenSource Withdrawn)
+    {
+        public DocTab? Tab => Open.Doc != Document ? null : Window.Active is { } active && active.Doc == Open ? active : Open.Views.FirstOrDefault();
+    }
 
     private readonly PluginServices _plugins;
     private readonly string _channel;
@@ -268,7 +271,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
     private Task<ProposalDecision?> ProposeIdeDiffAsync(MainWindow window, IdeDiffRequest request, CancellationToken cancellation)
     {
         var shared = FindShared(window, request.OldPath) ?? (request.NewPath is { } other ? FindShared(window, other) : null);
-        if (shared is null || !_plugins.Permissions.IsGranted(McpServer.ClientId, DocumentPermissions.EditPropose, GrantScope.OfDocument(shared.Document.Id)))
+        if (shared?.Tab is not { } tab || !_plugins.Permissions.IsGranted(McpServer.ClientId, DocumentPermissions.EditPropose, GrantScope.OfDocument(shared.Document.Id)))
             throw new IdeDiffRefusedException("The file is not open in this window of the editor, or the user has not shared it with the agent.");
         var doc = shared.Document;
         if (SecretValues.IsSecretFile(doc.SecretsPath)) throw new IdeDiffRefusedException("This file holds secret values that were hidden from the agent; it cannot be changed through the editor.");
@@ -284,7 +287,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         return Review(shared, change);
 
         async Task<ProposalDecision?> Review(Shared s, FileChange c) =>
-            await s.Window.ShowProposalAsync(Guid.NewGuid().ToString("N"), Loc.Get(K.IdeProposal, ("file", s.Tab.Title)), "ide:claude", s.Tab, c, cancellation);
+            await s.Window.ShowProposalAsync(Guid.NewGuid().ToString("N"), Loc.Get(K.IdeProposal, ("file", tab.Title)), "ide:claude", tab, c, cancellation);
     }
 
     private Shared? FindShared(MainWindow window, string path)
@@ -319,15 +322,14 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
     {
         var document = tab.Doc.Doc;
         if (IsShared(tab)) Unshare(document.Id);
-        bool own = !_plugins.Documents.IsExposed(document.Id);
-        if (own) _plugins.Documents.Expose(document, tab.Surface is { } surface ? surface.ByteSelections : null);
+        _plugins.RetainDocument(tab.Doc);
         var scope = GrantScope.OfDocument(document.Id);
         _plugins.Permissions.Grant(McpServer.ClientId, DocumentPermissions.Read, scope);
         _plugins.Permissions.Grant(McpServer.ClientId, DocumentPermissions.EditPropose, scope);
         if (revealSecrets) _plugins.Permissions.Grant(McpServer.ClientId, DocumentPermissions.SecretsReveal, scope);
         Action replaced = () => Unshare(document.Id); // a reload makes a new document, which the user has not shared
         tab.Doc.Replaced += replaced;
-        lock (_gate) _shared[document.Id] = new Shared(window, tab, tab.Doc, document, own, replaced, new CancellationTokenSource());
+        lock (_gate) _shared[document.Id] = new Shared(window, tab.Doc, document, replaced, new CancellationTokenSource());
         RefreshIdeFolders(window);
         if (window.Active == tab) ActiveTabChanged(window, tab);
     }
@@ -345,7 +347,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         foreach (var permission in new[] { DocumentPermissions.SecretsReveal, DocumentPermissions.EditPropose, DocumentPermissions.Read })
             _plugins.Permissions.Revoke(McpServer.ClientId, permission, scope);
         shared.Withdrawn.Cancel(); // not disposed: a review that is just starting may still read its token
-        if (shared.ExposedByUs && _plugins.Documents.IsExposed(document) && !_plugins.IsRunningOn(document) && !_plugins.Acp.IsSharedDocument(document)) _plugins.Documents.Withdraw(shared.Document);
+        _plugins.ReleaseDocument(shared.Document);
         RefreshIdeFolders(shared.Window);
         return true;
     }
@@ -370,7 +372,8 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         Shared? shared;
         lock (_gate) _shared.TryGetValue(document, out shared);
         if (shared is null) return;
-        await Dispatcher.UIThread.InvokeAsync(() => _plugins.IndexSymbolsAsync(shared.Window, shared.Tab, reveal: false)).WaitAsync(cancellation);
+        await Dispatcher.UIThread.InvokeAsync(() => shared.Tab is { } tab && !shared.Withdrawn.IsCancellationRequested
+            ? _plugins.IndexSymbolsAsync(shared.Window, tab, reveal: false) : Task.FromResult(false)).WaitAsync(cancellation);
     }
 
     /// <summary>
@@ -383,7 +386,10 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         lock (_gate) _shared.TryGetValue(proposal.DocumentId, out shared);
         if (shared is null) return new ReviewOutcome(ProposalStatus.Stale);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, shared.Withdrawn.Token);
-        var decision = await Dispatcher.UIThread.InvokeAsync(() => shared.Window.ReviewPluginProposalAsync(proposal, shared.Tab, Guid.NewGuid().ToString("N"), linked.Token));
+        string id = Guid.NewGuid().ToString("N");
+        var decision = await Dispatcher.UIThread.InvokeAsync(() => shared.Tab is { } tab
+            ? shared.Window.ReviewPluginProposalAsync(proposal, tab, id, linked.Token)
+            : Task.FromResult(new ProposalDecision(id, ProposalOutcome.Rejected, 0, proposal.Edits.Count)));
         return decision.Outcome switch
         {
             ProposalOutcome.Applied or ProposalOutcome.Partial => new ReviewOutcome(ProposalStatus.Applied, await Dispatcher.UIThread.InvokeAsync(() => shared.Tab.Doc.Doc.Revision)),
