@@ -3,12 +3,12 @@ using NksHub.Textida.PluginHost.Documents;
 namespace NksHub.Textida.PluginHost.Mcp;
 
 /// <summary>How a proposal an assistant made ended up. <see cref="Stale"/>: the text it touched changed before the user decided, so it could not be applied.</summary>
-public enum ProposalStatus { Pending, Applied, Rejected, Stale, Failed }
+public enum ProposalStatus { Pending, Applied, Rejected, Stale, Failed, Partial }
 
-public sealed record ProposalEntry(string Id, Guid Document, long Revision, int Edits, string? Title, ProposalStatus Status, long? AppliedRevision);
+public sealed record ProposalEntry(string Id, Guid Document, long Revision, int Edits, string? Title, ProposalStatus Status, long? AppliedRevision, int? Accepted = null);
 
 /// <summary>What the user decided about a proposal; <paramref name="Revision"/> is the document revision after it was applied.</summary>
-public readonly record struct ReviewOutcome(ProposalStatus Status, long? Revision = null);
+public readonly record struct ReviewOutcome(ProposalStatus Status, long? Revision = null, int? Accepted = null);
 
 /// <summary>Shows a proposal to the user (as a diff) and reports the decision.</summary>
 public interface IProposalReviewer
@@ -40,7 +40,8 @@ public sealed class ProposalLedger(int capacity)
     {
         lock (_gate)
         {
-            if (_entries.TryGetValue(id, out var entry)) _entries[id] = entry with { Status = outcome.Status, AppliedRevision = outcome.Revision };
+            if (_entries.TryGetValue(id, out var entry))
+                _entries[id] = entry with { Status = outcome.Status, AppliedRevision = outcome.Revision, Accepted = outcome.Accepted };
         }
     }
 

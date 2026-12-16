@@ -309,7 +309,11 @@ public class McpAppTests : IDisposable
         Assert.Equal("ALPHA beta gamma\n", tab.Editor!.Document.Text);
         var status = await Pump(client.ToolAsync("editor_get_change_status", $"{{\"proposal\":\"{id}\"}}"), "status");
         Assert.False(status.IsError, status.Text);
-        Assert.Equal("partial", JsonDocument.Parse(status.Text).RootElement.GetProperty("status").GetString());
+        var result = JsonDocument.Parse(status.Text).RootElement;
+        Assert.Equal("partial", result.GetProperty("status").GetString());
+        Assert.Equal(1, result.GetProperty("accepted").GetInt32());
+        Assert.Equal(2, result.GetProperty("edits").GetInt32());
+        Assert.Equal(doc.Revision, result.GetProperty("appliedRevision").GetInt64());
     }
 
     [AvaloniaFact]

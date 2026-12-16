@@ -164,7 +164,7 @@ internal static class McpTools
                 "\"document\",\"revision\",\"edits\""),
             false, PrepareChanges),
         new("editor_get_change_status", "Status of a proposal",
-            "Tells what became of a proposal: pending (the user has not decided), applied, rejected, stale (the text it touched changed first) or failed.",
+            "Returns pending, applied, partial, rejected, stale or failed. 'accepted' counts accepted edits out of 'edits'. For a partial result, read the document again before proposing further changes.",
             Schema("\"proposal\":{\"type\":\"string\"}", "\"proposal\""), true, ChangeStatus),
         new("editor_outline", "Outline of a document",
             "Lists the symbols (headings, functions, keys) of a shared document, also with unsaved changes: name, kind, parent and byte range. 'current' is false when the document changed after the outline was made.",
@@ -506,6 +506,7 @@ internal static class McpTools
             WriteId(w, entry.Document);
             w.WriteNumber("revision", entry.Revision);
             w.WriteNumber("edits", entry.Edits);
+            if (entry.Accepted is { } accepted) w.WriteNumber("accepted", accepted);
             if (entry.AppliedRevision is { } applied) w.WriteNumber("appliedRevision", applied);
         }));
     }

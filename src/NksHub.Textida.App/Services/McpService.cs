@@ -374,7 +374,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
     }
 
     /// <summary>
-    /// The user sees the proposal in the change review of the window that shows the tab, the same one the proposals of plugins use, and decides; a partly accepted one counts as applied.
+    /// The change review lets the user accept individual edits. A partial decision tells the client to reread the document.
     /// Taking the tab back or switching the server off withdraws a proposal that is still waiting: nothing is written and it counts as rejected.
     /// </summary>
     public async ValueTask<ReviewOutcome> ReviewAsync(EditProposal proposal, CancellationToken cancellation)
@@ -386,8 +386,10 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         var decision = await Dispatcher.UIThread.InvokeAsync(() => shared.Window.ReviewPluginProposalAsync(proposal, shared.Tab, Guid.NewGuid().ToString("N"), linked.Token));
         return decision.Outcome switch
         {
-            ProposalOutcome.Applied or ProposalOutcome.Partial => new ReviewOutcome(ProposalStatus.Applied, await Dispatcher.UIThread.InvokeAsync(() => shared.Tab.Doc.Doc.Revision)),
-            ProposalOutcome.Rejected => new ReviewOutcome(ProposalStatus.Rejected),
+            ProposalOutcome.Applied or ProposalOutcome.Partial => new ReviewOutcome(
+                decision.Outcome == ProposalOutcome.Partial ? ProposalStatus.Partial : ProposalStatus.Applied,
+                await Dispatcher.UIThread.InvokeAsync(() => shared.Document.Revision), decision.Accepted),
+            ProposalOutcome.Rejected => new ReviewOutcome(ProposalStatus.Rejected, Accepted: 0),
             ProposalOutcome.Stale => new ReviewOutcome(ProposalStatus.Stale),
             _ => new ReviewOutcome(ProposalStatus.Failed),
         };
