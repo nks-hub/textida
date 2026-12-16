@@ -1,4 +1,6 @@
+using System.Text;
 using System.Text.Json;
+using NksHub.Textida.Core.Encodings;
 using NksHub.Textida.PluginHost.Documents;
 using NksHub.Textida.Rpc;
 
@@ -147,8 +149,8 @@ internal static class McpTools
             Schema(DocumentProperty + ",\"start\":{\"type\":\"integer\",\"minimum\":0},\"end\":{\"type\":\"integer\",\"minimum\":0},\"startLine\":{\"type\":\"integer\",\"minimum\":0},\"endLine\":{\"type\":\"integer\",\"minimum\":0}," + RevisionProperty, "\"document\""),
             true, ReadRange),
         new("editor_search", "Search in a document",
-            "Finds literal, case-sensitive text in one shared document and returns each match with its byte offsets, its line and a short snippet around it. The text itself is not returned beyond the snippets.",
-            Schema(DocumentProperty + ",\"text\":{\"type\":\"string\",\"minLength\":1},\"maxResults\":{\"type\":\"integer\",\"minimum\":1}", "\"document\",\"text\""),
+            "Finds literal, case-sensitive text and returns byte offsets, line numbers and snippets. To continue a truncated search, pass 'next' as 'start' with the returned revision.",
+            Schema(DocumentProperty + ",\"text\":{\"type\":\"string\",\"minLength\":1},\"maxResults\":{\"type\":\"integer\",\"minimum\":1},\"start\":{\"type\":\"integer\",\"minimum\":0}," + RevisionProperty, "\"document\",\"text\""),
             true, Search),
         new("editor_get_selection", "Cursor and selection",
             "Tells where the user's cursor and selection are in a shared document: for each selection its byte range (anchor and caret), the line it starts on and its text, which is cut at the size limit. " +
@@ -309,17 +311,23 @@ internal static class McpTools
         var id = McpToolContext.Document(args);
         var text = McpToolContext.Text(args, "text");
         int max = c.Count(args, "maxResults");
-        return c.AtRevisionAsync(id, args, revision => SearchAtAsync(c, id, text, max, revision));
+        long? from = McpToolContext.OptionalNumber(args, "start");
+        return c.AtRevisionAsync(id, args, revision => SearchAtAsync(c, id, text, max, revision, from));
     }
 
-    private static async Task<string> SearchAtAsync(McpToolContext c, Guid id, string text, int max, long revision)
+    private static async Task<string> SearchAtAsync(McpToolContext c, Guid id, string text, int max, long revision, long? from)
     {
         var info = await c.CallAsync(DocumentMethods.Info, id);
         long length = info.GetProperty("byteLength").GetInt64(), bom = info.GetProperty("bomLength").GetInt64();
-        var found = await c.CallAsync(DocumentMethods.Find, id, w => { w.WriteNumber("revision", revision); w.WriteString("text", text); });
-        var matches = found.GetProperty("matches").EnumerateArray().Take(max).ToList();
+        var found = await c.CallAsync(DocumentMethods.Find, id, w =>
+        {
+            w.WriteNumber("revision", revision);
+            w.WriteString("text", text);
+            if (from is { } offset) w.WriteNumber("start", offset);
+        });
+        var matches = found.GetProperty("matches");
         var rows = new List<(long Start, long End, int? Line, string Snippet)>();
-        foreach (var m in matches)
+        foreach (var m in matches.EnumerateArray().Take(max))
         {
             long start = m.GetProperty("start").GetInt64(), end = m.GetProperty("end").GetInt64();
             rows.Add((start, end, await LineOfAsync(c, id, revision, start), await SnippetAsync(c, id, revision, length, start, end, bom)));
@@ -329,7 +337,12 @@ internal static class McpTools
             WriteId(w, id);
             w.WriteNumber("revision", revision);
             WriteMatches(w, rows);
-            w.WriteBoolean("truncated", found.GetProperty("truncated").GetBoolean() || found.GetProperty("matches").GetArrayLength() > max);
+            bool truncated = found.GetProperty("truncated").GetBoolean() || matches.GetArrayLength() > max;
+            w.WriteBoolean("truncated", truncated);
+            if (matches.GetArrayLength() > max) w.WriteNumber("next", matches[max].GetProperty("start").GetInt64());
+            else if (found.GetProperty("next") is { ValueKind: JsonValueKind.Number } next) w.WriteNumber("next", next.GetInt64());
+            else if (truncated && rows.Count > 0) w.WriteNumber("next", rows[^1].Start + 1);
+            else w.WriteNull("next");
         });
     }
 
@@ -436,8 +449,10 @@ internal static class McpTools
                 if (edit.TryGetProperty("start", out _) || edit.TryGetProperty("end", out _)) throw new ToolArgumentException($"edits[{index}] has both 'find' and a range.");
                 var found = await c.CallAsync(DocumentMethods.Find, id, w => { w.WriteNumber("revision", revision); w.WriteString("text", find); });
                 var matches = found.GetProperty("matches");
+                if (found.GetProperty("truncated").GetBoolean())
+                    throw new ToolFailure($"edits[{index}]: the search was truncated. A unique match cannot be verified. Give start and end instead.");
                 if (matches.GetArrayLength() != 1)
-                    throw new ToolFailure($"edits[{index}]: the text to find occurs {(found.GetProperty("truncated").GetBoolean() ? "many" : matches.GetArrayLength().ToString())} times; it must occur exactly once. Add surrounding text or give start and end.");
+                    throw new ToolFailure($"edits[{index}]: the text to find occurs {matches.GetArrayLength()} times; it must occur exactly once. Add surrounding text or give start and end.");
                 resolved.Add((matches[0].GetProperty("start").GetInt64(), matches[0].GetProperty("end").GetInt64(), text));
             }
             else
@@ -553,25 +568,27 @@ internal static class McpTools
         {
             if (budget <= 0) { truncated = true; break; }
             var id = d.GetProperty("id").GetGuid();
-            var bom = d.GetProperty("bomLength").GetInt64();
             var rows = new List<(long, long, int?, string)>();
             long usedRevision = 0;
             await c.AtRevisionAsync(id, McpToolContext.NoArguments, async revision =>
             {
                 rows.Clear();
                 usedRevision = revision;
-                var length = (await c.CallAsync(DocumentMethods.Info, id)).GetProperty("byteLength").GetInt64();
+                var info = await c.CallAsync(DocumentMethods.Info, id);
+                var codec = TextCodec.ByName(info.GetProperty("codec").GetString()!);
+                if (codec is { IsLossy: true } && text.EnumerateRunes().Any(r => !codec.CanEncode(r.Value))) return "";
+                long length = info.GetProperty("byteLength").GetInt64(), bom = info.GetProperty("bomLength").GetInt64();
                 var found = await c.CallAsync(DocumentMethods.Find, id, w => { w.WriteNumber("revision", revision); w.WriteString("text", text); });
                 foreach (var m in found.GetProperty("matches").EnumerateArray())
                 {
-                    if (budget <= 0) { truncated = true; break; }
+                    if (rows.Count >= budget) { truncated = true; break; }
                     long start = m.GetProperty("start").GetInt64(), end = m.GetProperty("end").GetInt64();
                     rows.Add((start, end, await LineOfAsync(c, id, revision, start), await SnippetAsync(c, id, revision, length, start, end, bom)));
-                    budget--;
                 }
                 truncated |= found.GetProperty("truncated").GetBoolean();
                 return "";
             });
+            budget -= rows.Count;
             if (rows.Count > 0) results.Add((id, c.TitleOf(id, d), d.GetProperty("path"), usedRevision, rows));
         }
         return Json(w =>

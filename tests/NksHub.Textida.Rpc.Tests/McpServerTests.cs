@@ -425,6 +425,23 @@ public class McpServerTests
     }
 
     [Fact]
+    public async Task Search_resumes_after_empty_scans_and_result_limits_without_losing_overlaps()
+    {
+        await using var rig = Rig.Create(maxScanBytes: 4);
+        var doc = rig.Share(rig.NewDocument(Utf8("1234aaa")));
+        async Task<JsonElement> Page(long start) => (await rig.ToolAsync("editor_search",
+            rig.Args(doc, $"\"text\":\"aa\",\"start\":{start},\"maxResults\":1,\"revision\":0"))).Json;
+        var first = await Page(0);
+        Assert.Empty(first.GetProperty("matches").EnumerateArray());
+        var second = await Page(first.GetProperty("next").GetInt64());
+        Assert.Equal(4, second.GetProperty("matches")[0].GetProperty("start").GetInt64());
+        var last = await Page(second.GetProperty("next").GetInt64());
+        Assert.Equal(5, last.GetProperty("matches")[0].GetProperty("start").GetInt64());
+        Assert.False(last.GetProperty("truncated").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, last.GetProperty("next").ValueKind);
+    }
+
+    [Fact]
     public async Task A_second_occurrence_beyond_the_scan_limit_prevents_a_unique_replacement()
     {
         await using var rig = Rig.Create(maxScanBytes: 8);
