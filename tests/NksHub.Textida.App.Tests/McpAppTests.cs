@@ -290,6 +290,64 @@ public class McpAppTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Partial_acceptance_is_distinguishable_from_accepting_the_whole_proposal()
+    {
+        await SwitchOnAsync();
+        var tab = Open("partial.txt", "alpha beta gamma\n");
+        await ShareAsync(tab);
+        var client = NewClient();
+        var doc = tab.Doc.Doc;
+        var reply = await Pump(client.ToolAsync("editor_prepare_changes", $$"""
+            {"document":"{{doc.Id}}","revision":{{doc.Revision}},"edits":[{"find":"alpha","text":"ALPHA"},{"find":"gamma","text":"GAMMA"}]}
+            """), "proposal");
+        Assert.False(reply.IsError, reply.Text);
+        string id = JsonDocument.Parse(reply.Text).RootElement.GetProperty("proposal").GetString()!;
+        await Until(() => _w.ResultsView?.Rows.OfType<SearchResultsView.HunkRow>().Count() == 2, "both edits");
+        _w.ResultsView!.Rows.OfType<SearchResultsView.HunkRow>().Last().Selected = false;
+        _w.ApplyPlan();
+        await Until(() => _app.Plugins.Mcp.Ledger.Get(id)!.Status != ProposalStatus.Pending, "partial decision");
+        Assert.Equal("ALPHA beta gamma\n", tab.Editor!.Document.Text);
+        var status = await Pump(client.ToolAsync("editor_get_change_status", $"{{\"proposal\":\"{id}\"}}"), "status");
+        Assert.False(status.IsError, status.Text);
+        Assert.Equal("partial", JsonDocument.Parse(status.Text).RootElement.GetProperty("status").GetString());
+    }
+
+    [AvaloniaFact]
+    public async Task Selection_follows_the_remaining_view_after_the_shared_view_closes()
+    {
+        await SwitchOnAsync();
+        var tab = Open("split.txt", "alpha beta gamma\n");
+        tab.Editor!.Select(0, 5);
+        await ShareAsync(tab);
+        var split = Assert.IsType<DocTab>(_w.SplitView());
+        Assert.True(await _w.CloseTabAsync(tab));
+        _w.SelectTab(split);
+        split.Editor!.Select(6, 4);
+        Settle();
+        Assert.Equal("beta", split.Editor.SelectedText);
+        Assert.True(_app.Plugins.Mcp.IsShared(split));
+        var reply = await Pump(NewClient().ToolAsync("editor_get_selection", $"{{\"document\":\"{split.Doc.Doc.Id}\"}}"), "selection");
+        Assert.False(reply.IsError, reply.Text);
+        Assert.Equal("beta", JsonDocument.Parse(reply.Text).RootElement.GetProperty("selections")[0].GetProperty("text").GetString());
+    }
+
+    [AvaloniaFact]
+    public async Task Sharing_during_a_plugin_command_keeps_the_tab_visible_when_it_finishes()
+    {
+        await SwitchOnAsync();
+        var tab = Open("stats.txt", "alpha beta gamma\n");
+        Assert.False(_app.Plugins.Documents.IsExposed(tab.Doc.Doc.Id));
+        var stats = _app.Plugins.RunTextToolAsync(_w, tab, "text.stats");
+        Assert.True(_app.Plugins.IsRunningOn(tab.Doc.Doc.Id));
+        await ShareAsync(tab);
+        Assert.True(await Pump(stats, "statistics"));
+        Assert.True(_app.Plugins.Mcp.IsShared(tab));
+        var reply = await Pump(NewClient().ToolAsync("editor_list_documents"), "list");
+        Assert.False(reply.IsError, reply.Text);
+        Assert.Contains(tab.Doc.Doc.Id.ToString(), reply.Text);
+    }
+
+    [AvaloniaFact]
     public async Task File_facts_of_a_cp1250_file_with_mixed_line_endings_that_the_app_read_from_disk_name_the_codec_and_all_three_endings()
     {
         await SwitchOnAsync();

@@ -282,6 +282,24 @@ public class McpServerTests
     }
 
     [Fact]
+    public async Task A_legacy_client_hears_about_tools_becoming_available_after_approval()
+    {
+        bool allowed = false;
+        await using var rig = Rig.Create(o => o with { ClientGate = _ => allowed });
+        var init = await rig.RequestAsync("initialize", """{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"editor","version":"1"}}""");
+        Assert.True(init.Result.GetProperty("capabilities").GetProperty("tools").GetProperty("listChanged").GetBoolean());
+        await rig.SendAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+        Assert.Empty((await rig.RequestAsync("tools/list", "{}")).Result.GetProperty("tools").EnumerateArray());
+        allowed = true;
+        rig.Server.ClientsChanged();
+        Assert.NotEmpty((await rig.RequestAsync("tools/list", "{}")).Result.GetProperty("tools").EnumerateArray());
+        await T.Until(() =>
+        {
+            lock (rig.Notifications) return rig.Notifications.Any(n => n.GetProperty("method").GetString() == "notifications/tools/list_changed");
+        }, timeoutMs: 3000);
+    }
+
+    [Fact]
     public async Task A_tool_the_user_switched_off_is_neither_listed_nor_callable_and_a_listener_hears_of_it()
     {
         await using var rig = Rig.Create();
@@ -404,6 +422,20 @@ public class McpServerTests
         Assert.Equal(applied.Revision, status.GetProperty("appliedRevision").GetInt64());
         Assert.Equal("unknown", (await rig.ToolAsync("editor_get_change_status", "{\"proposal\":\"nope\"}")).Json.GetProperty("status").GetString());
         Assert.Equal("unsaved alpha delta gamma\n", rig.Owner.Run(() => doc.ReadText(new ByteRange(0, doc.ByteLength))));
+    }
+
+    [Fact]
+    public async Task A_second_occurrence_beyond_the_scan_limit_prevents_a_unique_replacement()
+    {
+        await using var rig = Rig.Create(maxScanBytes: 8);
+        var doc = rig.Share(rig.NewDocument(Utf8("alpha 12345 alpha\n")));
+        var search = await rig.ToolAsync("editor_search", rig.Args(doc, "\"text\":\"alpha\""));
+        Assert.True(search.Json.GetProperty("truncated").GetBoolean());
+        Assert.Single(search.Json.GetProperty("matches").EnumerateArray());
+        var reply = await rig.ToolAsync("editor_prepare_changes", rig.Args(doc,
+            $"\"revision\":{doc.Revision},\"edits\":[{{\"find\":\"alpha\",\"text\":\"ALPHA\"}}]"));
+        Assert.True(reply.IsError, reply.Text);
+        Assert.Empty(rig.Reviewer.Seen);
     }
 
     [Fact]
@@ -707,6 +739,18 @@ public class McpServerTests
         Assert.All(documents, d => Assert.Contains("needle", d.GetProperty("matches")[0].GetProperty("snippet").GetString()));
         Assert.False(found.GetProperty("truncated").GetBoolean());
         Assert.True((await rig.ToolAsync("editor_find_in_files", "{\"text\":\"needle\",\"maxResults\":1}")).Json.GetProperty("truncated").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Find_in_files_keeps_unicode_matches_when_another_tab_uses_a_legacy_encoding()
+    {
+        await using var rig = Rig.Create();
+        var utf8 = rig.Share(rig.NewDocument(Utf8("value = Ω\n"), TextCodec.Utf8));
+        rig.Share(rig.NewDocument(Utf8("other\n"), TextCodec.Cp1250));
+        var reply = await rig.ToolAsync("editor_find_in_files", """{"text":"Ω"}""");
+        Assert.False(reply.IsError, reply.Text);
+        var item = Assert.Single(reply.Json.GetProperty("documents").EnumerateArray());
+        Assert.Equal(utf8.Id, item.GetProperty("document").GetGuid());
     }
 
     [Fact]
