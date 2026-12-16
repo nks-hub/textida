@@ -282,6 +282,8 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
 
     public void ToolsListChanged()
     {
+        // Clients using initialize (2025-11-25) have no subscriptions/listen request.
+        if (_legacy) _ = SendNotificationAsync("notifications/tools/list_changed", DocumentApi.Obj(_ => { }));
         RpcId[] ids;
         lock (_gate) ids = [.. _toolSubscriptions];
         foreach (var id in ids) _ = Notify("notifications/tools/list_changed", id, _ => { });
