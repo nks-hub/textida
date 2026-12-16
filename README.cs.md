@@ -1,5 +1,7 @@
 # Textida
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-nks-hub-textida-68d0a758/badge.svg)](https://www.tensorblock.co/mcp/servers/github-nks-hub-textida-68d0a758)
+
 [![Release build](https://github.com/nks-hub/textida/actions/workflows/release.yml/badge.svg)](https://github.com/nks-hub/textida/actions/workflows/release.yml)
 [![Release](https://img.shields.io/github/v/release/nks-hub/textida)](https://textida.nks-hub.cz/wiki/download)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
