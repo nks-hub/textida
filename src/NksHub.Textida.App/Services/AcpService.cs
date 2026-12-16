@@ -38,7 +38,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
 {
     public const string ClientId = "acp";
 
-    private sealed record Shared(MainWindow Window, DocTab Tab, OpenDocument Open, Document Document, bool ExposedByUs, Action Replaced);
+    private sealed record Shared(MainWindow Window, DocTab Tab, OpenDocument Open, Document Document, Action Replaced);
 
     private sealed class Entry(AgentRole role, string text = "", Func<string>? dynamic = null)
     {
@@ -434,14 +434,13 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
     {
         var document = tab.Doc.Doc;
         if (IsShared(tab)) Unshare(document.Id);
-        bool own = !_plugins.Documents.IsExposed(document.Id);
-        if (own) _plugins.Documents.Expose(document, tab.Surface is { } surface ? surface.ByteSelections : null);
+        _plugins.RetainDocument(tab.Doc);
         var scope = GrantScope.OfDocument(document.Id);
         _plugins.Permissions.Grant(ClientId, DocumentPermissions.Read, scope);
         _plugins.Permissions.Grant(ClientId, DocumentPermissions.EditPropose, scope);
         Action replaced = () => Unshare(document.Id); // a reload makes a new document, which the user has not shared
         tab.Doc.Replaced += replaced;
-        lock (_gate) _shared[document.Id] = new Shared(window, tab, tab.Doc, document, own, replaced);
+        lock (_gate) _shared[document.Id] = new Shared(window, tab, tab.Doc, document, replaced);
     }
 
     /// <summary>Takes the tab back: the grants go (a request in flight is stopped) and the document is hidden again unless something else shows it. Call on the UI thread.</summary>
@@ -457,7 +456,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
         var scope = GrantScope.OfDocument(document);
         foreach (var permission in new[] { DocumentPermissions.EditPropose, DocumentPermissions.Read })
             _plugins.Permissions.Revoke(ClientId, permission, scope);
-        if (shared.ExposedByUs && _plugins.Documents.IsExposed(document) && !_plugins.IsRunningOn(document) && !_plugins.Mcp.IsSharedDocument(document)) _plugins.Documents.Withdraw(shared.Document);
+        _plugins.ReleaseDocument(shared.Document);
         return true;
     }
 

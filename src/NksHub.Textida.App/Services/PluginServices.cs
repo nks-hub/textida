@@ -974,14 +974,13 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         // a plugin reads stars in place of the values of a secrets file unless the user allows it, for this document and this run
         bool reveal = !keepHidden && SecretValues.IsSecretFile(document.SecretsPath);
         if (reveal && !await window.PluginConfirmAsync(new ConfirmRequest(Loc.Get(K.PluginSecretsTitle), Loc.Get(K.PluginSecretsMessage, ("name", name), ("file", Path.GetFileName(document.SecretsPath)!))))) return default;
-        if (Busy()) return default;
+        if (Busy() || tab.Doc.Doc != document || other?.Doc.Doc != otherDocument || tab.Closed.Task.IsCompleted || other?.Closed.Task.IsCompleted == true) return default;
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _running[document.Id] = new Run(window, tab, background, done);
         if (other is not null) _running[otherDocument!.Id] = new Run(window, other, background, done);
         if (reveal) Permissions.Grant(pluginId, DocumentPermissions.SecretsReveal, GrantScope.OfDocument(document.Id));
-        bool own = !Documents.IsExposed(document.Id), ownOther = otherDocument is not null && !Documents.IsExposed(otherDocument.Id);
-        if (own) Documents.Expose(document, tab.Surface is { } surface ? surface.ByteSelections : null);
-        if (ownOther) Documents.Expose(otherDocument!, other!.Surface is { } otherSurface ? otherSurface.ByteSelections : null);
+        RetainDocument(tab.Doc);
+        if (other is not null) RetainDocument(other.Doc);
         JsonElement result = default;
         try
         {
@@ -999,9 +998,9 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         {
             bool closed = _closedWhileRunning.Remove(document.Id);
             bool otherClosed = otherDocument is not null && _closedWhileRunning.Remove(otherDocument.Id);
-            if (own && !closed && keep && (keepOpen || Documents.HasSymbols(document.Id) || Documents.HasDiagnostics(document.Id))) Keep(tab.Doc, document);
-            else if (own || closed) Documents.Withdraw(document);
-            if (ownOther || otherClosed) Documents.Withdraw(otherDocument!);
+            if (!closed && keep && tab.Doc.Doc == document && (keepOpen || Documents.HasSymbols(document.Id) || Documents.HasDiagnostics(document.Id))) Keep(tab.Doc);
+            ReleaseDocument(document, closed);
+            if (otherDocument is not null) ReleaseDocument(otherDocument, otherClosed);
             _running.Remove(document.Id);
             if (otherDocument is not null) _running.Remove(otherDocument.Id);
             done.TrySetResult();
@@ -1014,10 +1013,10 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
 
     private readonly Dictionary<Guid, (OpenDocument Open, Document Document)> _kept = [];
 
-    private void Keep(OpenDocument open, Document document)
+    private void Keep(OpenDocument open)
     {
-        if (_kept.ContainsKey(document.Id)) return;
-        _kept[document.Id] = (open, document);
+        if (!_kept.TryAdd(open.Doc.Id, (open, open.Doc))) return;
+        RetainDocument(open);
         open.Replaced += () => ForgetReplaced(open);
     }
 
@@ -1037,10 +1036,11 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         _schemaChecked.Remove(document.Id);
         _activatedFor.RemoveWhere(x => x.Document == document.Id);
         ReleaseGitWatch(document.Id);
-        if (!_kept.Remove(document.Id) && !Documents.IsExposed(document.Id)) return;
+        if (_kept.Remove(document.Id)) ReleaseDocument(document);
+        if (!Documents.IsExposed(document.Id)) return;
         // a running command withdraws it when it ends instead of keeping it for its outline
         if (_running.ContainsKey(document.Id)) _closedWhileRunning.Add(document.Id);
-        else Documents.Withdraw(document);
+        else if (!_documentUsers.ContainsKey(document.Id)) Documents.Withdraw(document);
     }
 
     private readonly HashSet<Guid> _closedWhileRunning = [];
@@ -1234,11 +1234,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     public int PublishOwnDiagnostics(DocTab tab, string source, long revision, IReadOnlyList<Diagnostic> diagnostics)
     {
         var document = tab.Doc.Doc;
-        if (!Documents.IsExposed(document.Id))
-        {
-            Documents.Expose(document, tab.Surface is { } surface ? surface.ByteSelections : null);
-            Keep(tab.Doc, document);
-        }
+        Keep(tab.Doc);
         return Documents.PublishOwn(document, source, revision, diagnostics);
     }
 
@@ -1419,10 +1415,9 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         if (IsSchemaFile(tab) || IsManifestFile(tab) && Registries.IsAllowed(PackageManifests.For(tab.Doc.Doc.FilePath!)!.Id)) await EnsureAsync(JsonActivation);
         if (!Documents.HasCompletionProviders || CaretOf(surface) is not { } caret) return null;
         var document = tab.Doc.Doc;
-        bool own = !Documents.IsExposed(document.Id);
-        if (own) Documents.Expose(document, surface.ByteSelections);
+        RetainDocument(tab.Doc);
         try { return await Documents.RequestCompletionAsync(document.Id, caret, default, tab.Doc.Language.Id); }
-        finally { if (own) await Dispatcher.UIThread.InvokeAsync(() => Documents.Withdraw(document)); }
+        finally { await Dispatcher.UIThread.InvokeAsync(() => ReleaseDocument(document)); }
     }
 
     /// <summary>Gives the text surface of a schema file the provider that asks the JSON plugin for the description under the pointer (once per surface; it asks again whether the tab is still such a file).</summary>
@@ -1438,31 +1433,29 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         if (tab.Surface is not { } surface || !IsSchemaFile(tab) || tab.Doc.TextBackend is not { } backend || !Documents.HasHoverProviders) return null;
         var document = tab.Doc.Doc;
         long at = backend.ToByteOffsets([offset])[0];
-        bool own = !Documents.IsExposed(document.Id);
-        if (own) Documents.Expose(document, surface.ByteSelections);
+        RetainDocument(tab.Doc);
         try
         {
             var answer = await Documents.RequestHoverAsync(document.Id, at, Loc.Language);
             if (answer is not { Stale: false, Text: { } text, Range: { } range } || answer.Revision != document.Revision) return null;
             return backend.TryToCharOffset(range.Start, out int start) && backend.TryToCharOffset(range.End, out int end) ? new HoverText(start, end, text) : null;
         }
-        finally { if (own) await Dispatcher.UIThread.InvokeAsync(() => Documents.Withdraw(document)); }
+        finally { await Dispatcher.UIThread.InvokeAsync(() => ReleaseDocument(document)); }
     }
 
     /// <summary>Writes an offer of a plugin: its text and additional edits as one undo step. False when the document is not at the revision of the offer any more.</summary>
     public bool ApplyCompletion(DocTab tab, CompletionItem item)
     {
-        if (tab.Surface is not { } surface) return false;
+        if (tab.Surface is null) return false;
         var document = tab.Doc.Doc;
-        bool own = !Documents.IsExposed(document.Id);
-        if (own) Documents.Expose(document, surface.ByteSelections);
+        RetainDocument(tab.Doc);
         try
         {
             Documents.ApplyCompletion(item);
             return true;
         }
         catch (NksHub.Textida.Rpc.RpcException) { return false; }
-        finally { if (own) Documents.Withdraw(document); }
+        finally { ReleaseDocument(document); }
     }
 
     // ---- Emmet ----
@@ -1516,12 +1509,10 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         if (emmet) await EnsureEmmetAsync();
         if (!Documents.HasTabProviders) return false;
         var document = tab.Doc.Doc;
-        // a document that stays visible to plugins (an outline provider) is not hidden again when Tab is done
-        bool own = !Documents.IsExposed(document.Id);
-        if (own) Documents.Expose(document, surface.ByteSelections);
+        RetainDocument(tab.Doc);
         // the language Emmet is told is the abbreviation family of the tab (HTML for PHP and Latte, JSX for React files), not the mode id
         try { return await Documents.OfferTabAsync(document.Id, default, EmmetSyntax(tab) ?? tab.Doc.Language.Id, surface.Settings.Indent.Unit, skip: emmet ? null : EmmetPluginId); }
-        finally { if (own) await Dispatcher.UIThread.InvokeAsync(() => Documents.Withdraw(document)); }
+        finally { await Dispatcher.UIThread.InvokeAsync(() => ReleaseDocument(document)); }
     }
 
     public async ValueTask DisposeAsync()
