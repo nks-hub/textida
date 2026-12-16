@@ -103,6 +103,12 @@ dotnet run -c Release --project bench/NksHub.Textida.Bench -- a3 text-1GiB.log -
 
 Sada se soubory o velikosti 10 GiB a 50 GiB zabere asi 130 GB volného místa na disku. `bench/run-mac.sh` spustí velikostní profil pro macOS.
 
+### Jak sdílet kartu s asistentem
+
+V nabídce **Nástroje → Agenti a AI** zapněte **Server MCP**. Asistenta nastavte tak, aby z instalační složky Textidy spouštěl `mcp/textida-mcp` (ve Windows `mcp\textida-mcp.exe`). V paletě příkazů zvolte **Sdílet kartu s MCP**. Asistent může hledat i v neuloženém textu a navrhovat úpravy. V náhledu vyberete, které změny přijmete. Stejným příkazem sdílení ukončíte.
+
+Pokud chcete sdílet jen úryvek, označte text a zvolte **Sdílet výběr s MCP**. Otevře se kopie jen pro čtení. Zavřením její karty sdílení ukončíte.
+
 ## Vývoj
 
 ```bash

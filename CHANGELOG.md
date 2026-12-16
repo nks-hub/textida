@@ -2,6 +2,13 @@
 
 The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15, the macOS app has a Developer ID signature and Apple notarization.
 
+## [0.1.19] - 2026-12-16
+
+- An assistant connected through MCP can continue a search in a large document using the `next` byte offset as `start`. If the search stops before it can check that a match is unique, Textida asks for the exact range before preparing a replacement.
+- Searching shared tabs skips a tab when its encoding cannot represent the search text. Matches in the other tabs still appear.
+- In a split editor, the assistant sees the selection in the active view. Closing one view or finishing a plugin command keeps the remaining share available.
+- If you accept only some edits, the assistant gets the status `partial` and the number of accepted edits. Older MCP clients also get a notification when the list of tools changes.
+
 ## [0.1.18] - 2026-12-15
 
 - **Close Folder** in the File menu, below Open Folder, closes the folder in the Files panel and the next start does not open it again. The command is also in the palette and in the menu of the folder name at the top of the panel. In a panel with several folders, the right button on one of them closes only that one. Open files stay open.
