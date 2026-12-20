@@ -65,13 +65,12 @@ internal sealed partial class SearchResultsView : DockPanel
     private const int ContextBefore = 60, ContextAfter = 90;
     private static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Menlo, monospace");
 
-    private readonly TextBlock _title = new() { FontSize = 20, FontWeight = FontWeight.Medium, Margin = new Thickness(28, 20, 28, 2), TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly TextBlock _summary = new() { FontSize = 12, Margin = new Thickness(28, 0, 28, 6), FontFamily = Mono, TextWrapping = TextWrapping.Wrap };
-    private readonly TextBlock _limit = new() { FontSize = 12, Margin = new Thickness(28, 0, 28, 6), TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private readonly ProgressBar _progress = new() { IsIndeterminate = true, Height = 2, MinHeight = 2, IsVisible = false, Margin = new Thickness(28, 0, 28, 4) };
-    private readonly Button _cancel = new() { Padding = new Thickness(10, 2), MinHeight = 24 };
-    private readonly Button _apply = new() { Padding = new Thickness(10, 2), MinHeight = 24, IsVisible = false };
-    private readonly Button _repreview = new() { Padding = new Thickness(10, 2), MinHeight = 24, IsVisible = false };
+    private readonly TextBlock _title = new(), _summary = new();
+    private readonly TextBlock _limit = new() { FontSize = 12, Margin = new Thickness(20, 0, 20, 6), TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private readonly ProgressBar _progress = new() { IsIndeterminate = true, Height = 2, MinHeight = 2, IsVisible = false, Margin = new Thickness(20, 0, 20, 4) };
+    private readonly Button _cancel = new();
+    private readonly Button _apply = new() { IsVisible = false };
+    private readonly Button _repreview = new() { IsVisible = false };
     private readonly ListBox _list = new() { Focusable = true, Background = Brushes.Transparent, Margin = new Thickness(16, 0, 16, 8) };
     private readonly AvaloniaList<Row> _rows = [];
     private bool _running;
@@ -82,18 +81,13 @@ internal sealed partial class SearchResultsView : DockPanel
         Focusable = true;
         IsTabStop = false; // the view only hands the keyboard to its list; Tab goes to the list itself
         GotFocus += (_, e) => { if (ReferenceEquals(e.Source, this)) _list.Focus(); };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(28, 0, 28, 8), Children = { _cancel, _apply, _repreview, _layout, _beside } };
-        foreach (var b in new[] { _cancel, _apply, _repreview, _beside }) b.Classes.Add("barbutton");
-        SetDock(_title, Dock.Top);
-        SetDock(_summary, Dock.Top);
+        var header = new ResultsHeader(_title, _summary, _cancel, _apply, _repreview, _layout, _beside);
+        SetDock(header, Dock.Top);
         SetDock(_limit, Dock.Top);
         SetDock(_progress, Dock.Top);
-        SetDock(buttons, Dock.Top);
-        Children.Add(_title);
-        Children.Add(_summary);
+        Children.Add(header);
         Children.Add(_limit);
         Children.Add(_progress);
-        Children.Add(buttons);
 
         _list.Classes.Add("resultlist");
         _list.ItemsSource = _rows;
@@ -295,7 +289,7 @@ internal sealed partial class SearchResultsView : DockPanel
 
     private Control BuildHit(HitRow h)
     {
-        var line = new TextBlock { Text = h.Hit.Line.ToString(System.Globalization.CultureInfo.CurrentCulture), FontFamily = Mono, FontSize = 12, TextAlignment = TextAlignment.Right, Width = 44, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top };
+        var line = new TextBlock { Text = h.Hit.Line.ToString(System.Globalization.CultureInfo.CurrentCulture), FontFamily = Mono, FontSize = 12, TextAlignment = TextAlignment.Right, Width = 44, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
         line.Classes.Add("resultmuted");
         var text = new TextBlock { FontFamily = Mono, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
         string preview = h.Hit.Preview;
@@ -308,10 +302,18 @@ internal sealed partial class SearchResultsView : DockPanel
             text.Inlines.Add(new Run(preview[(col + length)..]));
         }
         else text.Inlines!.Add(new Run(preview));
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(16, 1, 12, 1), Children = { line, text } };
+        var row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions(FlatList ? "2*,Auto,5*" : "Auto,*"),
+            Margin = new Thickness(GroupedByFolder ? 34 : 16, 3, 12, 3),
+            Children = { line, text },
+        };
+        Grid.SetColumn(line, FlatList ? 1 : 0);
+        Grid.SetColumn(text, FlatList ? 2 : 1);
         if (FlatList)
         {
-            var name = new TextBlock { Text = h.File.Display, Width = 152, FontFamily = Mono, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            row.ColumnDefinitions[0].MaxWidth = 152;
+            var name = new TextBlock { Text = h.File.Display, FontFamily = Mono, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             name.Classes.Add("resultfile");
             ToolTip.SetTip(name, h.File.Display);
             row.Children.Insert(0, name);

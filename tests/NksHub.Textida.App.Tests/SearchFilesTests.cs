@@ -113,6 +113,19 @@ public class SearchFilesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_search_root_has_a_name_and_a_child_of_the_same_name_keeps_its_own_matches()
+    {
+        var dir = Tree(("first.txt", "hello"), ("tree/second.txt", "hello"));
+        var view = await Search(dir, "hello");
+        view.LayoutPicker.SelectedIndex = 1;
+        var folders = view.List.Items.OfType<SearchResultsView.FolderRow>().ToArray();
+        Assert.Equal(2, folders.Length);
+        var root = Assert.Single(folders, f => f.Files.Any(file => file.Display == "first.txt"));
+        Assert.Equal(Path.GetFileName(dir), root.Name);
+        Assert.Single(root.Files);
+    }
+
+    [AvaloniaFact]
     public async Task Switch_and_collapse_groups_without_searching_again_then_open_beside()
     {
         var dir = Tree(("sub/a.txt", "hello\nhello"), ("sub/b.txt", "hello"));

@@ -14,16 +14,16 @@ namespace NksHub.Textida.App.Shell;
 
 internal sealed partial class SearchResultsView
 {
-    internal sealed class FolderRow(string name) : Row
+    internal sealed class FolderRow(string? name) : Row
     {
-        public string Name { get; } = name;
+        public string Name => name ?? Loc.Get(K.PanelDocumentsTitle);
         public List<FileRow> Files { get; } = [];
         public int Count => Files.Sum(f => f.Count);
     }
 
     private readonly ComboBoxItem _files = new(), _folders = new(), _matches = new();
-    private readonly ComboBox _layout = new() { MinHeight = 24, MinWidth = 120, Padding = new Thickness(8, 2), IsVisible = false };
-    private readonly Button _beside = new() { Padding = new Thickness(10, 2), MinHeight = 24, IsVisible = false };
+    private readonly ComboBox _layout = new() { MinWidth = 120, Padding = new Thickness(8, 2), IsVisible = false };
+    private readonly Button _beside = new() { IsVisible = false };
     private readonly TextBlock _location = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _context = new() { FontFamily = Mono, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Border _preview = new() { Margin = new Thickness(16, 4, 16, 14), Padding = new Thickness(12, 8), IsVisible = false };
@@ -40,6 +40,7 @@ internal sealed partial class SearchResultsView
 
     private void ConfigureNavigation()
     {
+        _layout.Classes.Add("resultlayout");
         _layout.Items.Add(_files);
         _layout.Items.Add(_folders);
         _layout.Items.Add(_matches);
@@ -97,8 +98,15 @@ internal sealed partial class SearchResultsView
         {
             if (_rows[i] is not FileRow file) continue;
             _firstHit[file] = i + 1;
-            string name = Path.GetDirectoryName(file.Display) is { Length: > 0 } dir ? dir : ".";
-            if (!folders.TryGetValue(name, out var folder)) folders.Add(name, folder = new FolderRow(name));
+            // The root and a subfolder named like the root must remain separate groups.
+            string directory = Path.GetDirectoryName(file.Display) ?? "";
+            if (!folders.TryGetValue(directory, out var folder))
+            {
+                string? title = directory.Length > 0 ? directory : null;
+                if (title is null && Path.IsPathFullyQualified(file.Key) && Path.GetDirectoryName(file.Key) is { } parent)
+                    title = Path.GetFileName(parent) is { Length: > 0 } name ? name : parent;
+                folders.Add(directory, folder = new FolderRow(title));
+            }
             folder.Files.Add(file);
             _parents.Add(file, folder);
         }
@@ -158,9 +166,9 @@ internal sealed partial class SearchResultsView
     private Control BuildGroup(Row row, string name, int count)
     {
         bool nested = GroupedByFolder && row is FileRow;
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(nested ? 26 : 8, 6, 12, 2) };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(nested ? 26 : 8, 5, 12, 5) };
         var arrow = new TextBlock { Text = _collapsed.Contains(row) ? "▸" : "▾", Width = 20 };
-        var label = new TextBlock { Text = name, FontFamily = Mono, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        var label = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         label.Classes.Add("resultfile");
         var total = new TextBlock { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = 12, Margin = new Thickness(12, 0, 0, 0) };
         total.Classes.Add("resultmuted");
@@ -169,7 +177,10 @@ internal sealed partial class SearchResultsView
         grid.Children.Add(arrow);
         grid.Children.Add(label);
         grid.Children.Add(total);
-        var button = new Button { Content = grid, HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = default, Background = Brushes.Transparent, IsTabStop = false };
+        var button = new Button { Content = grid, HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch, Padding = default, Margin = new Thickness(0, 3, 0, 2), IsTabStop = false };
+        button.Classes.Add("reviewfile");
+        if (nested) button.Background = Brushes.Transparent;
+        ToolTip.SetTip(button, name);
         AutomationProperties.SetName(button, Loc.Get(K.ResultsFileA11y, ("file", name), ("matches", count)));
         button.Click += (_, _) => Toggle(row);
         button.DoubleTapped += (_, e) => e.Handled = true;

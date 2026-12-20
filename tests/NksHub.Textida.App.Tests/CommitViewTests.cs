@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -33,6 +34,28 @@ public class CommitViewTests : IDisposable
         TestApp.Cleanup(_app);
         Loc.SetLanguage(Loc.DefaultLanguage);
         _temp.Dispose();
+    }
+
+    [AvaloniaFact]
+    public void The_results_toolbar_wraps_below_the_summary_then_returns_to_the_right()
+    {
+        var title = new TextBlock { Text = "Project" };
+        var summary = new TextBlock { Text = "Three files" };
+        var buttons = Enumerable.Range(1, 4).Select(n => new Button { Content = $"Action {n}", Width = 96 }).ToArray();
+        var header = new ResultsHeader(title, summary, buttons);
+        foreach (int width in new[] { 980, 290, 980 })
+        {
+            header.Measure(new Size(width, 400));
+            header.Arrange(new Rect(0, 0, width, header.DesiredSize.Height));
+            Point At(Control control) => control.TranslatePoint(default, header)!.Value;
+            Assert.All(buttons, b => Assert.InRange(At(b).X + b.Bounds.Width, 1, header.Bounds.Width));
+            if (width == 290)
+            {
+                Assert.True(At(buttons[0]).Y >= At(summary).Y + summary.Bounds.Height);
+                Assert.True(At(buttons[^1]).Y > At(buttons[0]).Y);
+            }
+            else Assert.True(At(buttons[0]).X >= At(title).X + title.Bounds.Width);
+        }
     }
 
     private static async Task Pump(int milliseconds)
