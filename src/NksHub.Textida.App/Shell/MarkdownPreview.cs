@@ -120,6 +120,7 @@ internal sealed class MarkdownPreview : ScrollViewer, IDisposable
         && block.Kind is ReaderBlockKind.Heading or ReaderBlockKind.Paragraph or ReaderBlockKind.TableRow or ReaderBlockKind.Code or ReaderBlockKind.Diagram
         && _doc.Language.Id == "markdown" && !_doc.ReadOnly && !_doc.Doc.IsSaving
         && !Core.Secrets.SecretValues.IsSecretFile(_doc.Doc.SecretsPath)
+        && (_editor is null || _window.CanWriteMarkdown(_editor))
         && _window.Active is { } tab && (tab.SidePreview == this || tab.Custom == this);
 
     internal Task EditBlockAsync(ReaderBlock block) =>

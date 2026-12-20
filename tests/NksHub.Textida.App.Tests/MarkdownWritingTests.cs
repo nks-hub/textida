@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using NksHub.Textida.App.Editing;
 using NksHub.Textida.App.Shell;
+using NksHub.Textida.AvaloniaEditAdapter;
 
 namespace NksHub.Textida.App.Tests;
 
@@ -86,6 +87,86 @@ public class MarkdownWritingTests : IDisposable
         window.Undo();
         Assert.Equal("One two three", editor.Text);
         Assert.Equal(" two ", editor.SelectedText);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("**word**", "***word***")]
+    [InlineData(@"\*word*", @"\**word**")]
+    public void Italics_toggle_inside_bold_and_preserve_escaped_stars(string source, string formatted)
+    {
+        var editor = Open(source);
+        editor.Select(2, 4);
+        void Italics()
+        {
+            TestApp.Press(window, Key.Enter, RawInputModifiers.Alt);
+            TestApp.Press(window, Key.Right);
+            TestApp.Press(window, Key.Enter);
+        }
+        Italics();
+        Assert.Equal(formatted, editor.Text);
+        Assert.Equal("word", editor.SelectedText);
+        Italics();
+        Assert.Equal(source, editor.Text);
+        window.Undo();
+        Assert.Equal(formatted, editor.Text);
+        window.Redo();
+        Assert.Equal(source, editor.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task F2_edits_the_block_of_the_link_focused_by_tab_and_undo_restores_the_original_link()
+    {
+        const string source = "# First\n\nSee [first](#first).\n";
+        var editor = Open(source, true);
+        var page = window.Active!.SidePreview!;
+        await page.RenderTask;
+        Dispatcher.UIThread.RunJobs();
+        var reader = page.Reader!;
+        Assert.True(reader.Focus());
+        TestApp.Press(window, Key.Tab);
+        Assert.Equal(0, reader.FocusedLink);
+        dialogs.Prompts.Enqueue("Changed");
+        TestApp.Press(window, Key.F2);
+        Assert.Equal("# First\n\nChanged\n", editor.Text);
+        Assert.True(editor.TextArea.IsKeyboardFocusWithin);
+        window.Undo();
+        Assert.Equal(source, editor.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task Refreshing_the_preview_keeps_the_block_target_when_the_source_has_not_changed()
+    {
+        var editor = Open("First\n\nSecond\n", true);
+        var page = window.Active!.SidePreview!;
+        await page.RenderTask;
+        Dispatcher.UIThread.RunJobs();
+        var reader = page.Reader!;
+        int second = reader.Document.Blocks[1].DocStart;
+        reader.Select(second, second);
+        page.Refresh(force: true);
+        await page.RenderTask;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(reader.Focus());
+        dialogs.Prompts.Enqueue("Updated");
+        TestApp.Press(window, Key.F2);
+        Assert.Equal("First\n\nUpdated\n", editor.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task Multiple_carets_prevent_opening_a_block_dialog_that_cannot_apply_its_result()
+    {
+        const string source = "First\n\nSecond\n";
+        var editor = Open(source, true);
+        var page = window.Active!.SidePreview!;
+        await page.RenderTask;
+        Dispatcher.UIThread.RunJobs();
+        editor.SetSelections([Sel.At(0), Sel.At(7)]);
+        Assert.True(editor.IsMulti);
+        dialogs.Prompts.Enqueue("Updated");
+        await page.EditBlockAsync(page.Reader!.Document.Blocks[1]);
+        Assert.Single(dialogs.Prompts);
+        Assert.Equal(source, editor.Text);
+        Assert.Equal(2, editor.GetSelections().Count);
     }
 
     [AvaloniaFact]
