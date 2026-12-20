@@ -17,22 +17,22 @@
                     <SolidColorBrush x:Key="FgMuted">#565B64</SolidColorBrush>
                     <SolidColorBrush x:Key="Accent">#0F7B6C</SolidColorBrush>
                     <SolidColorBrush x:Key="AccentFg">#FFFFFF</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentSoft">#D8EDE9</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentSoft">#DBEEEA</SolidColorBrush>
                     <SolidColorBrush x:Key="WarnBg">#FFF4D6</SolidColorBrush>
                     <SolidColorBrush x:Key="Danger">#B3261E</SolidColorBrush>
                     <SolidColorBrush x:Key="Good">#1B6E3A</SolidColorBrush>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="Bg0">#202225</SolidColorBrush>
-                    <SolidColorBrush x:Key="Bg1">#2A2C30</SolidColorBrush>
-                    <SolidColorBrush x:Key="BgEditor">#1F1F1F</SolidColorBrush>
+                    <SolidColorBrush x:Key="Bg0">#191D21</SolidColorBrush>
+                    <SolidColorBrush x:Key="Bg1">#292F35</SolidColorBrush>
+                    <SolidColorBrush x:Key="BgEditor">#22272C</SolidColorBrush>
                     <SolidColorBrush x:Key="BgHover">#34373C</SolidColorBrush>
                     <SolidColorBrush x:Key="Border">#3C3F45</SolidColorBrush>
                     <SolidColorBrush x:Key="Fg">#E6E8EB</SolidColorBrush>
                     <SolidColorBrush x:Key="FgMuted">#A9AEB7</SolidColorBrush>
                     <SolidColorBrush x:Key="Accent">#3DC2AC</SolidColorBrush>
                     <SolidColorBrush x:Key="AccentFg">#00201A</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentSoft">#1F4A43</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentSoft">#214B46</SolidColorBrush>
                     <SolidColorBrush x:Key="WarnBg">#40361A</SolidColorBrush>
                     <SolidColorBrush x:Key="Danger">#FF8A80</SolidColorBrush>
                     <SolidColorBrush x:Key="Good">#7FD99A</SolidColorBrush>
@@ -48,7 +48,7 @@
         <FluentTheme>
             <FluentTheme.Palettes>
                 <ColorPaletteResources x:Key="Light" Accent="#0F7B6C" RegionColor="#FFFFFF" />
-                <ColorPaletteResources x:Key="Dark" Accent="#3DC2AC" RegionColor="#1F1F1F" />
+                <ColorPaletteResources x:Key="Dark" Accent="#3DC2AC" RegionColor="#22272C" />
             </FluentTheme.Palettes>
         </FluentTheme>
 

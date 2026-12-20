@@ -140,9 +140,10 @@ internal sealed partial class SettingsWindow
         var notice = new TextBlock { Text = _themeNotice, TextWrapping = TextWrapping.Wrap, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         notice.Classes.Add("themenotice");
         AutomationProperties.SetLiveSetting(notice, AutomationLiveSetting.Polite);
-        var dismiss = new Button { Content = "Ă—", Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
+        var dismiss = new Button { Content = "×", Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(dismiss, Loc.Get(K.DialogClose));
-        var noticeRow = new DockPanel { IsVisible = _themeNotice is not null, Children = { Docked(dismiss, Dock.Right), notice } };        dismiss.Click += (_, _) =>
+        var noticeRow = new DockPanel { IsVisible = _themeNotice is not null, Children = { Docked(dismiss, Dock.Right), notice } };
+        dismiss.Click += (_, _) =>
         {
             _themeNotice = null;
             noticeRow.IsVisible = false;
@@ -294,7 +295,7 @@ internal sealed partial class SettingsWindow
                 var button = new Button { Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { swatch, new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center } } }, Padding = new Thickness(6, 3), Tag = key };
                 button.Classes.Add("themecolor");
                 AutomationProperties.SetName(button, Loc.Get(K.SettingsColorA11y, ("title", label)));
-                var reset = new Button { Content = "Ă—", Padding = new Thickness(6, 0), MinHeight = 20, VerticalAlignment = VerticalAlignment.Center, Tag = key };
+                var reset = new Button { Content = "×", Padding = new Thickness(6, 0), MinHeight = 20, VerticalAlignment = VerticalAlignment.Center, Tag = key };
                 reset.Classes.Add("settingchipremove");
                 AutomationProperties.SetName(reset, Loc.Get(K.SettingsResetRowA11y, ("title", label)));
                 button.Click += (_, _) =>

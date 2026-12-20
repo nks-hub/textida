@@ -71,7 +71,7 @@ internal sealed partial class SearchResultsView
         _folders.Content = Loc.Get(K.ResultsByFolder);
         _matches.Content = Loc.Get(K.ResultsFlat);
         _beside.Content = Loc.Get(K.ResultsBeside);
-        ToolTip.SetTip(_beside, OperatingSystem.IsMacOS() ? "⌘+Enter" : "Ctrl+Enter");
+        ToolTip.SetTip(_beside, Shortcuts.Display(Key.Enter));
         AutomationProperties.SetName(_layout, Loc.Get(K.ResultsLayout));
         AutomationProperties.SetName(_context, Loc.Get(K.ResultsContext));
     }
