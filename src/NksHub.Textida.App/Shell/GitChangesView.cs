@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -71,7 +70,6 @@ internal sealed class GitChangesView : DockPanel, IDisposable
         {
             if (_list.SelectedItem is GitReviewRow { Kind: not GitReviewKind.File }) { OpenSelected(); e.Handled = true; }
         };
-        _list.AddHandler(KeyDownEvent, OnListKey, RoutingStrategies.Tunnel);
         AutomationProperties.SetLiveSetting(_summary, AutomationLiveSetting.Polite);
         ApplyTexts();
         UpdateButtons();
@@ -192,14 +190,16 @@ internal sealed class GitChangesView : DockPanel, IDisposable
         _more.IsVisible = !Loading && _loaded < (_changes?.Entries.Count ?? 0);
     }
 
-    private void OnListKey(object? sender, KeyEventArgs e)
+    // The editor also binds Alt+Up/Down, so route these before the window dispatches editor commands.
+    internal bool HandleListKey(KeyEventArgs e)
     {
+        if (!_list.IsKeyboardFocusWithin) return false;
         if (e.KeyModifiers == KeyModifiers.Alt && e.Key is Key.Down or Key.Up) Jump(e.Key == Key.Down ? 1 : -1);
-        else if (e.KeyModifiers != KeyModifiers.None) return;
+        else if (e.KeyModifiers != KeyModifiers.None) return false;
         else if (e.Key == Key.Enter) OpenSelected();
         else if (e.Key == Key.Space && _list.SelectedItem is GitReviewRow row) Toggle(row.Entry);
-        else return;
-        e.Handled = true;
+        else return false;
+        return true;
     }
 
     private void OpenSelected()
