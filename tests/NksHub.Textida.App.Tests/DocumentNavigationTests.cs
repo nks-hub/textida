@@ -137,9 +137,10 @@ public sealed class DocumentNavigationTests : IDisposable
         var button = Header()!;
         Assert.Contains(title, AutomationProperties.GetName(button));
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await Until(() => tab.Surface!.CaretLineColumn().Line == line);
+        await Until(() => tab.Surface!.CaretLineColumn().Line == line
+            && Math.Abs(MainWindow.TopLine(tab.Surface) - (line - 1)) < .5);
         MarkdownPreview.ScrollEditorTo(tab.Surface!, 0);
-        await Until(() => Header() is null);
+        await Until(() => MainWindow.TopLine(tab.Surface!) < .5 && Header() is null);
     }
 
     private async Task Until(Func<bool> done)
