@@ -16,7 +16,14 @@ internal sealed partial class MainWindow
     {
         if (_fileTree is not { } tree || SelectedFileRow is not { } row) return;
         string path = row.Entry.Path;
-        if (tree.Roots.Contains(path) || tree.Roots.FirstOrDefault(r => PathMove.IsInside(path, r)) is not { } root) return;
+        // A nested project root may already own the exclusion even when the parent is listed first.
+        var root = tree.Roots.FirstOrDefault(r => _app.Workspace.ExcludedPaths([r]).Any(p => string.Equals(p, path, PathComparison)));
+        if (root is null)
+        {
+            if (tree.Roots.Any(r => string.Equals(r, path, PathComparison))) return;
+            root = tree.Roots.Where(r => PathMove.IsInside(path, r)).MaxBy(r => r.Length);
+            if (root is null) return;
+        }
         try { _app.Workspace.ToggleExclusion(root, path); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

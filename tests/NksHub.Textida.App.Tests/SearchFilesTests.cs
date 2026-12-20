@@ -137,6 +137,9 @@ public class SearchFilesTests : IDisposable
         Assert.Contains(hit, view.List.Items);
         Assert.Same(run, _w.FilesRun);
         view.List.SelectedItem = hit;
+        view.LayoutPicker.SelectedIndex = 1;
+        Assert.Same(hit, view.List.SelectedItem);
+        Assert.Contains(hit, view.List.Items);
         Assert.True(view.List.Focus());
         TestApp.Press(_w, Key.Enter, TestApp.Mod);
         Assert.NotSame(_w.ResultsTab!.Group, _w.Active!.Group);
@@ -154,6 +157,43 @@ public class SearchFilesTests : IDisposable
         await Settle(() => view.ContextText == Loc.Get(K.ResultsStale));
         _w.OpenResult(row);
         Assert.Same(_w.ResultsTab, _w.Active);
+    }
+
+    [AvaloniaFact]
+    public async Task Replacing_text_with_same_length_and_timestamp_invalidates_the_hit_and_its_preview()
+    {
+        string dir = Tree(("source.txt", "a needle here"));
+        string file = Path.Combine(dir, "source.txt");
+        DateTime stamp = File.GetLastWriteTimeUtc(file);
+        var view = await Search(dir, "needle");
+        var hit = Assert.Single(view.Rows.OfType<SearchResultsView.HitRow>());
+        File.WriteAllText(file, "a thread here");
+        File.SetLastWriteTimeUtc(file, stamp);
+        Assert.True(SearchResultContext.IsCurrentFile(hit.Hit.Source));
+        view.List.SelectedItem = hit;
+        await Settle(() => view.ContextText == Loc.Get(K.ResultsStale));
+        _w.OpenResult(hit);
+        Assert.Same(_w.ResultsTab, _w.Active);
+        Assert.DoesNotContain(_w.Tabs, tab => tab.Path == file);
+    }
+
+    [AvaloniaFact]
+    public async Task Changing_the_secret_patterns_masks_an_existing_result_without_resetting_its_selection()
+    {
+        var dir = Tree(("sample.txt", "OTHER=neighbour\nNAME=example"));
+        var view = await Search(dir, "NAME");
+        var hit = Assert.Single(view.Rows.OfType<SearchResultsView.HitRow>());
+        view.List.SelectedItem = hit;
+        await Settle(() => view.ContextText.Contains("neighbour", StringComparison.Ordinal));
+        string original = Core.Secrets.SecretValues.FilePatterns;
+        try
+        {
+            Core.Secrets.SecretValues.FilePatterns = original + ";sample.txt";
+            view.RefreshSecrets();
+            await Settle(() => view.ContextText == "NAME=" + Core.Secrets.SecretValues.Placeholder);
+            Assert.Same(hit, view.List.SelectedItem);
+        }
+        finally { Core.Secrets.SecretValues.FilePatterns = original; }
     }
 
     [AvaloniaFact]
@@ -247,6 +287,57 @@ public class SearchFilesTests : IDisposable
         _w.ToggleSelectedExclusion();
         Assert.False(check.IsVisible);
         Assert.Empty(_app.Workspace.ExcludedPaths([dir]));
+    }
+
+    [AvaloniaFact]
+    public async Task Excluding_after_a_replacement_preview_protects_both_the_open_buffer_and_the_file_on_disk()
+    {
+        var dir = Tree(("keep.txt", "needle"), ("tmp/live.txt", "needle"), ("tmp/disk.txt", "needle"));
+        Assert.True(await _w.ShowFolderAsync(dir));
+        var live = _w.OpenFile(Path.Combine(dir, "tmp", "live.txt"), null);
+        live.Editor!.Document.Insert(0, "edit ");
+        var view = await Search(dir, "needle", "changed");
+        Assert.Equal(3, view.Rows.OfType<SearchResultsView.HunkRow>().Count());
+        _w.SelectFilePath(Path.Combine(dir, "tmp"));
+        _w.ToggleSelectedExclusion();
+        var report = _w.ApplyPlan()!;
+        Assert.Equal((1, 2), (report.Applied, report.Rejected));
+        Assert.Equal("changed", File.ReadAllText(Path.Combine(dir, "keep.txt")));
+        Assert.Equal("needle", File.ReadAllText(Path.Combine(dir, "tmp", "disk.txt")));
+        Assert.Equal("edit needle", live.Editor.Document.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task A_nested_root_cannot_bypass_an_exclusion_and_can_be_included_again()
+    {
+        var dir = Tree(("keep.txt", "needle"), ("child/note.txt", "needle"));
+        string child = Path.Combine(dir, "child");
+        Assert.True(await _w.ShowFolderAsync(dir));
+        _w.SelectFilePath(child);
+        _w.ToggleSelectedExclusion();
+        await _w.AddFolderToPanelAsync(child);
+        Assert.Equal(2, _w.Files!.Roots.Count);
+        Assert.Equal(-1, _w.Files.IndexOf(child));
+        Assert.Empty((await Search(child, "needle")).Rows.OfType<SearchResultsView.HitRow>());
+        var check = _w.ShowExcludedPaths;
+        check.IsChecked = true;
+        check.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        _w.SelectFilePath(child);
+        _w.ToggleSelectedExclusion();
+        Assert.Empty(_app.Workspace.ExcludedPaths([dir, child]));
+        Assert.Single((await Search(child, "needle")).Rows.OfType<SearchResultsView.HitRow>());
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_whose_name_starts_with_two_dots_still_uses_the_open_buffer()
+    {
+        string dir = Tree(("..notes.txt", "old"));
+        var live = _w.OpenFile(Path.Combine(dir, "..notes.txt"), null);
+        live.Editor!.Document.Insert(0, "needle ");
+        var view = await Search(dir, "needle");
+        var match = Assert.Single(view.Rows.OfType<SearchResultsView.HitRow>());
+        Assert.Equal("..notes.txt", match.File.Display);
+        Assert.Equal(live.Doc.Doc.Id, match.Hit.Source.DocumentId);
     }
 
     [AvaloniaFact]

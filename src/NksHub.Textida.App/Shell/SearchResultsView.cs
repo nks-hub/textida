@@ -140,6 +140,18 @@ internal sealed partial class SearchResultsView : DockPanel
         if (_rowsLanguage == Loc.Language) return;
         // the names of the rows are written when a row is drawn: draw them again in the new language
         _rowsLanguage = Loc.Language;
+        RedrawRows();
+    }
+
+    internal void RefreshSecrets()
+    {
+        if (!_rows.Any(r => r is HitRow)) return;
+        RedrawRows();
+        _ = PreviewSelectedAsync();
+    }
+
+    private void RedrawRows()
+    {
         int selected = _list.SelectedIndex;
         var visible = _list.ItemsSource;
         _list.ItemsSource = null;
@@ -287,6 +299,7 @@ internal sealed partial class SearchResultsView : DockPanel
         line.Classes.Add("resultmuted");
         var text = new TextBlock { FontFamily = Mono, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
         string preview = h.Hit.Preview;
+        if (IsSecret(h)) preview = Core.Secrets.SecretValues.MaskLine(preview);
         int col = h.Hit.Column, length = MatchLength(preview, col);
         if (length > 0)
         {

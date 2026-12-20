@@ -108,6 +108,13 @@ internal sealed partial class SearchResultsView
 
     private void ProjectRows(Row? selected)
     {
+        // A hit picked in the flat list can belong to a collapsed file or folder.
+        // Reveal that exact hit on a layout change instead of selecting the header.
+        if (!FlatList && selected is HitRow match)
+        {
+            _collapsed.Remove(match.File);
+            if (GroupedByFolder) _collapsed.Remove(_parents[match.File]);
+        }
         var visible = new List<Row>();
         void AddFile(FileRow file)
         {
@@ -127,11 +134,9 @@ internal sealed partial class SearchResultsView
         }
         else foreach (var file in _firstHit.Keys) AddFile(file);
         visible.AddRange(_rows.OfType<NoteRow>());
-        if (selected is HitRow h && !FlatList && _collapsed.Contains(h.File)) selected = h.File;
         if (selected is FolderRow folder && !GroupedByFolder) selected = folder.Files[0];
         if (FlatList && selected is FileRow header) selected = _rows[_firstHit[header]];
         if (GroupedByFolder && selected is FileRow f && _collapsed.Contains(_parents[f])) selected = _parents[f];
-        if (GroupedByFolder && selected is HitRow hit && _collapsed.Contains(_parents[hit.File])) selected = _parents[hit.File];
         _list.ItemsSource = visible;
         if (selected is not null && visible.Contains(selected)) SelectRow(selected);
         _beside.IsEnabled = _list.SelectedItem is HitRow;
@@ -215,6 +220,13 @@ internal sealed partial class SearchResultsView
         }
     }
 
+    private bool IsSecret(HitRow row)
+    {
+        var source = row.Hit.Source;
+        return SecretValues.IsSecretFile(source.Path) || SecretValues.IsSecretFile(source.Title)
+            || source.DocumentId is Guid id && SecretValues.IsSecretFile(FindDocument?.Invoke(id)?.SecretsPath);
+    }
+
     private async Task PreviewSelectedAsync()
     {
         _reading?.Cancel();
@@ -225,9 +237,9 @@ internal sealed partial class SearchResultsView
         var source = hit.Source;
         _location.Text = $"{row.File.Display}  ·  {hit.Line}:{hit.Column + 1}";
         var doc = source.DocumentId is Guid id ? FindDocument?.Invoke(id) : null;
-        if (SecretValues.IsSecretFile(source.Path) || SecretValues.IsSecretFile(doc?.SecretsPath) || SecretValues.IsSecretFile(source.Title))
+        if (IsSecret(row))
         {
-            _context.Inlines.Add(new Run(hit.Preview));
+            _context.Inlines.Add(new Run(SecretValues.MaskLine(hit.Preview)));
             return;
         }
         using var reading = new CancellationTokenSource();
@@ -238,6 +250,11 @@ internal sealed partial class SearchResultsView
             var token = reading.Token;
             var context = await Task.Run(() => SearchResultContext.Read(hit, snapshot, token), token);
             if (token.IsCancellationRequested) return;
+            if (IsSecret(row))
+            {
+                _context.Inlines.Add(new Run(SecretValues.MaskLine(hit.Preview)));
+                return;
+            }
             if (context is not null && (!source.IsLive || (doc is not null && doc.Revision == source.Revision && ReferenceEquals(doc, FindDocument?.Invoke(doc.Id)))))
             {
                 _context.Inlines.Add(new Run(context.Before));
