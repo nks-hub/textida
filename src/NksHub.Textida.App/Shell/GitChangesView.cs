@@ -21,8 +21,8 @@ internal sealed class GitChangesView : DockPanel, IDisposable
     private readonly CommitViewActions _actions;
     private readonly Action<string, int> _open;
     private readonly Button _previous = new(), _next = new(), _source = new(), _refresh = new(), _stop = new(), _more = new();
-    private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(14, 0, 14, 6) };
-    private readonly ListBox _list = new() { Focusable = true, Background = Brushes.Transparent, Margin = new Thickness(6, 0, 6, 8) };
+    private readonly TextBlock _title = new(), _summary = new();
+    private readonly ListBox _list = new() { Focusable = true, Background = Brushes.Transparent, Margin = new Thickness(16, 0, 16, 8) };
     private readonly AvaloniaList<GitReviewRow> _rows = [];
     private readonly Dictionary<CommitEntry, List<GitReviewRow>> _contents = [];
     private readonly HashSet<CommitEntry> _folded = [];
@@ -42,22 +42,12 @@ internal sealed class GitChangesView : DockPanel, IDisposable
         Focusable = true;
         IsTabStop = false;
         GotFocus += (_, e) => { if (ReferenceEquals(e.Source, this)) _list.Focus(); };
-        var bar = new WrapPanel { Margin = new Thickness(10, 8, 10, 4) };
-        foreach (var b in new[] { _previous, _next, _source, _refresh, _stop, _more })
-        {
-            b.Classes.Add("barbutton");
-            b.Margin = new Thickness(0, 0, 6, 3);
-            b.Padding = new Thickness(10, 3);
-            b.MinHeight = 24;
-            bar.Children.Add(b);
-        }
+        var header = new ResultsHeader(_title, _summary, _previous, _next, _source, _refresh, _stop, _more);
+        SetDock(header, Dock.Top);
+        Children.Add(header);
         _list.Classes.Add("resultlist");
         _list.ItemsSource = _rows;
         _list.ItemTemplate = new FuncDataTemplate<GitReviewRow>((row, _) => row is null ? null : BuildRow(row));
-        SetDock(bar, Dock.Top);
-        SetDock(_summary, Dock.Top);
-        Children.Add(bar);
-        Children.Add(_summary);
         Children.Add(_list);
         _refresh.Click += (_, _) => _ = ReloadAsync();
         _stop.Click += (_, _) => _loading?.Cancel();
@@ -93,7 +83,8 @@ internal sealed class GitChangesView : DockPanel, IDisposable
             b.Content = Loc.Get(key);
             AutomationProperties.SetName(b, Loc.Get(key));
         }
-        AutomationProperties.SetName(_list, Loc.Get(K.GitReviewTitle));
+        _title.Text = Loc.Get(K.GitReviewTitle);
+        AutomationProperties.SetName(_list, _title.Text);
         bool reload = _language is not null && _language != Loc.Language;
         _language = Loc.Language;
         if (reload) _ = ReloadAsync();
@@ -292,12 +283,20 @@ internal sealed class GitChangesView : DockPanel, IDisposable
         if (row.Kind == GitReviewKind.File)
         {
             bool folded = row.Folded;
-            string title = $"{row.Text}   ·   {CommitView.DescribeOf(row.Entry)}";
+            string state = CommitView.DescribeOf(row.Entry);
+            string title = $"{row.Text}   ·   {state}";
+            var arrow = new TextBlock { Text = folded ? "▸" : "▾", Width = 20 };
+            var file = new TextBlock { Text = row.Text, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            var status = new TextBlock { Text = state, TextAlignment = TextAlignment.Right, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            file.Classes.Add("resultfile");
+            status.Classes.Add("resultmuted");
+            Grid.SetColumn(file, 1);
+            Grid.SetColumn(status, 2);
             var b = new Button
             {
-                Content = new TextBlock { Text = (folded ? "▸  " : "▾  ") + title, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis },
-                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
-                Padding = new Thickness(6, 3), MinHeight = 26, IsTabStop = false,
+                Content = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,3*,2*"), Children = { arrow, file, status } },
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(8, 5, 12, 5), MinHeight = 28, Margin = new Thickness(0, 5, 0, 2), IsTabStop = false,
             };
             b.Classes.Add("reviewfile");
             b.Click += (_, e) => { e.Handled = true; Toggle(row.Entry); };
@@ -308,17 +307,17 @@ internal sealed class GitChangesView : DockPanel, IDisposable
 
         if (row.Kind is GitReviewKind.Section or GitReviewKind.Note or GitReviewKind.Hunk)
         {
-            var label = new TextBlock { Text = row.Text, Margin = new Thickness(12, 3, 8, 2), TextWrapping = TextWrapping.Wrap };
+            var label = new TextBlock { Text = row.Text, Margin = new Thickness(28, 4, 12, 4), TextWrapping = TextWrapping.Wrap };
             if (row.Kind == GitReviewKind.Section) label.FontWeight = FontWeight.SemiBold;
-            else if (row.Kind == GitReviewKind.Hunk) label.FontFamily = Mono;
+            else if (row.Kind == GitReviewKind.Hunk) { label.FontFamily = Mono; label.FontSize = 12; }
             if (row.Kind != GitReviewKind.Section) label.Classes.Add("resultmuted");
             return label;
         }
 
         string sign = row.Kind == GitReviewKind.Added ? "+" : row.Kind == GitReviewKind.Removed ? "−" : " ";
-        var number = new TextBlock { FontFamily = Mono, Text = $"{row.OldLine,6} {row.NewLine,6}  {sign} ", Margin = new Thickness(2, 0, 4, 0) };
+        var number = new TextBlock { FontFamily = Mono, Text = $"{row.OldLine,6} {row.NewLine,6}  {sign} ", Margin = new Thickness(2, 3, 4, 3) };
         number.Classes.Add(row.Kind == GitReviewKind.Added ? "resultgood" : row.Kind == GitReviewKind.Removed ? "resultbad" : "resultmuted");
-        var text = new TextBlock { FontFamily = Mono, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 8, 0) };
+        var text = new TextBlock { FontFamily = Mono, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 8, 3) };
         int offset = 0;
         foreach (var word in row.Words ?? [])
         {
