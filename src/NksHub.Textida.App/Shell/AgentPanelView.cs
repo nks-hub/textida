@@ -154,8 +154,8 @@ internal sealed class AgentPanelView : Border
     internal bool FocusPage() => Page switch
     {
         AgentPage.Chat => Input.Focus(),
-        AgentPage.Bridge when OpenBridge.IsVisible => OpenBridge.Focus(),
-        _ => Server.Focus(),
+        AgentPage.Bridge => Bridge.Focus(),
+        _ => Mcp.Focus(),
     };
 
     internal static void Caption(Button button, string text)
@@ -182,8 +182,8 @@ internal sealed class AgentPanelView : Border
     {
         Caption(Submit, Loc.Get(K.AgentSend));
         Caption(Chat, Loc.Get(K.PanelChat));
-        Caption(Mcp, "MCP");
-        Caption(Bridge, "/ide");
+        Caption(Mcp, Loc.Get(K.PanelMcp));
+        Caption(Bridge, Loc.Get(K.PanelBridge));
         Caption(Ask, Loc.Get(K.PanelAsk));
         Caption(Permissions, Loc.Get(K.PanelPermissions));
         Caption(Cancel, Loc.Get(K.AgentCancel));
@@ -201,6 +201,7 @@ internal sealed class AgentPanelView : Border
         AutomationProperties.SetName(Input, Loc.Get(K.A11yAgentInput));
         AutomationProperties.SetName(Close, Loc.Get(K.AgentClose));
         ToolTip.SetTip(Close, Loc.Get(K.AgentClose));
+        ToolTip.SetTip(Permissions, Boundary.Text);
         ToolTip.SetTip(Bridge, Loc.Get(K.PanelBridgeHint));
         ToolTip.SetTip(Mcp, Loc.Get(K.PanelMcpHint));
     }

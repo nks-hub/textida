@@ -15,7 +15,8 @@ namespace NksHub.Textida.App.Shell;
 internal sealed partial class MainWindow
 {
     private readonly AgentPanelView _agentPanel = new();
-    private bool _agentFollowing, _agentDirty;
+    private bool _agentFollowing;
+    private int _agentDirty;
     private bool _choosingAgent;
 
     /// <summary>The last start, send or stop the user began; tests wait for it.</summary>
@@ -122,8 +123,7 @@ internal sealed partial class MainWindow
 
     private void OnAgentChanged()
     {
-        if (_agentDirty) return;
-        _agentDirty = true;
+        if (Interlocked.Exchange(ref _agentDirty, 1) != 0) return;
         Dispatcher.UIThread.Post(RefreshAgent, DispatcherPriority.Background);
     }
 
@@ -147,7 +147,7 @@ internal sealed partial class MainWindow
 
     private void RefreshAgent()
     {
-        _agentDirty = false;
+        Interlocked.Exchange(ref _agentDirty, 0);
         if (!AgentPanelOpen) return;
         RefreshAgentConnections();
         var acp = _app.Plugins.Acp;
@@ -211,8 +211,10 @@ internal sealed partial class MainWindow
         AgentPanelView.Caption(panel.Start, Loc.Get(folder is null ? K.PanelFolder : K.PanelChoose));
         panel.Start.IsEnabled = !_choosingAgent;
         panel.Context.IsVisible = acp.IsRunning ? !acp.HostsPlugin && tab is not null : folder is not null;
-        panel.Context.Text = acp.IsRunning ? TabContext(shared, canShare) : folder;
-        ToolTip.SetTip(panel.Context, panel.Context.Text);
+        string? folderName = folder is null ? null : Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
+        panel.Context.Text = acp.IsRunning ? TabContext(shared, canShare)
+            : string.IsNullOrEmpty(folderName) ? folder : folderName;
+        ToolTip.SetTip(panel.Context, acp.IsRunning ? panel.Context.Text : folder);
     }
 
     private string TabContext(bool shared, bool available) =>

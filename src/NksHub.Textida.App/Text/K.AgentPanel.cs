@@ -32,4 +32,7 @@ public static partial class K
     public const string PanelWaiting = "agent.panel.waiting";
     public const string PanelConnect = "agent.panel.connect";
     public const string PanelConnected = "agent.panel.connected";
+    public const string PanelMcp = "agent.panel.mcp";
+    public const string PanelBridge = "agent.panel.bridge";
+    public const string PanelCopyError = "agent.panel.copyError";
 }

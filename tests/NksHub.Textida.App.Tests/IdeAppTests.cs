@@ -233,6 +233,10 @@ public class IdeAppTests : IDisposable
         Assert.Equal(AgentPage.Bridge, panel.Page);
         Assert.True(panel.Server.IsVisible);
         Assert.False(panel.OpenBridge.IsVisible);
+        _app.SetLanguage("de");
+        Assert.Equal(Loc.Get(K.PanelBridge), panel.Bridge.Content);
+        Assert.Equal(Loc.Get(K.PanelBridgeNeedsMcp), panel.Guidance.Text);
+        _app.SetLanguage("cs");
         Assert.Empty(_dialogs.Asked);
         Assert.False(_app.Plugins.Mcp.Enabled);
         _dialogs.Answers.Enqueue(0);

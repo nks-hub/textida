@@ -28,5 +28,8 @@
   "agent.panel.bridgeHint": "Tento most slouží pro Claude Code v terminálu. Jiní klienti mohou pro /ide vyžadovat vlastní rozšíření. Pro psaní v editoru zvolte Chat.",
   "agent.panel.waiting": "Claude Code · Čekám na připojení na portu {port}",
   "agent.panel.connect": "V terminálu spusťte Claude Code, zadejte /ide a vyberte Textidu. Pokud terminál požaduje rozšíření jiného editoru, použijte Chat nebo MCP.",
-  "agent.panel.connected": "Pokračujte v terminálu. Pro předání kontextu sdílejte kartu s MCP. Most tohoto okna můžete kdykoliv zavřít."
+  "agent.panel.connected": "Pokračujte v terminálu. Pro předání kontextu sdílejte kartu s MCP. Most tohoto okna můžete kdykoliv zavřít.",
+  "agent.panel.mcp": "Sdílení MCP",
+  "agent.panel.bridge": "Terminál /ide",
+  "agent.panel.copyError": "Schránka není dostupná. Zkuste kopírování znovu."
 }

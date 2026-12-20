@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using NksHub.Textida.App.Services;
@@ -20,9 +21,20 @@ internal sealed partial class MainWindow
         panel.Clients.Click += (_, _) => ShowMcpClients();
         panel.CopyPath.Click += async (_, _) =>
         {
-            if (Clipboard is not { } clipboard) return;
-            await clipboard.SetTextAsync(McpService.BridgeProgram);
-            SetStatusMessage(Loc.Get(K.PanelCopied));
+            try
+            {
+                if (Clipboard is { } clipboard)
+                {
+                    await clipboard.SetTextAsync(McpService.BridgeProgram);
+                    SetStatusMessage(Loc.Get(K.PanelCopied));
+                    return;
+                }
+            }
+            catch (Exception e) when (e is ExternalException or InvalidOperationException or IOException or TimeoutException)
+            {
+                // A different program may hold the clipboard.
+            }
+            SetStatusMessage(Loc.Get(K.PanelCopyError));
         };
     }
 

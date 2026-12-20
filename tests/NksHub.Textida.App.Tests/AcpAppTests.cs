@@ -116,6 +116,10 @@ public class AcpAppTests : IDisposable
         var panel = _w.AgentPanelControl;
         Settle();
         Assert.Equal(Loc.Get(K.PanelFolder), panel.Start.Content);
+        panel.Input.Focus();
+        TestApp.Press(_w, Key.Enter, RawInputModifiers.Shift);
+        Assert.Contains("\n", panel.Input.Text);
+        Assert.Empty(_dialogs.Asked);
         panel.Input.Text = "hello";
         var tab = Open("notes.txt", "a");
         Assert.Equal(Loc.Get(K.PanelChoose), panel.Start.Content);

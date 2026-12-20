@@ -28,5 +28,8 @@
   "agent.panel.bridgeHint": "Diese Brücke verbindet Claude Code im Terminal. Andere Programme benötigen für /ide eventuell eine eigene Erweiterung. Wählen Sie Chat für den Editor.",
   "agent.panel.waiting": "Claude Code · Warte auf Verbindung an Port {port}",
   "agent.panel.connect": "Starten Sie Claude Code im Terminal, geben Sie /ide ein und wählen Sie Textida. Falls das Terminal eine Erweiterung für einen anderen Editor verlangt, nutzen Sie Chat oder MCP.",
-  "agent.panel.connected": "Fahren Sie im Terminal fort. Geben Sie einen Tab über MCP als Kontext frei. Sie können die Brücke dieses Fensters jederzeit schließen."
+  "agent.panel.connected": "Fahren Sie im Terminal fort. Geben Sie einen Tab über MCP als Kontext frei. Sie können die Brücke dieses Fensters jederzeit schließen.",
+  "agent.panel.mcp": "MCP-Freigabe",
+  "agent.panel.bridge": "Terminal /ide",
+  "agent.panel.copyError": "Die Zwischenablage ist nicht verfügbar. Versuchen Sie das Kopieren erneut."
 }

@@ -28,5 +28,8 @@
   "agent.panel.bridgeHint": "此桥接用于终端中的 Claude Code。其他客户端可能需要自己的扩展才能使用 /ide。要在编辑器中聊天，请选择“对话”。",
   "agent.panel.waiting": "Claude Code · 正在端口 {port} 等待连接",
   "agent.panel.connect": "在终端启动 Claude Code，输入 /ide 并选择 Textida。如果终端要求安装其他编辑器的扩展，请使用“对话”或 MCP。",
-  "agent.panel.connected": "请在终端中继续。通过 MCP 共享标签页以提供上下文。您可以随时关闭此窗口的桥接。"
+  "agent.panel.connected": "请在终端中继续。通过 MCP 共享标签页以提供上下文。您可以随时关闭此窗口的桥接。",
+  "agent.panel.mcp": "MCP 共享",
+  "agent.panel.bridge": "终端 /ide",
+  "agent.panel.copyError": "剪贴板不可用，请重试。"
 }

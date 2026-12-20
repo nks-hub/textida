@@ -28,5 +28,8 @@
   "agent.panel.bridgeHint": "This bridge works with Claude Code in a terminal. Other clients may require their own extension for /ide. Choose Chat to write in the editor.",
   "agent.panel.waiting": "Claude Code · Waiting for a connection on port {port}",
   "agent.panel.connect": "Start Claude Code in a terminal, enter /ide and select Textida. If your terminal asks for another editor’s extension, use Chat or MCP.",
-  "agent.panel.connected": "Continue in the terminal. Share a tab with MCP to provide context. You can close this window’s bridge at any time."
+  "agent.panel.connected": "Continue in the terminal. Share a tab with MCP to provide context. You can close this window’s bridge at any time.",
+  "agent.panel.mcp": "MCP sharing",
+  "agent.panel.bridge": "Terminal /ide",
+  "agent.panel.copyError": "The clipboard is unavailable. Try copying again."
 }
