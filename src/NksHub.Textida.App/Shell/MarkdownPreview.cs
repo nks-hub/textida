@@ -97,6 +97,7 @@ internal sealed class MarkdownPreview : ScrollViewer, IDisposable
             if (_reader is null)
             {
                 _reader = new MarkdownReader(document, _window.PreviewContext(_doc, null) with { JumpToLine = line => ScrollToLine(line) }) { MaxTextWidth = _window.ReaderMaxWidth, BaseFontSize = _window.ReaderFontSize };
+                _reader.EnableBlockEditing(CanEditBlock, EditBlockAsync);
                 _reader.CreateAutomationHost();
                 Content = _reader;
             }
@@ -112,6 +113,19 @@ internal sealed class MarkdownPreview : ScrollViewer, IDisposable
             }, DispatcherPriority.Background);
         });
     }
+
+    private bool CanEditBlock(ReaderBlock block) =>
+        !_disposed && _reader is { Document.Problem: null } && _doc.Doc.Revision == _renderedRevision
+        && block.SourceStart >= 0 && block.SourceEnd > block.SourceStart && block.SourceEnd <= _reader.Document.Source.Length
+        && block.Kind is ReaderBlockKind.Heading or ReaderBlockKind.Paragraph or ReaderBlockKind.TableRow or ReaderBlockKind.Code or ReaderBlockKind.Diagram
+        && _doc.Language.Id == "markdown" && !_doc.ReadOnly && !_doc.Doc.IsSaving
+        && !Core.Secrets.SecretValues.IsSecretFile(_doc.Doc.SecretsPath)
+        && _window.Active is { } tab && (tab.SidePreview == this || tab.Custom == this);
+
+    internal Task EditBlockAsync(ReaderBlock block) =>
+        CanEditBlock(block) && _reader!.Document.Blocks.Contains(block)
+            ? _window.EditMarkdownBlockAsync(_doc, _reader.Document, block, () => CanEditBlock(block))
+            : Task.CompletedTask;
 
     /// <summary>Lays the page out with the font size of the window's zoom; the line at the top of the view stays there.</summary>
     public void ApplyFontSize()

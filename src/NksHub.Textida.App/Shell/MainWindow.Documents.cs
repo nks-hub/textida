@@ -157,6 +157,7 @@ internal sealed partial class MainWindow
             surface.TextArea.SelectionChanged += (_, _) => { if (tab == Active) { UpdateStatus(); _app.Plugins.Mcp.SelectionChanged(tab); } };
             surface.CaretsChanged += () => { if (tab == Active) UpdateStatus(); };
             surface.TextArea.TextEntered += (_, e) => AutoCorrectTyped(tab, e.Text ?? "");
+            AttachMarkdownWriting(tab, surface);
             if (SpellOn) _ = RefreshSpellingAsync(tab);
             surface.OccurrencesChanged += () => { if (tab == Active) UpdateStatus(); };
             surface.Occurrences.Announce += scan => { if (tab == Active && scan.Describe() is { } text) Announce(text); };

@@ -18,6 +18,19 @@ namespace NksHub.Textida.App.Shell;
 internal sealed partial class MarkdownReader
 {
     private int _anchor, _caret;
+    private Func<ReaderBlock, bool>? CanEditBlock { get; set; }
+    private Func<ReaderBlock, Task>? EditBlock { get; set; }
+
+    internal void EnableBlockEditing(Func<ReaderBlock, bool> canEdit, Func<ReaderBlock, Task> edit)
+    {
+        CanEditBlock = canEdit;
+        EditBlock = edit;
+        ContextMenu = BuildMenu();
+    }
+
+    private ReaderBlock? contextBlock;
+
+    private ReaderBlock? CaretBlock => _doc.Blocks.Count == 0 ? null : _doc.Blocks[_doc.BlockAt(_caret)];
     private int _hoverLink = -1, _focusedLink = -1, _pressLink = -1;
     private bool _dragging, _moved, _thumbDrag;
     private int _dragUnit; // 1 character, 2 word, 3 block
@@ -146,8 +159,17 @@ internal sealed partial class MarkdownReader
         menu.Items.Add(markdown);
         menu.Items.Add(new Separator());
         menu.Items.Add(Item(K.ReaderSelectAll, new KeyGesture(Key.A, PlatformCtrl), SelectAll));
+        ReaderBlock? picked = null;
+        var edit = Item(K.MarkdownEditBlock, new KeyGesture(Key.F2), () =>
+        {
+            if (picked is not null && EditBlock is { } run) _ = run(picked);
+        });
+        if (EditBlock is not null) menu.Items.Add(edit);
         menu.Opening += (_, _) =>
         {
+            picked = contextBlock ?? CaretBlock;
+            contextBlock = null;
+            edit.IsEnabled = picked is not null && CanEditBlock?.Invoke(picked) == true;
             copy.IsEnabled = markdown.IsEnabled = HasSelection;
             RetranslateMenu();
         };
@@ -282,6 +304,8 @@ internal sealed partial class MarkdownReader
     {
         base.OnPointerPressed(e);
         var point = e.GetCurrentPoint(this);
+        contextBlock = point.Properties.IsRightButtonPressed && _doc.Blocks.Count > 0
+            ? _doc.Blocks[BlockAtY(point.Position.Y)] : null;
         if (!point.Properties.IsLeftButtonPressed) return;
         Focus();
         var p = point.Position;
@@ -426,6 +450,9 @@ internal sealed partial class MarkdownReader
         bool control = e.KeyModifiers.HasFlag(PlatformCtrl);
         switch (e.Key)
         {
+            case Key.F2 when e.KeyModifiers == KeyModifiers.None && CaretBlock is { } block && EditBlock is { } run:
+                _ = run(block);
+                break;
             case Key.A when control:
                 SelectAll();
                 break;
@@ -484,6 +511,7 @@ internal sealed partial class MarkdownReader
         bool control = e.KeyModifiers.HasFlag(PlatformCtrl);
         return e.Key switch
         {
+            Key.F2 => e.KeyModifiers == KeyModifiers.None && EditBlock is not null,
             Key.A or Key.C => control && !e.KeyModifiers.HasFlag(KeyModifiers.Alt),
             Key.Insert => control,
             Key.Tab => e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift && _doc.Links.Count > 0,
