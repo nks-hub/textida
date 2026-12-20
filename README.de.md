@@ -10,9 +10,11 @@
 
 **Sprachen:** [English](README.md) · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · Deutsch
 
-![Markdown-Quelltext neben seiner Vorschau in Textida 0.1.15](assets/screenshots/markdown-editing.png)
+![Markdown-Quelltext und Vorschau in Textida](assets/screenshots/markdown-editor.png)
 
-[Lesemodus mit Überschriften](assets/screenshots/markdown-reading.png) · [Markdown-Quelltext](assets/screenshots/markdown-source.png)
+[Schmales Fenster](assets/screenshots/markdown-narrow.png) · [Suchergebnisse](assets/screenshots/search-results.png) · [Git-Änderungen](assets/screenshots/git-changes.png) · [Symbole](assets/screenshots/symbols.png)
+
+*Windows-Entwicklungsversion · 803b1638*
 
 [Produktseite](https://textida.nks-hub.cz/en/) · [Anleitungen](https://textida.nks-hub.cz/en/wiki/guides) · [Screenshots](https://textida.nks-hub.cz/en/wiki/screenshots) · [Textida bei NKS Hub](https://nks-hub.cz/en/reference/repo-textida)
 
@@ -21,14 +23,15 @@ Der Editor ist ein neues Programm nach dem Vorbild von PSPad. Er verwendet keine
 ## Funktionen
 
 - 📄 **Seitenweise Dokumente** - liest nur die sichtbaren Bereiche von der Festplatte und hält Änderungen getrennt, mit Rückgängig und Speichern, das unveränderte Bytes erhält.
-- 🔍 **Suche und Navigation** - Suche nach Text und regulären Ausdrücken, die sich abbrechen lässt, und Sprung zu einer Zeile oder einem Byte-Offset.
+- 📌 **Tabs und Dateien** - Ein Klick auf eine Datei öffnet die Vorschau. Über das Tab-Menü können Sie den Tab anheften. Der Pfad in der Statusleiste führt zu weiteren Dateien im Ordner.
+- 🔍 **Suche und Navigation** - Gruppieren Sie Treffer nach Datei oder Ordner. Wählen Sie einen Treffer, um die umgebenden Zeilen zu sehen und die Datei daneben zu öffnen. Im Projekt ausgeblendete Pfade bleiben beim Suchen und Ersetzen unberücksichtigt.
 - 🔤 **Text und Hex** - Erkennung der Kodierung, Umwandlung in eine gewählte Kodierung, Textbearbeitung und eine Hex-Ansicht desselben Dokuments.
-- 📝 **Markdown** - Lese-, Bearbeitungs- und Quelltextmodus; die Leseansicht legt nur sichtbare Blöcke an, setzt nach GitHub-Typografie, wählt über mehrere Blöcke aus und hat ein andockbares Überschriftenpanel.
+- 📝 **Markdown** - Geben Sie in einer leeren Markdown-Zeile `/` ein, um einen Block einzufügen. F2 öffnet im Lesemodus den Quelltext eines Blocks. Bei wenig Platz erscheint die Vorschau unter dem Text.
 - 🎨 **Farbschemata** - zehn Editor-Schemata, Farbe, Fett und Kursiv je Tokenart, Import von TextMate- und VS-Code-Schemata.
 - 🗂️ **Großes JSON** - eine formatierte Ansicht, die die Datei blockweise im Hintergrund liest und Werte direkt bearbeitet.
 - 🌳 **Strukturierte Dokumente** - die Ansichten `Quelltext`, `Baum`, `Tabelle`, `Graph` und `Quelltext und Baum` für JSON, JSONC, XML, YAML und NEON. Knoten suchen, Pfade oder Quelltext kopieren, Werte bearbeiten und zu ihrer Stelle im Quelltext springen.
 - 🧮 **CSV und TSV** - zwischen Quelltext und bearbeitbarer Tabelle desselben Dokuments wechseln.
-- 🌿 **Git** - Commit-Panel mit Kästchen je Änderung, Pull, der zuerst abruft, und Zahl ein- und ausgehender Commits in der Statusleiste.
+- 🌿 **Git** - Ein schreibgeschützter Tab zeigt Änderungen im Index und im Arbeitsverzeichnis. Im Commit-Panel wählen Sie einzelne Änderungen aus.
 - 🧩 **Mitgelieferte Werkzeuge** - eigene Plugin-Prozesse für Formatierung, Textstatistik, Hashes und Sprachwerkzeuge, dazu ein MCP-Server.
 - 📦 **Desktop-Pakete** - Installer und portables ZIP für Windows, DMG und ZIP für macOS sowie Pakete für Linux. Veröffentlichte NativeAOT-Builds bringen ihre Laufzeit mit.
 

@@ -2,6 +2,15 @@
 
 The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15, the macOS app has a Developer ID signature and Apple notarization.
 
+## [0.1.20] - 2026-12-20
+
+- Click a file in the project tree to preview it. Press Enter or start editing to keep the tab. Pin tabs to keep them open when you close the others. If the tab strip fills up, the list button shows every open tab in the group.
+- Click a folder in the status bar to browse its files. Use the file name to jump to a symbol in supported languages. The symbol list shows the kind of symbol and its line number.
+- Search results can be grouped by folder or file, or shown as a list. Select a match to see nearby lines and use **Open beside** to keep the results visible. **Hide in project** excludes paths from the tree, quick open, search and replace.
+- The Git panel can show staged, unstaged and untracked files in one read-only tab. Use Alt+↑ or Alt+↓ to step through changes and Enter to open the file.
+- In Markdown, type `/` on a blank line to insert a block or press Alt+Enter to format a selection on one line. In reading mode, press F2 to edit a block. The preview moves below the source in a narrow pane.
+- The view buttons now sit beside the tabs. Search and Git move their controls below the heading when space runs out.
+
 ## [0.1.19] - 2026-12-16
 
 - An assistant connected through MCP can continue a search in a large document using the `next` byte offset as `start`. If the search stops before it can check that a match is unique, Textida asks for the exact range before preparing a replacement.

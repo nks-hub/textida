@@ -10,9 +10,11 @@
 
 **Languages:** English · [Čeština](README.cs.md) · [Slovenčina](README.sk.md) · [Deutsch](README.de.md)
 
-![Markdown source beside its preview in Textida 0.1.15](assets/screenshots/markdown-editing.png)
+![Markdown source and preview in Textida](assets/screenshots/markdown-editor.png)
 
-[Reading with the headings panel](assets/screenshots/markdown-reading.png) · [Markdown source](assets/screenshots/markdown-source.png)
+[Narrow window](assets/screenshots/markdown-narrow.png) · [Search results](assets/screenshots/search-results.png) · [Git changes](assets/screenshots/git-changes.png) · [Symbols](assets/screenshots/symbols.png)
+
+*Windows development build · 803b1638*
 
 [Product website](https://textida.nks-hub.cz/en/) · [Guides](https://textida.nks-hub.cz/en/wiki/guides) · [Screenshots](https://textida.nks-hub.cz/en/wiki/screenshots) · [NKS Hub project page](https://nks-hub.cz/en/reference/repo-textida)
 
@@ -21,15 +23,16 @@ The editor is a new program inspired by PSPad; it does not use PSPad code, data 
 ## Features
 
 - 📄 **Paged documents** - reads visible ranges from disk and keeps edits separately, with undo and byte-preserving saves.
-- 🔍 **Search and navigation** - literal and regular-expression search, cancellation, line and byte-offset navigation.
+- 📌 **Tabs and files** - Preview a file with one click, pin a tab from its menu and use the path in the status bar to browse nearby files.
+- 🔍 **Search and navigation** - Group matches by folder or file. Select a match to see the surrounding lines, then choose **Open beside**. Hidden project paths stay out of search and replace.
 - 🔤 **Text and hex** - encoding detection, explicit encoding conversion, text editing and a hex view over the same document.
 - ✍️ **Touch and pen** - finger scrolling, word selection, selection handles and pen drag selection in the normal and paged text editors.
-- 📝 **Markdown** - reading, editing and source modes; the reader lays out only visible blocks, uses GitHub's typography, selects across blocks and has a dockable headings panel.
+- 📝 **Markdown** - Type `/` on a blank Markdown line to insert a block. In reading mode, press F2 on a block to edit its source. In narrow panes the preview moves below the text.
 - 🎨 **Colour themes** - ten editor themes, per-token colour, bold and italic, import from TextMate and VS Code themes.
 - 🗂️ **Large JSON** - a formatted view that reads the file in blocks in the background and edits values in place.
 - 🌳 **Structured documents** - source, tree, table, graph and source beside the tree for JSON, JSONC, XML, YAML and NEON. Search nodes, copy paths or source, edit values and jump to their source.
 - 🧮 **CSV and TSV** - switch between source and an editable table over the same document.
-- 🌿 **Git** - commit panel with per-change boxes, pull that fetches first, incoming and outgoing counts in the status bar.
+- 🌿 **Git** - Review staged and unstaged changes together in a read-only tab. Use the commit panel to stage individual changes.
 - 🧩 **Bundled tools** - separate plugin processes for formatting, text statistics, hashes and language tools, plus an MCP server.
 - 📦 **Desktop packages** - Windows installer and portable ZIP, macOS DMG and ZIP, and Linux packages. Published NativeAOT builds include their runtime.
 

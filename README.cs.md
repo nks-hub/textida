@@ -10,9 +10,11 @@
 
 **Jazyky:** [English](README.md) · Čeština · [Slovenčina](README.sk.md) · [Deutsch](README.de.md)
 
-![Zdroj Markdownu vedle jeho náhledu v Textidě 0.1.15](assets/screenshots/markdown-editing.png)
+![Zdroj Markdownu a náhled v Textidě](assets/screenshots/markdown-editor.png)
 
-[Čtení s rejstříkem nadpisů](assets/screenshots/markdown-reading.png) · [Zdroj Markdownu](assets/screenshots/markdown-source.png)
+[Úzké okno](assets/screenshots/markdown-narrow.png) · [Výsledky hledání](assets/screenshots/search-results.png) · [Změny Gitu](assets/screenshots/git-changes.png) · [Symboly](assets/screenshots/symbols.png)
+
+*Vývojové sestavení pro Windows · 803b1638*
 
 [Web Textidy](https://textida.nks-hub.cz/) · [Návody](https://textida.nks-hub.cz/wiki/guides) · [Snímky obrazovky](https://textida.nks-hub.cz/wiki/screenshots) · [Textida na NKS Hub](https://nks-hub.cz/reference/repo-textida)
 
@@ -21,14 +23,15 @@ Editor je nový program inspirovaný PSPadem. Nepoužívá kód, data ani zdroje
 ## Funkce
 
 - 📄 **Dokumenty po stránkách** - z disku čte jen viditelné úseky a úpravy drží zvlášť, s funkcí zpět a ukládáním, které nezmění nedotčené bajty.
-- 🔍 **Hledání a navigace** - hledání prostého textu i regulárních výrazů, které jde přerušit, a skok na řádek nebo na pozici v bajtech.
+- 📌 **Karty a soubory** - Kliknutím na soubor otevřete náhled. Kartu připnete z její nabídky. Přes cestu dole přejdete na další soubory ve složce.
+- 🔍 **Hledání a navigace** - Shody seskupíte podle složky nebo souboru. Vyberte shodu, prohlédněte si okolní řádky a zvolte **Otevřít vedle**. Hledání i nahrazování vynechá cesty skryté v projektu.
 - 🔤 **Text a hex** - rozpoznání kódování, převod do zvoleného kódování, úpravy textu a hexadecimální pohled na tentýž dokument.
-- 📝 **Markdown** - režim čtení, úprav a zdroje; čtečka rozkládá jen viditelné bloky, má sazbu podle GitHubu, výběr přes více bloků a dokovatelný panel nadpisů.
+- 📝 **Markdown** - Na prázdném řádku Markdownu napište `/` a vyberte blok. Ve čtení upravíte zdroj bloku klávesou F2. V úzkém panelu se náhled přesune pod text.
 - 🎨 **Barevné motivy** - deset motivů editoru, barva, tučné písmo a kurzíva pro každý druh tokenu, import motivů TextMate a VS Code.
 - 🗂️ **Velký JSON** - formátovaný pohled, který čte soubor po blocích na pozadí a upravuje hodnoty přímo.
 - 🌳 **Strukturované dokumenty** - režimy `Zdroj`, `Strom`, `Tabulka`, `Graf` a `Zdroj a strom` pro JSON, JSONC, XML, YAML a NEON. Hledání uzlů, kopírování cest nebo zdroje, úpravy hodnot a skok na jejich místo ve zdroji.
 - 🧮 **CSV a TSV** - přepínání mezi zdrojem a upravitelnou tabulkou nad stejným dokumentem.
-- 🌿 **Git** - panel commitu se zaškrtávátky u úseků, pull, který nejdřív stáhne změny, a počty příchozích a odchozích commitů ve stavovém řádku.
+- 🌿 **Git** - V jedné kartě si prohlédnete změny připravené ke commitu i ostatní úpravy. Jednotlivé změny vyberete v panelu Gitu.
 - 🧩 **Přibalené nástroje** - samostatné procesy pluginů pro formátování, statistiku textu, hashe a jazykové nástroje a k tomu server MCP.
 - 📦 **Balíčky pro desktop** - instalátor a přenosný ZIP pro Windows, DMG a ZIP pro macOS a balíčky pro Linux. Vydaná sestavení NativeAOT mají runtime v sobě.
 
