@@ -69,7 +69,22 @@ public sealed record SearchSource(string? Path, Guid? DocumentId, long? Revision
 /// One match. <see cref="Range"/> is in bytes of the searched revision (live buffer) or file content. Line is 1-based, Column 0-based in UTF-16 units
 /// (relative to the chunk start when a line is longer than a chunk).
 /// </summary>
-public sealed record SearchHit(SearchSource Source, ByteRange Range, int Line, int Column, string Preview);
+public sealed record SearchHit(SearchSource Source, ByteRange Range, int Line, int Column, string Preview)
+{
+    // Match bytes may be beyond the displayed line or masked. Keep no extra copy of secret text.
+    public const int CheckLimit = 16 * 1024;
+    internal int ContentStamp { get; init; }
+
+    internal static int Stamp(ReadOnlySpan<byte> match)
+    {
+        var stamp = new HashCode();
+        stamp.AddBytes(match[..Math.Min(match.Length, CheckLimit)]);
+        return stamp.ToHashCode();
+    }
+
+    public bool MatchesPrefix(ReadOnlySpan<byte> bytes) =>
+        bytes.Length == Math.Min(Range.Length, CheckLimit) && Stamp(bytes) == ContentStamp;
+}
 
 public sealed record SearchBatch(IReadOnlyList<SearchHit> Hits, long FilesScanned, long TotalMatches);
 

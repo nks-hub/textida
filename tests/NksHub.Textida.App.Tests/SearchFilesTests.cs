@@ -202,15 +202,20 @@ public class SearchFilesTests : IDisposable
         Assert.Same(_w.ResultsTab, _w.Active);
     }
 
-    [AvaloniaFact]
-    public async Task Replacing_text_with_same_length_and_timestamp_invalidates_the_hit_and_its_preview()
+    [AvaloniaTheory]
+    [InlineData(2, false)]
+    [InlineData(250, false)]
+    [InlineData(250, true)]
+    public async Task Replacing_text_with_same_length_and_timestamp_invalidates_the_hit_and_its_preview(int column, bool regex)
     {
-        string dir = Tree(("source.txt", "a needle here"));
+        string prefix = new(' ', column);
+        string dir = Tree(("source.txt", prefix + "needle here"));
         string file = Path.Combine(dir, "source.txt");
         DateTime stamp = File.GetLastWriteTimeUtc(file);
-        var view = await Search(dir, "needle");
+        var view = await Search(dir, regex ? "ne.dle" : "needle", regex: regex);
         var hit = Assert.Single(view.Rows.OfType<SearchResultsView.HitRow>());
-        File.WriteAllText(file, "a thread here");
+        Assert.True(SearchResultContext.IsCurrentHit(hit.Hit));
+        File.WriteAllText(file, prefix + "thread here");
         File.SetLastWriteTimeUtc(file, stamp);
         Assert.True(SearchResultContext.IsCurrentFile(hit.Hit.Source));
         view.List.SelectedItem = hit;

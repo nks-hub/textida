@@ -26,7 +26,7 @@ internal sealed class SnapshotChunkSource(DocumentSnapshot snapshot) : IChunkSou
     public int Read(long offset, Span<byte> destination) => snapshot.Read(offset, destination);
 }
 
-internal readonly record struct RawHit(long Start, int Length, int Line, int Column, string Preview);
+internal readonly record struct RawHit(long Start, int Length, int Line, int Column, string Preview, int ContentStamp);
 
 internal sealed class ScanOutcome
 {
@@ -247,7 +247,7 @@ internal static class ContentScanner
                 map = (first ? codec : codec.WithBom(false)).Decode(buf.AsMemory(0, length));
                 text = map.Text;
             }
-            ScanText(text, map, skip, baseOffset, q, s, st, ct);
+            ScanText(data, text, map, skip, baseOffset, q, s, st, ct);
             st.LinesBefore += LineScanner.CountBreaks(text, 0, text.Length);
         }
         finally
@@ -276,13 +276,14 @@ internal static class ContentScanner
                 int column = Encoding.UTF8.GetCharCount(data[lineStart..start]);
                 var line = data[lineStart..Math.Max(lineStart, lineEnd)];
                 if (line.Length > s.PreviewChars * 4) line = line[..Utf8Validator.CompleteLength(line[..(s.PreviewChars * 4)])];
-                st.Hits.Add(new(baseOffset + start, lit.Length, (int)lines + 1, column, Clip(Encoding.UTF8.GetString(line), s.PreviewChars)));
+                st.Hits.Add(new(baseOffset + start, lit.Length, (int)lines + 1, column, Clip(Encoding.UTF8.GetString(line), s.PreviewChars),
+                    SearchHit.Stamp(data.Slice(start, lit.Length))));
             }
             pos = start + lit.Length;
         }
     }
 
-    private static void ScanText(ReadOnlySpan<char> text, DecodedText? map, int skip, long baseOffset, CompiledPattern q, SearchSettings s, State st, CancellationToken ct)
+    private static void ScanText(ReadOnlySpan<byte> data, ReadOnlySpan<char> text, DecodedText? map, int skip, long baseOffset, CompiledPattern q, SearchSettings s, State st, CancellationToken ct)
     {
         int lastChar = 0, cursor = 0;
         long lastByte = baseOffset + skip, lines = st.LinesBefore;
@@ -314,7 +315,8 @@ internal static class ContentScanner
             int lineEnd = LineScanner.LineEndOf(text, m.Index);
             var line = text[lineStart..Math.Max(lineStart, lineEnd)];
             string preview = secrets is null ? Clip(line, s.PreviewChars) : Clip(SecretValues.Mask(line.ToString(), secrets, lineStart), s.PreviewChars);
-            st.Hits.Add(new(start, (int)(end - start), (int)lines + 1, m.Index - lineStart, preview));
+            st.Hits.Add(new(start, (int)(end - start), (int)lines + 1, m.Index - lineStart, preview,
+                SearchHit.Stamp(data.Slice((int)(start - baseOffset), (int)(end - start)))));
         }
     }
 

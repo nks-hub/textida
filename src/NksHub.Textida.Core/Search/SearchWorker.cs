@@ -235,7 +235,7 @@ public static class SearchWorker
             for (int i = 0; i < take; i++)
             {
                 var h = o.Hits[i];
-                hits.Add(new SearchHit(source, new ByteRange(h.Start, h.Start + h.Length), h.Line, h.Column, h.Preview));
+                hits.Add(new SearchHit(source, new ByteRange(h.Start, h.Start + h.Length), h.Line, h.Column, h.Preview) { ContentStamp = h.ContentStamp });
             }
             lock (_gate)
             {
