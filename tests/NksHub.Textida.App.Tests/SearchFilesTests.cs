@@ -92,6 +92,103 @@ public class SearchFilesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Arrows_preview_context_without_opening_and_enter_selects_the_source()
+    {
+        var dir = Tree(("source.txt", "before\nfirst match\nnext\nsecond match\nafter"));
+        var view = await Search(dir, "match");
+        int count = _w.Tabs.Count();
+        view.List.Focus();
+        TestApp.Press(_w, Key.Down);
+        TestApp.Press(_w, Key.Down);
+        await Settle(() => view.ContextText.Contains("after", StringComparison.Ordinal));
+        var selected = Assert.IsType<SearchResultsView.HitRow>(view.List.SelectedItem);
+        Assert.Equal(4, selected.Hit.Line);
+        Assert.Contains("first match", view.ContextText);
+        Assert.Equal(count, _w.Tabs.Count());
+        Assert.Same(_w.ResultsTab, _w.Active);
+        TestApp.Press(_w, Key.Up);
+        TestApp.Press(_w, Key.Enter);
+        Assert.Equal("source.txt", _w.Active!.Title);
+        Assert.Equal((2, 12), _w.Active.Editor!.CaretLineColumn());
+    }
+
+    [AvaloniaFact]
+    public async Task Switch_and_collapse_groups_without_searching_again_then_open_beside()
+    {
+        var dir = Tree(("sub/a.txt", "hello\nhello"), ("sub/b.txt", "hello"));
+        var view = await Search(dir, "hello");
+        var run = _w.FilesRun;
+        var hit = view.Rows.OfType<SearchResultsView.HitRow>().First();
+        view.LayoutPicker.SelectedIndex = 1;
+        var folder = Assert.Single(view.List.Items.OfType<SearchResultsView.FolderRow>());
+        Assert.Equal(3, folder.Count);
+        view.List.Focus();
+        view.List.SelectedItem = hit.File;
+        TestApp.Press(_w, Key.Left);
+        Assert.DoesNotContain(hit, view.List.Items);
+        TestApp.Press(_w, Key.Left);
+        Assert.Same(folder, view.List.SelectedItem);
+        TestApp.Press(_w, Key.Left);
+        Assert.Single(view.List.Items);
+        TestApp.Press(_w, Key.Right);
+        Assert.Equal(2, view.List.Items.OfType<SearchResultsView.FileRow>().Count());
+        view.LayoutPicker.SelectedIndex = 2;
+        Assert.Equal(3, view.List.Items.Count);
+        Assert.Contains(hit, view.List.Items);
+        Assert.Same(run, _w.FilesRun);
+        view.List.SelectedItem = hit;
+        view.List.Focus();
+        TestApp.Press(_w, Key.Enter, TestApp.Mod);
+        Assert.NotSame(_w.ResultsTab!.Group, _w.Active!.Group);
+        Assert.Equal(hit.Hit.Source.Path, _w.Active.Path);
+    }
+
+    [AvaloniaFact]
+    public async Task A_disk_result_whose_file_changed_cannot_display_or_jump_to_unrelated_bytes()
+    {
+        var dir = Tree(("a.txt", "one\nneedle\nend"));
+        var view = await Search(dir, "needle");
+        var row = Assert.Single(view.Rows.OfType<SearchResultsView.HitRow>());
+        File.WriteAllText(Path.Combine(dir, "a.txt"), "a new document of different length");
+        view.List.SelectedItem = row;
+        await Settle(() => view.ContextText == Loc.Get(K.ResultsStale));
+        _w.OpenResult(row);
+        Assert.Same(_w.ResultsTab, _w.Active);
+    }
+
+    [AvaloniaFact]
+    public async Task An_unsaved_long_line_previews_around_the_actual_hit_and_maps_edits_when_opened()
+    {
+        var dir = Tree(("a.txt", "original"));
+        var tab = _w.OpenFile(Path.Combine(dir, "a.txt"), null);
+        tab.Editor!.Document.Insert(0, new string('a', 50000) + "říjen needle\nnext\n");
+        var view = await Search(dir, "needle");
+        var row = Assert.Single(view.Rows.OfType<SearchResultsView.HitRow>());
+        view.List.SelectedItem = row;
+        await Settle(() => view.ContextText.Contains("říjen needle", StringComparison.Ordinal));
+        Assert.True(view.ContextText.Length < 500);
+        tab.Editor.Document.Insert(0, "edit\n");
+        _w.OpenResult(row);
+        Assert.Same(tab, _w.Active);
+        var selection = tab.Editor.GetSelections()[0];
+        Assert.Equal("needle", tab.Editor.Document.GetText(selection.Start, selection.Length));
+    }
+
+    [AvaloniaFact]
+    public async Task A_secret_file_never_exposes_unmasked_neighbouring_lines_in_the_context()
+    {
+        var dir = Tree((".env", "FIRST=private-example\nSECOND=hidden-example"));
+        _w.OpenFile(Path.Combine(dir, ".env"), null);
+        var view = await Search(dir, "SECOND");
+        var row = Assert.Single(view.Rows.OfType<SearchResultsView.HitRow>());
+        view.List.SelectedItem = row;
+        await Settle(() => view.ContextText.Length > 0);
+        Assert.Equal(row.Hit.Preview, view.ContextText);
+        Assert.DoesNotContain("private-example", view.ContextText);
+        Assert.DoesNotContain("hidden-example", view.ContextText);
+    }
+
+    [AvaloniaFact]
     public async Task Search_in_files_covers_unsaved_text_of_open_documents()
     {
         string dir = Tree(("a.txt", "none here"));

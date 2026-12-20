@@ -651,6 +651,7 @@ commands: nks.search.findInFiles, nks.search.replaceInFiles
 - Beim Ersetzen bleiben Dateien mit Konflikt unverändert: Das Dokument wurde nach der Vorschau geändert, ein anderes Programm hat die Datei geändert, die Datei ist verschwunden, der neue Text lässt sich in der Codierung der Datei nicht schreiben oder die Änderung passt nicht mehr. Neue Vorschau erstellt die Vorschau erneut.
 - Vor dem Schreiben in Dateien trägt das Programm den Plan ins Journal ein; nach einem Absturz mitten im Stapel bietet es Abschließen oder Zurücksetzen an.
 - F1 im Ergebnis-Tab öffnet dieses Thema.
+- Mit den Pfeiltasten nach oben und unten sehen Sie den Kontext jedes Treffers. Strg+Enter öffnet die Quelle daneben. Wechseln Sie zwischen Dateien, Ordnern und Liste. Mit den Pfeiltasten nach links und rechts klappen Sie Gruppen zu und auf.
 
 ## [search.regex] Regex-Tester
 commands: nks.search.regexTester

@@ -651,6 +651,7 @@ commands: nks.search.findInFiles, nks.search.replaceInFiles
 - When replacing, files with a conflict stay unchanged: the document changed after the preview, another program changed the file, the file disappeared, the new text cannot be written in the file encoding, or the change no longer fits. New preview makes the preview again.
 - Before writing to files the program records the plan in the journal; after a crash in the middle of a batch it offers Finish or Roll back.
 - F1 in the results tab opens this topic.
+- Up and Down preview the lines around each match. Ctrl+Enter opens the source beside the results. Switch between files, folders and a flat list. Left and Right collapse and expand groups.
 
 ## [search.regex] Regular expression tester
 commands: nks.search.regexTester

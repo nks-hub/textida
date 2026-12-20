@@ -88,7 +88,7 @@ internal sealed partial class MainWindow
             SelectTab(existing);
             return (existing, view);
         }
-        view = new SearchResultsView();
+        view = new SearchResultsView { FindDocument = FindOpenDocument };
         var od = OpenDocument.NewResults();
         Adopt(od);
         var tab = new DocTab(od, Options, view);
@@ -97,6 +97,7 @@ internal sealed partial class MainWindow
         _app.SessionChanged();
         view.CancelRequested += CancelFromView;
         view.OpenRequested += OpenResult;
+        view.OpenBesideRequested += hit => OpenResult(hit, beside: true);
         view.ApplyRequested += () => ApplyPlan();
         view.RepreviewRequested += () => { if (_planPattern is { } p) _ = StartResults(p, _planFolder, true, _planReplacement); };
         _ = od.Closed.Task.ContinueWith(_ => Dispatcher.UIThread.Post(() =>
@@ -195,6 +196,7 @@ internal sealed partial class MainWindow
     {
         view.SetRunning(false);
         view.SetHeader(view.TitleText, summary);
+        if (Active == ResultsTab && view.LayoutPicker.IsVisible && _find.IsKeyboardFocusWithin) view.List.Focus();
         _app.Output.Append(OutputChannel.Search, view.TitleText, summary);
         UpdateStatus();
     }
@@ -217,11 +219,24 @@ internal sealed partial class MainWindow
 
     // ---- opening a result ----
 
-    internal void OpenResult(SearchResultsView.Row row)
+    internal void OpenResult(SearchResultsView.Row row) => OpenResult(row, beside: false);
+
+    private void OpenResult(SearchResultsView.Row row, bool beside)
     {
+        if (row is SearchResultsView.HitRow match)
+        {
+            try
+            {
+                if (!OpenMatch(match.Hit, beside)) SetStatusMessage(Loc.Get(K.ResultsStale));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+            {
+                SetStatusMessage(Loc.Get(K.ResultsStale));
+            }
+            return;
+        }
         (string? Path, Guid? Doc, int Line, int Column, int Length) at = row switch
         {
-            SearchResultsView.HitRow h => (h.Hit.Source.Path, h.Hit.Source.DocumentId, h.Hit.Line, h.Hit.Column, _resultsView?.MeasureMatch(h) ?? 0),
             SearchResultsView.HunkRow h => (h.File.Change?.Path, h.File.Change?.DocumentId, h.Hunk.Line, h.Hunk.LineBefore.Length, h.Hunk.OldText.Length),
             SearchResultsView.FileRow f => (f.Change?.Path ?? (f.Key.Length > 0 && File.Exists(f.Key) ? f.Key : null), f.Change?.DocumentId, 1, 0, 0),
             _ => default,
@@ -232,8 +247,7 @@ internal sealed partial class MainWindow
             if (at.Doc is { } id && _docs.FirstOrDefault(d => d.Doc.Id == id)?.Views.FirstOrDefault() is { } live) tab = SelectTab(live);
             else if (at.Path is { } path) tab = OpenFile(path, null);
             if (tab is null) return;
-            if (tab.Paged is { } paged && row is SearchResultsView.HitRow hit) ShowPagedHit(tab, paged, hit.Hit);
-            else tab.GoToLine(at.Line);
+            tab.GoToLine(at.Line);
             if (tab.Surface is { } s && at.Length > 0 && at.Line <= s.Document.LineCount)
             {
                 var line = s.Document.GetLineByNumber(at.Line);
@@ -245,6 +259,65 @@ internal sealed partial class MainWindow
         {
             SetStatusMessage(e.Message);
         }
+    }
+
+    private bool OpenMatch(SearchHit hit, bool beside)
+    {
+        var source = hit.Source;
+        var range = hit.Range;
+        var results = ResultsTab;
+        DocTab? existing;
+        if (source.DocumentId is Guid id)
+        {
+            existing = Tabs.FirstOrDefault(t => t.Doc.Doc.Id == id && (!beside || t.Group != results?.Group))
+                ?? Tabs.FirstOrDefault(t => t.Doc.Doc.Id == id);
+            if (existing is null)
+            {
+                // A live result in another window must never reopen the older bytes on disk.
+                var owner = _app.Windows.FirstOrDefault(w => w.Tabs.Any(t => t.Doc.Doc.Id == id));
+                if (owner is null || !owner.OpenMatch(hit, beside: false)) return false;
+                owner.Activate();
+                return true;
+            }
+            if (source.Revision is not long revision || existing.Doc.Doc.MapRange(range, revision) is not { Ok: true } mapped) return false;
+            range = mapped.Range;
+        }
+        else
+        {
+            if (!SearchResultContext.IsCurrentFile(source)) return false;
+            existing = Tabs.FirstOrDefault(t => string.Equals(t.Path, source.Path, PathComparison) && (!beside || t.Group != results?.Group))
+                ?? Tabs.FirstOrDefault(t => string.Equals(t.Path, source.Path, PathComparison));
+            if (existing?.Doc.Doc.IsModified == true) return false;
+        }
+        var tab = existing is null ? OpenFile(source.Path!, hit.Line) : SelectTab(existing);
+        if (!source.IsLive && (!SearchResultContext.IsCurrentFile(source) || tab.Doc.Doc.ByteLength != source.Length)) return false;
+        if (tab.Doc.Mode is ViewMode.Read || !SourceContentShown(tab.Doc))
+        {
+            if (!SetViewMode(tab.Doc, ViewMode.Text)) return false;
+            tab = Active is { } shown && shown.Doc == tab.Doc ? shown : tab.Doc.Views[0];
+        }
+        if (beside && results?.Group == tab.Group)
+        {
+            if (existing is null) MoveToOtherGroup();
+            else tab = SplitView() ?? tab;
+            if (results is not null) SelectTab(results);
+            SelectTab(tab);
+        }
+        if (tab.Paged is { } paged)
+        {
+            paged.GoToOffset(range.Start);
+            paged.SelectBytes(range.Start, range.End);
+        }
+        else if (tab.Surface is { } editor)
+        {
+            int start = ToTextOffset(tab.Doc.Doc, editor.Document, range.Start);
+            int end = ToTextOffset(tab.Doc.Doc, editor.Document, range.End);
+            if (start < 0 || end < start) return false;
+            editor.SetSelections([new Sel(start, end)]);
+        }
+        else tab.GoToLine(hit.Line);
+        FocusView(tab);
+        return true;
     }
 
     // ---- applying a replacement ----

@@ -651,6 +651,7 @@ commands: nks.search.findInFiles, nks.search.replaceInFiles
 - Pri nahrádzaní zostanú súbory s konfliktom bez zmeny: dokument sa po náhľade zmenil, súbor zmenil iný program, súbor zmizol, nový text sa nedá zapísať v kódovaní súboru alebo zmena už nesedí. Nový náhľad vytvorí náhľad znova.
 - Pred zápisom do súborov program zapíše plán do žurnálu; po páde uprostred dávky ponúkne Dokončiť alebo Vrátiť späť.
 - F1 v karte výsledkov otvorí túto tému.
+- Šípkami nahor a nadol prechádzate zhody s náhľadom okolitých riadkov. Ctrl+Enter otvorí zdroj vedľa. Výsledky prepnete medzi súbormi, priečinkami a zoznamom. Skupiny zbalíte a rozbalíte šípkami vľavo a vpravo.
 
 ## [search.regex] Skúška regulárneho výrazu
 commands: nks.search.regexTester
