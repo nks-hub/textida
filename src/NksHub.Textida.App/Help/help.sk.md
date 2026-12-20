@@ -542,11 +542,11 @@ V súbore Markdown (.md, .markdown) zobrazí Čítanie stránku na celej karte, 
 3. V úpravách sa stránka prekreslí chvíľu po poslednej klávese a posúva sa spolu s editorom; kreslí aj neuložené zmeny. Čítanie aj úpravy kreslia rovnakým bezpečným rendererom ako náhľad: nespustí sa žiadny skript a z webu sa nič nenačíta bez vášho súhlasu.
 4. Zmena režimu drží miesto: stránka aj editor sa posunú na rovnaký riadok a po návrate do editora sa vráti kurzor a výber. Okno si režim súboru pamätá, kým sa nezatvorí.
 - Súbor dlhší než limit náhľadu alebo otvorený ako veľký súbor sa otvorí ako zdroj a stavový riadok to povie; lišta potom neponúka čítanie ani úpravy.
-- V čítaní klávesy editora nič nerobia: stránka je len na čítanie. Na zmenu textu prepnite na úpravy alebo zdroj. F6 presunie fokus na stránku; šípky, Page Up, Page Down, Home a End ju posúvajú.
+- V čítaní presunie F6 fokus na stránku. Šípky, Page Up, Page Down, Home a End ju posúvajú. Kliknite pravým tlačidlom na blok a zvoľte Upraviť blok alebo stlačte F2 v danom bloku. Upravte jeho zdroj. Po potvrdení zmeny sa otvoria Úpravy. Zmenu môžete vrátiť príkazom Späť.
 - Text stránky sa dá vyberať myšou ako na webe: ťahaním cez odseky, zoznamy, kód aj bunky tabuliek. Shift+klik výber rozšíri, dvojklik vyberie slovo a trojklik odsek; pri ťahaní za okraj sa stránka posúva. Ctrl+A vyberie všetko, Ctrl+C skopíruje text (bunky tabuľky oddelí tabulátor) a Ctrl+Shift+C alebo Kopírovať ako Markdown v miestnej ponuke skopíruje zodpovedajúcu časť zdroja. Tab prechádza medzi odkazmi a Enter odkaz otvorí. Dlhý riadok kódu sa nezalamuje, posúva sa Shift+kolieskom.
 - Zobraziť, Panely, Register nadpisov (alebo Zobraziť osnovu Markdownu v palete príkazov, kláves Alt+8) otvorí vedľa dokumentu panel so stromom nadpisov H1 až H6. Zostáva otvorený v čítaní, úpravách aj zdroji, nadpis miesta, kde stojíte, je tučne, kliknutie alebo Enter nadpis ukáže hore v editore či na stránke a po písaní sa strom chvíľu po poslednej klávese obnoví. Tlačidlá 1 až 6 ukážu nadpisy do zvolenej úrovne a hlbšie zbalia, pole hore nechá len nadpisy, ktoré obsahujú zadaný text. Panel sa dá presunúť a skryť ako ostatné panely.
 - Ctrl+K a potom Ctrl+V v súbore v hexe prejde do čítania. Príkazy Markdownu v ponuke Nástroje potrebujú editor, použite pre ne úpravy alebo zdroj.
-- Text sa nedá meniť priamo vo vykreslenej stránke.
+- V režime Úpravy alebo Zdroj napíšte / na prázdny riadok. Šípkami vyberte blok a potvrďte ho klávesom Enter. Esc ponechá lomku. Na formátovanie vyberte text na jednom riadku myšou alebo po výbere stlačte Alt+Enter.
 
 ## [view.image] Obrázky
 commands: nks.view.modeImage, nks.view.modeText
