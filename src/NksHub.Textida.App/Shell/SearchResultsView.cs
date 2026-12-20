@@ -72,7 +72,7 @@ internal sealed partial class SearchResultsView : DockPanel
     private readonly Button _cancel = new() { Padding = new Thickness(10, 2), MinHeight = 24 };
     private readonly Button _apply = new() { Padding = new Thickness(10, 2), MinHeight = 24, IsVisible = false };
     private readonly Button _repreview = new() { Padding = new Thickness(10, 2), MinHeight = 24, IsVisible = false };
-    private readonly ListBox _list = new() { Background = Brushes.Transparent, Margin = new Thickness(16, 0, 16, 8) };
+    private readonly ListBox _list = new() { Focusable = true, Background = Brushes.Transparent, Margin = new Thickness(16, 0, 16, 8) };
     private readonly AvaloniaList<Row> _rows = [];
     private bool _running;
 
