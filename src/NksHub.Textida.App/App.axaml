@@ -155,7 +155,7 @@
         <FluentTheme>
             <FluentTheme.Palettes>
                 <ColorPaletteResources x:Key="Light" Accent="#0F7B6C" RegionColor="#FFFFFF" />
-                <ColorPaletteResources x:Key="Dark" Accent="#3DC2AC" RegionColor="#1F1F1F" />
+                <ColorPaletteResources x:Key="Dark" Accent="#3DC2AC" RegionColor="#22272C" />
             </FluentTheme.Palettes>
         </FluentTheme>
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />

@@ -206,7 +206,7 @@ internal sealed class EditorColorTheme
     private static EditorColorTheme Own(bool dark)
     {
         var colors = PaletteColors(dark ? SyntaxPalette.Dark : SyntaxPalette.Light);
-        string[] surfaces = dark ? ["#1F1F1F", "#D4D7DC", "#25272B", "#553DC2AC", "#8F95A0", "#1F1F1F"] : ["#FFFFFF", "#1B1D21", "#F1F4F8", "#3D0F7B6C", "#656B75", "#FFFFFF"];
+        string[] surfaces = dark ? ["#22272C", "#D4D7DC", "#25272B", "#553DC2AC", "#8F95A0", "#22272C"] : ["#FFFFFF", "#1B1D21", "#F1F4F8", "#3D0F7B6C", "#656B75", "#FFFFFF"];
         for (int i = 0; i < Surfaces.Count; i++) colors[Surfaces[i]] = Color.Parse(surfaces[i]); // #AARRGGBB as App.axaml writes them
         return new EditorColorTheme(dark ? DarkId : LightId, dark ? DarkId : LightId, dark, colors, dark ? SyntaxPalette.Dark : SyntaxPalette.Light);
     }
