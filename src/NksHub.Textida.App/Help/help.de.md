@@ -536,7 +536,7 @@ commands: nks.tools.markdownPreview, nks.tools.markdownOutline, nks.tools.markdo
 
 ## [view.markdownModes] Markdown: Lesen, Bearbeiten und Quelltext
 commands: nks.view.cycleMode, nks.view.modeRead, nks.view.modeEdit, nks.view.modeSource, nks.view.toggleHeadingsPanel
-Bei Markdown-Dateien (.md, .markdown) zeigt Lesen die Seite im ganzen Tab, Bearbeiten die Vorschau neben dem Editor und Quelltext nur den Text. Wählen Sie in der Leiste über dem Dokument Hex, um die Bytes der Datei zu sehen. Mit Strg+K und dann Strg+H wechseln Sie zu Hex und zurück.
+Bei Markdown-Dateien (.md, .markdown) zeigt Lesen die Seite im ganzen Tab, Bearbeiten den Quelltext mit Vorschau und Quelltext nur den Text. In schmalen Bereichen erscheint die Vorschau unter dem Quelltext. Bei Platzmangel wird die Minikarte ausgeblendet. Wählen Sie in der Leiste über dem Dokument Hex, um die Bytes der Datei zu sehen. Mit Strg+K und dann Strg+H wechseln Sie zu Hex und zurück.
 1. Eine Markdown-Datei wird im Lesen geöffnet. Die Einstellung Standardmodus für Markdown (Einstellungen, Dateien) wählt Lesen, Bearbeiten oder Quelltext für Dateien, die ab jetzt geöffnet werden.
 2. Drücken Sie eine Schaltfläche der Leiste, verwenden Sie Ansicht, Ansichtsmodus, Markdown: Lesen, Bearbeiten oder Quelltext oder drücken Sie Strg+K und dann Strg+V (Ansicht, Ansichtsmodus, Anzeigemodus wechseln); das wechselt zum nächsten Modus: Lesen, Bearbeiten, Quelltext und wieder Lesen. Die Statusleiste und ein Screenreader nennen den aktiven Modus.
 3. Beim Bearbeiten wird die Seite einen Moment nach der letzten Taste neu gezeichnet und läuft mit dem Editor mit; auch ungespeicherte Änderungen werden gezeichnet. Lesen und Bearbeiten zeichnen mit demselben sicheren Renderer wie die Vorschau: Es läuft kein Skript, und aus dem Web wird ohne Ihre Zustimmung nichts geladen.
@@ -769,7 +769,7 @@ Die Symbolleiste ist eine Reihe von Schaltflächen unter der Menüleiste für di
 ## [view.tabs] Tabs wechseln
 commands: nks.view.nextTab, nks.view.previousTab
 1. Strg+Tab wechselt zum nächsten Tab der Gruppe, Strg+Umschalt+Tab zum vorherigen.
-2. Nach dem letzten Tab geht es mit dem ersten weiter. Die Ansichtsmodi stehen rechts neben den Tabs. In schmalen Fenstern öffnet der Name des aktuellen Modus die Liste.
+2. Nach dem letzten Tab geht es mit dem ersten weiter. Die Ansichtsmodi stehen rechts neben den Tabs. In schmalen Fenstern öffnet der Name des aktuellen Modus die Liste. Wenn nicht alle Tabs Platz haben, zeigt der Pfeil am Ende der Leiste die gesamte Gruppe an.
 - Tabs lassen sich auch mit der Maus ziehen und anordnen. Über das Tabmenü können Sie einen Tab am Anfang der Gruppe anheften. Beim Schließen der anderen Tabs bleibt er erhalten. Bei gleichen Dateinamen steht der Ordner dabei. Ein Ordner in der Statusleiste zeigt die benachbarten Dateien. Der Dateiname öffnet die Schnellsuche oder, falls verfügbar, die Symbolliste. Bei kleineren Dateien bleibt die letzte Überschrift oder das letzte Symbol beim Scrollen oben stehen. Ein Klick springt zu dieser Zeile.
 
 ## [view.documents] Liste der geöffneten Dokumente

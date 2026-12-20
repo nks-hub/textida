@@ -536,7 +536,7 @@ commands: nks.tools.markdownPreview, nks.tools.markdownOutline, nks.tools.markdo
 
 ## [view.markdownModes] Markdown: reading, editing and source
 commands: nks.view.cycleMode, nks.view.modeRead, nks.view.modeEdit, nks.view.modeSource, nks.view.toggleHeadingsPanel
-In a Markdown file (.md, .markdown), Reading fills the tab with the page, Editing puts the preview beside the editor and Source shows the text alone. Select Hex on the bar above the document to see the file's bytes. Ctrl+K then Ctrl+H switches to Hex and back.
+In a Markdown file (.md, .markdown), Reading fills the tab with the page, Editing shows the source and preview together and Source shows only the text. In a narrow pane the preview moves below the source. The minimap hides when space is limited. Select Hex on the bar above the document to see the file's bytes. Ctrl+K then Ctrl+H switches to Hex and back.
 1. A Markdown file opens in reading. The setting Default Markdown mode (Settings, Files) chooses reading, editing or source for files opened from now on.
 2. Press a button of the bar, use View, View Mode, Markdown: Reading, Editing or Source, or press Ctrl+K and then Ctrl+V (View, View Mode, Cycle View Mode), which goes to the next mode: reading, editing, source and reading again. The status bar and a screen reader say which mode is on.
 3. In editing the page is drawn again a moment after the last key and scrolls together with the editor; unsaved changes are drawn too. Reading and editing draw with the same safe renderer as the preview: no script runs and nothing is fetched from the web without your consent.
@@ -769,7 +769,7 @@ The toolbar is a row of buttons under the menu bar for the commands you use most
 ## [view.tabs] Switching tabs
 commands: nks.view.nextTab, nks.view.previousTab
 1. Ctrl+Tab switches to the next tab of the group, Ctrl+Shift+Tab to the previous one.
-2. After the last tab it continues with the first. The view modes sit to the right of the tabs. In a narrow window select the current mode to open the list.
+2. After the last tab it continues with the first. The view modes sit to the right of the tabs. In a narrow window select the current mode to open the list. When the tabs do not fit, the arrow at the end of the row lists all tabs in the group.
 - Tabs can also be dragged with the mouse to reorder them. Pin a tab from its menu to keep it at the start of the group. Close Others leaves pinned tabs open. Tabs with the same file name show the folder too. Choose a folder in the status bar to see nearby files. The file name opens quick search or the symbol list where available. In smaller files the last heading or symbol stays above the text as you scroll. Click it to go back to that line.
 
 ## [view.documents] List of open documents

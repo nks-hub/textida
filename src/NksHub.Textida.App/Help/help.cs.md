@@ -536,7 +536,7 @@ commands: nks.tools.markdownPreview, nks.tools.markdownOutline, nks.tools.markdo
 
 ## [view.markdownModes] Markdown: čtení, úpravy a zdroj
 commands: nks.view.cycleMode, nks.view.modeRead, nks.view.modeEdit, nks.view.modeSource, nks.view.toggleHeadingsPanel
-V souboru Markdown (.md, .markdown) zobrazí Čtení stránku přes celou kartu, Úpravy ukážou náhled vedle editoru a Zdroj jen text. Tlačítko Hex v liště nad dokumentem zobrazí bajty souboru. Do hexu a zpět se dostanete také přes Ctrl+K a potom Ctrl+H.
+V souboru Markdown (.md, .markdown) zobrazí Čtení stránku přes celou kartu, Úpravy zobrazí zdroj i náhled a Zdroj jen text. V úzkém panelu se náhled přesune pod zdroj. Mapa souboru se při nedostatku místa dočasně skryje. Tlačítko Hex v liště nad dokumentem zobrazí bajty souboru. Do hexu a zpět se dostanete také přes Ctrl+K a potom Ctrl+H.
 1. Soubor Markdown se otevře ve čtení. Nastavení Výchozí režim Markdownu (Nastavení, Soubory) vybere čtení, úpravy nebo zdroj pro soubory otevřené od té chvíle.
 2. Stiskněte tlačítko v liště, použijte Zobrazit, Režim zobrazení, Markdown: čtení, úpravy nebo zdroj, nebo stiskněte Ctrl+K a pak Ctrl+V (Zobrazit, Režim zobrazení, Přepnout režim zobrazení), což přejde na další režim: čtení, úpravy, zdroj a zase čtení. Stavový řádek i čtečka obrazovky řeknou, který režim je zapnutý.
 3. V úpravách se stránka překreslí chvíli po poslední klávese a posouvá se spolu s editorem; kreslí i neuložené změny. Čtení i úpravy kreslí stejným bezpečným rendererem jako náhled: nespustí se žádný skript a z webu se nic nenačte bez vašeho souhlasu.
@@ -769,7 +769,7 @@ Lišta nástrojů je řada tlačítek pod nabídkou pro příkazy, které použ�
 ## [view.tabs] Přepínání karet
 commands: nks.view.nextTab, nks.view.previousTab
 1. Ctrl+Tab přepne na další kartu skupiny, Ctrl+Shift+Tab na předchozí.
-2. Po poslední kartě se pokračuje první. Režimy dokumentu jsou vpravo vedle karet. V úzkém okně je najdete pod názvem právě zvoleného režimu.
+2. Po poslední kartě se pokračuje první. Režimy dokumentu jsou vpravo vedle karet. V úzkém okně je najdete pod názvem právě zvoleného režimu. Pokud se všechny karty nevejdou, šipka na konci řady otevře jejich seznam.
 - Karty jde také přetahovat myší a seřadit. V nabídce karty ji můžete připnout na začátek skupiny. Příkaz Zavřít ostatní připnuté karty ponechá. U stejně pojmenovaných souborů uvidíte také složku. Ve stavovém řádku otevře složka seznam sousedních souborů. Název souboru otevře rychlé hledání, u podporovaných jazyků rovnou seznam symbolů. Při posunu v kratším souboru se nahoře objeví poslední nadpis nebo symbol. Kliknutím se na něj vrátíte.
 
 ## [view.documents] Seznam otevřených dokumentů

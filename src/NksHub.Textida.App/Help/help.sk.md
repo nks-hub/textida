@@ -536,7 +536,7 @@ commands: nks.tools.markdownPreview, nks.tools.markdownOutline, nks.tools.markdo
 
 ## [view.markdownModes] Markdown: čítanie, úpravy a zdroj
 commands: nks.view.cycleMode, nks.view.modeRead, nks.view.modeEdit, nks.view.modeSource, nks.view.toggleHeadingsPanel
-V súbore Markdown (.md, .markdown) zobrazí Čítanie stránku na celej karte, Úpravy ukážu náhľad vedľa editora a Zdroj iba text. Tlačidlo Hex na lište nad dokumentom zobrazí bajty súboru. Do hexu a späť sa dostanete aj cez Ctrl+K a potom Ctrl+H.
+V súbore Markdown (.md, .markdown) zobrazí Čítanie stránku na celej karte, Úpravy zobrazia zdroj aj náhľad a Zdroj iba text. V úzkom paneli sa náhľad presunie pod zdroj. Mapa súboru sa pri nedostatku miesta dočasne skryje. Tlačidlo Hex na lište nad dokumentom zobrazí bajty súboru. Do hexu a späť sa dostanete aj cez Ctrl+K a potom Ctrl+H.
 1. Súbor Markdown sa otvorí v čítaní. Nastavenie Predvolený režim Markdownu (Nastavenia, Súbory) vyberie čítanie, úpravy alebo zdroj pre súbory otvorené odvtedy.
 2. Stlačte tlačidlo v lište, použite Zobraziť, Režim zobrazenia, Markdown: čítanie, úpravy alebo zdroj, alebo stlačte Ctrl+K a potom Ctrl+V (Zobraziť, Režim zobrazenia, Prepnúť režim zobrazenia), čo prejde na ďalší režim: čítanie, úpravy, zdroj a zase čítanie. Stavový riadok aj čítačka obrazovky povedia, ktorý režim je zapnutý.
 3. V úpravách sa stránka prekreslí chvíľu po poslednej klávese a posúva sa spolu s editorom; kreslí aj neuložené zmeny. Čítanie aj úpravy kreslia rovnakým bezpečným rendererom ako náhľad: nespustí sa žiadny skript a z webu sa nič nenačíta bez vášho súhlasu.
@@ -769,7 +769,7 @@ Lišta nástrojov je rad tlačidiel pod ponukou pre príkazy, ktoré používate
 ## [view.tabs] Prepínanie kariet
 commands: nks.view.nextTab, nks.view.previousTab
 1. Ctrl+Tab prepne na ďalšiu kartu skupiny, Ctrl+Shift+Tab na predchádzajúcu.
-2. Po poslednej karte sa pokračuje prvou. Režimy dokumentu sú napravo od kariet. V úzkom okne ich nájdete pod názvom zvoleného režimu.
+2. Po poslednej karte sa pokračuje prvou. Režimy dokumentu sú napravo od kariet. V úzkom okne ich nájdete pod názvom zvoleného režimu. Ak sa všetky karty nezmestia, šípka na konci radu otvorí ich zoznam.
 - Karty sa dajú aj pretiahnuť myšou a zoradiť. V ponuke karty ju môžete pripnúť na začiatok skupiny. Príkaz Zavrieť ostatné pripnuté karty ponechá. Pri rovnakých názvoch sa zobrazí aj priečinok. Priečinok v stavovom riadku otvorí zoznam susedných súborov. Názov súboru otvorí rýchle hľadanie, pri podporovaných jazykoch zoznam symbolov. Pri posúvaní v kratšom súbore zostane navrchu posledný nadpis alebo symbol. Kliknutím sa naň vrátite.
 
 ## [view.documents] Zoznam otvorených dokumentov
