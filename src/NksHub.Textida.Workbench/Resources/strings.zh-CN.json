@@ -227,6 +227,7 @@
   "cmd.git.previousChange": "Git：上一处更改",
   "cmd.git.showChange": "Git：显示光标处的更改",
   "cmd.git.revertHunk": "Git：还原光标处的更改",
+  "cmd.git.changes": "Git：所有更改",
   "cmd.git.commit": "Git：提交",
   "cmd.git.fetch": "Git：获取",
   "cmd.git.pull": "Git：拉取",

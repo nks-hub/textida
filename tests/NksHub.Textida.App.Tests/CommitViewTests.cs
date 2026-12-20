@@ -103,6 +103,57 @@ public class CommitViewTests : IDisposable
 
     private static CommitEntry Entry(string path, char index, char tree, bool conflict = false) => new(path, index, tree, null, conflict);
 
+    [AvaloniaFact]
+    public async Task Review_skips_sensitive_binary_large_and_missing_files_and_marks_a_shortened_preview()
+    {
+        Loc.SetLanguage("en");
+        var repo = new Fake(_temp.Path);
+        File.WriteAllText(Path.Combine(_temp.Path, ".env"), "private");
+        File.WriteAllBytes(Path.Combine(_temp.Path, "file.bin"), [1, 0, 3]);
+        File.WriteAllBytes(Path.Combine(_temp.Path, "large.txt"), new byte[Services.PluginLimits.GitChunkBytes + 1]);
+        File.WriteAllLines(Path.Combine(_temp.Path, "many.txt"), Enumerable.Repeat("x", Services.PluginLimits.GitPeekMaxLines + 1));
+        async Task<string> Message(string path)
+        {
+            var rows = await GitReviewFile.ReadAsync(_temp.Path, Entry(path, '?', '?'), repo.Actions, default);
+            Assert.DoesNotContain(rows, r => r.Kind is GitReviewKind.Added or GitReviewKind.Removed or GitReviewKind.Context);
+            return Assert.Single(rows, r => r.Kind == GitReviewKind.Note).Text;
+        }
+        Assert.Equal(Loc.Get(K.GitReviewHidden), await Message(".env"));
+        Assert.Equal(Loc.Get(K.CommitBinary, ("file", "file.bin")), await Message("file.bin"));
+        Assert.Equal(Loc.Get(K.CommitTooLarge, ("file", "large.txt")), await Message("large.txt"));
+        Assert.Equal(Loc.Get(K.GitReviewUnavailable), await Message("../outside.txt"));
+        Assert.Equal(Loc.Get(K.GitReviewUnavailable), await Message("missing.txt"));
+        var preview = await GitReviewFile.ReadAsync(_temp.Path, Entry("many.txt", '?', '?'), repo.Actions, default);
+        Assert.Equal(Services.PluginLimits.GitPeekMaxLines, preview.Count(r => r.Kind == GitReviewKind.Added));
+        Assert.Equal(Loc.Get(K.GitReviewCut, ("limit", Services.PluginLimits.GitPeekMaxLines)), preview[^1].Text);
+        File.WriteAllText(Path.Combine(_temp.Path, "long.txt"), new string('x', 32_000));
+        var single = await GitReviewFile.ReadAsync(_temp.Path, Entry("long.txt", '?', '?'), repo.Actions, default);
+        Assert.EndsWith("…", Assert.Single(single, r => r.Kind == GitReviewKind.Added).Text);
+        Assert.DoesNotContain(single, r => r.Kind == GitReviewKind.Removed);
+        Assert.Empty(repo.Calls);
+    }
+
+    [AvaloniaFact]
+    public async Task A_staged_deletion_and_an_untracked_replacement_can_fold_independently()
+    {
+        var deleted = Entry("copy.txt", 'D', ' ');
+        var added = Entry("copy.txt", '?', '?');
+        var repo = new Fake(_temp.Path) { Entries = [deleted, added] };
+        repo.Blobs[(deleted.Path, true)] = new CommitBlob(true, false, U("deleted content\n"));
+        File.WriteAllText(Path.Combine(_temp.Path, added.Path), "replacement\n");
+        using var review = new GitChangesView(_temp.Path, repo.Actions, (_, _) => Assert.Fail("Unexpected file open."));
+        await review.ReloadAsync();
+        review.Toggle(deleted);
+        Assert.DoesNotContain(review.Rows, r => r.Kind == GitReviewKind.Removed);
+        Assert.Contains(review.Rows, r => r.Kind == GitReviewKind.Added && r.Text == "replacement");
+        review.Toggle(added);
+        Assert.All(review.Rows, r => Assert.True(r.Folded));
+        review.Toggle(deleted);
+        Assert.Contains(review.Rows, r => r.Kind == GitReviewKind.Removed && r.Text == "deleted content");
+        Assert.DoesNotContain(review.Rows, r => r.Kind == GitReviewKind.Added);
+        Assert.Empty(repo.Calls);
+    }
+
     /// <summary>The panel for a fake repository in the folder of the test, shown in a tab and filled.</summary>
     private async Task<(CommitView View, Fake Repo)> Open(params CommitEntry[] entries)
     {
@@ -526,7 +577,7 @@ public class CommitViewTests : IDisposable
     {
         Loc.SetLanguage("en");
         var registry = _app.Workbench.Commands;
-        string[] ids = ["nks.git.commit", "nks.git.fetch", "nks.git.pull", "nks.git.push", "nks.git.switchBranch", "nks.git.createBranch", "nks.git.deleteBranch",
+        string[] ids = ["nks.git.commit", "nks.git.changes", "nks.git.fetch", "nks.git.pull", "nks.git.push", "nks.git.switchBranch", "nks.git.createBranch", "nks.git.deleteBranch",
             "nks.git.stashSave", "nks.git.stashApply", "nks.git.stashDrop", "nks.git.logFile", "nks.git.logRepo"];
         Assert.All(ids, id => Assert.True(registry.HasHandler(id), id));
         Assert.False(registry.Commands.Single(c => c.Id == "nks.git.logFile").Enablement!.Evaluate(new WhenContext().Set(ContextKeys.HasDocument, false)));

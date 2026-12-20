@@ -89,6 +89,12 @@ internal sealed partial class MainWindow
             _statusRight.Children.Add(new TextBlock { Text = Loc.Get(K.A11yCompare), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
             return;
         }
+        if (Active?.Custom is GitChangesView review)
+        {
+            _statusLeft.Text = _message.Length > 0 ? _message : review.Summary;
+            _statusRight.Children.Add(new TextBlock { Text = Loc.Get(K.GitReviewTitle), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
+            return;
+        }
         _statusLeft.Text = ResultsView?.SummaryText ?? Loc.Get(K.StatusReady);
         _statusRight.Children.Add(new TextBlock { Text = Loc.Get(K.StatusSearchResults), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
     }

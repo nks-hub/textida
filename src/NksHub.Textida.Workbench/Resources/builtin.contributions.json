@@ -2610,6 +2610,12 @@
       "icon": "git-commit"
     },
     {
+      "id": "nks.git.changes",
+      "title": "cmd.git.changes",
+      "category": "cat.tools",
+      "icon": "git-diff"
+    },
+    {
       "id": "nks.git.fetch",
       "title": "cmd.git.fetch",
       "category": "cat.tools",
@@ -5431,6 +5437,13 @@
       "group": "2_run/01.01",
       "submenu": "git",
       "order": 410
+    },
+    {
+      "menu": "tools",
+      "command": "nks.git.changes",
+      "group": "2_run/01.01",
+      "submenu": "git",
+      "order": 415
     },
     {
       "menu": "tools",

@@ -77,6 +77,57 @@ public class CommitPanelRealTests : IDisposable
     private static void Tick(Avalonia.Controls.Primitives.ToggleButton box) => box.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Primitives.ToggleButton.ClickEvent));
 
     [AvaloniaFact]
+    public async Task Review_shows_the_index_and_the_work_tree_together_without_touching_the_commit()
+    {
+        Assert.SkipWhen(ToolLocator.Find("git") is null, "git is not installed here (not found in PATH).");
+        Loc.SetLanguage("en");
+        Init();
+        string file = Path.Combine(_repo, "a.txt");
+        File.WriteAllText(file, Lines(i => i == 3 ? "line THREE" : null));
+        Git("add", "a.txt");
+        File.WriteAllText(file, "intro\n" + Lines(i => i switch { 3 => "line THREE", 9 => "line NINE", _ => null }));
+        File.Delete(Path.Combine(_repo, "b.txt"));
+        File.WriteAllText(Path.Combine(_repo, "new.txt"), "new text\n");
+        string before = Git("diff", "--cached");
+
+        var panel = await _w.OpenCommitAsync(_repo);
+        Assert.NotNull(panel);
+        Assert.True(await Eventually(() => panel.Changes is { Entries.Count: 3 }));
+        Assert.True(panel.Select("a.txt"));
+        panel.MessageBox.Text = "draft";
+        static void Click(Avalonia.Controls.Button button) => button.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Click(panel.ReviewButton);
+        Assert.True(await Eventually(() => _w.Active?.Custom is GitChangesView { Loading: false }));
+        var review = Assert.IsType<GitChangesView>(_w.Active?.Custom);
+        Assert.Equal(["a.txt", "b.txt", "new.txt"], review.Rows.Where(r => r.Kind == GitReviewKind.File).Select(r => r.Entry.Path).Order());
+        Assert.Contains(review.Rows, r => r.Entry.Path == "b.txt" && r.Kind == GitReviewKind.Removed && r.Text == "line 1");
+        Assert.Contains(review.Rows, r => r.Entry.Path == "new.txt" && r.Kind == GitReviewKind.Added && r.Text == "new text");
+        Assert.Contains(review.Rows, r => r.Kind == GitReviewKind.Added && r.Text == "line NINE" && r.NewLine == 10);
+        var staged = Assert.Single(review.Rows, r => r.Kind == GitReviewKind.Added && r.Text == "line THREE");
+        Assert.Equal(3, staged.NewLine);
+        Assert.Equal(4, staged.Target);
+        Assert.NotEmpty(staged.Words!);
+        review.List.SelectedItem = staged;
+        Click(review.Previous);
+        var firstHunk = Assert.IsType<GitReviewRow>(review.List.SelectedItem);
+        Assert.Equal(GitReviewKind.Hunk, firstHunk.Kind);
+        Click(review.Next);
+        Assert.NotEqual(firstHunk, review.List.SelectedItem);
+        Click(review.Previous);
+        Assert.Same(firstHunk, review.List.SelectedItem);
+        Click(review.Source);
+        Assert.Equal(file, _w.Active!.Path);
+        Assert.Equal((4, 1), _w.Active.Editor!.CaretLineColumn());
+
+        File.WriteAllText(Path.Combine(_repo, "new.txt"), "changed again\n");
+        Assert.Same(review, await _w.OpenGitChangesAsync(_repo));
+        Assert.Contains(review.Rows, r => r.Text == "changed again");
+        Assert.Equal("draft", panel.MessageBox.Text);
+        Assert.Null(panel.CheckOf("a.txt")!.IsChecked);
+        Assert.Equal(before, Git("diff", "--cached"));
+    }
+
+    [AvaloniaFact]
     public async Task A_ticked_file_and_a_ticked_change_put_exactly_that_in_the_index_and_the_commit_holds_only_it()
     {
         Assert.SkipWhen(ToolLocator.Find("git") is null, "git is not installed here (not found in PATH).");

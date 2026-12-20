@@ -92,7 +92,7 @@ internal sealed class CommitView : Grid, IDisposable
     private readonly TextBlock _distance = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
     private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 4, 8, 4) };
     private readonly CheckBox _all = new() { IsThreeState = true };
-    private readonly Button _refresh = new();
+    private readonly Button _refresh = new(), _review = new() { IsVisible = false };
     private readonly ListBox _files = new();
     private readonly ComboBox _recent = new();
     private readonly TextBox _message = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 90, MaxHeight = 200 };
@@ -148,7 +148,11 @@ internal sealed class CommitView : Grid, IDisposable
         selectRow.Children.Add(_refresh);
         selectRow.Children.Add(_all);
         var top = new StackPanel { Margin = new Thickness(8, 8, 8, 0), Spacing = 2, Children = { _branch, _distance } };
-        var header = new StackPanel { Children = { top, selectRow } };
+        _review.Classes.Add("barbutton");
+        _review.Padding = new Thickness(10, 2);
+        _review.MinHeight = 24;
+        _review.Margin = new Thickness(8, 2, 8, 2);
+        var header = new StackPanel { Children = { top, selectRow, _review } };
         DockPanel.SetDock(header, Dock.Top);
 
         var buttons = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 4, 8, 8), Children = { _commit, _commitPush } };
@@ -232,6 +236,7 @@ internal sealed class CommitView : Grid, IDisposable
     public Button CommitButton => _commit;
     public Button CommitPushButton => _commitPush;
     public Button RefreshButton => _refresh;
+    public Button ReviewButton => _review;
     public string BranchText => _branch.Text ?? "";
     public string DistanceText => _distance.Text ?? "";
     public string SummaryText => _summary.Text ?? "";
@@ -290,6 +295,8 @@ internal sealed class CommitView : Grid, IDisposable
     {
         _all.Content = Loc.Get(K.CommitAll);
         _refresh.Content = Loc.Get(K.CommitRefresh);
+        _review.Content = Loc.Get(K.GitReviewTitle);
+        AutomationProperties.SetName(_review, Loc.Get(K.GitReviewTitle));
         _message.PlaceholderText = Loc.Get(K.CommitMessagePlaceholder);
         _amend.Content = Loc.Get(K.CommitAmend);
         _checksLabel.Text = Loc.Get(K.CommitChecks);
@@ -526,7 +533,7 @@ internal sealed class CommitView : Grid, IDisposable
 
     // ---- the comparisons of the chosen file ----
 
-    private static bool IsBinary(byte[] bytes)
+    internal static bool IsBinary(byte[] bytes)
     {
         if (bytes.Length >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF))) return false; // UTF-16 holds zero bytes as text
         if (bytes.Length >= 4 && bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0xFE && bytes[3] == 0xFF) return false;
