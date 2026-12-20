@@ -228,12 +228,19 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
                 case AgentUpdateKind.TurnEnd:
                     EndPluginTurn();
                     var reason = update.Text ?? "";
-                    _entries.Add(new Entry(AgentRole.Note, "", () => Loc.Get(K.AgentTurnDone, ("reason", reason))));
+                    _entries.Add(new Entry(AgentRole.Note, "", () => TurnResult(reason)));
                     break;
             }
         }
         Changed?.Invoke();
     }
+
+    private static string TurnResult(string reason) => reason switch
+    {
+        "" or "end_turn" => Loc.Get(K.PanelReplyDone),
+        AcpClient.Cancelled => Loc.Get(K.PanelReplyCancelled),
+        _ => Loc.Get(K.AgentTurnDone, ("reason", reason)),
+    };
 
     private void EndPluginTurn()
     {
@@ -377,7 +384,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
         try
         {
             var reason = await client.PromptAsync(session, text, turn.Token);
-            Add(AgentRole.Note, () => Loc.Get(K.AgentTurnDone, ("reason", reason)));
+            Add(AgentRole.Note, () => TurnResult(reason));
         }
         catch (AcpTimeoutException e)
         {

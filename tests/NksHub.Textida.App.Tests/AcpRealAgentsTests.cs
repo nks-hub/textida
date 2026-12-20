@@ -166,7 +166,7 @@ public class AcpRealAgentsTests : IDisposable
         Answer("Yes");
         var said = await SayAsync("Reply with the single word PONG and nothing else.");
         Assert.Contains("PONG", said);
-        Assert.Contains(Loc.Get(K.AgentTurnDone, ("reason", "end_turn")), said);
+        Assert.Contains(Loc.Get(K.PanelReplyDone), said);
 
         int pid = Acp.AgentProcessId!.Value;
         await Pump(Acp.StopAsync(), TimeSpan.FromSeconds(30), "the agent to stop");
@@ -241,7 +241,7 @@ public class AcpRealAgentsTests : IDisposable
         Acp.CancelTurn();
         await Pump(turn, TimeSpan.FromSeconds(30), "the turn to end after the cancel");
         Assert.True(cancelled.Elapsed < TimeSpan.FromSeconds(30));
-        Assert.Contains(Acp.Lines(), l => l.Text == Loc.Get(K.AgentTurnDone, ("reason", AcpClient.Cancelled)));
+        Assert.Contains(Acp.Lines(), l => l.Text == Loc.Get(K.PanelReplyCancelled));
         Assert.Equal(AgentState.Ready, Acp.State);
     }
 

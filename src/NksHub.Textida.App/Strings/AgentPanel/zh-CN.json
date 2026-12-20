@@ -1,4 +1,6 @@
 {
+  "agent.panel.replyDone": "回复已完成。",
+  "agent.panel.replyCancelled": "回复已停止。",
   "agent.panel.chat": "对话",
   "agent.panel.ask": "询问选区",
   "agent.panel.permissions": "权限",

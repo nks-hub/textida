@@ -1,4 +1,6 @@
 {
+  "agent.panel.replyDone": "Antwort abgeschlossen.",
+  "agent.panel.replyCancelled": "Antwort abgebrochen.",
   "agent.panel.chat": "Chat",
   "agent.panel.ask": "Zur Auswahl fragen",
   "agent.panel.permissions": "Berechtigungen",

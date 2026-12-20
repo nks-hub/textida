@@ -746,7 +746,7 @@
   "cmd.agent.start": "Start Agent...",
   "cmd.agent.panel": "Agent Panel",
   "cmd.agent.shareTab": "Share This Tab with Agent",
-  "cmd.agent.cancel": "Cancel Agent Turn",
+  "cmd.agent.cancel": "Stop Agent Response",
   "cmd.agent.stop": "Stop Agent",
   "cmd.agent.hooks": "Edit Agent Hooks...",
   "cmd.agent.transcript": "Open Agent Transcript...",

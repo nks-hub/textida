@@ -175,7 +175,7 @@ public class AcpAppTests : IDisposable
         Assert.Contains(Loc.Get(K.AgentLineYou, ("text", "hello")), text);
         Assert.Contains(Loc.Get(K.AgentLineAgent, ("agent", "Fake agent"), ("text", "Hello world")), text);
         await UntilPanelHas(Loc.Get(K.AgentLineTool, ("title", "Looking around"), ("status", Loc.Get(K.AgentToolCompleted))));
-        Assert.Contains(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.AgentTurnDone, ("reason", "end_turn")))), text);
+        Assert.Contains(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.PanelReplyDone))), text);
         Assert.Equal(AgentState.Ready, Acp.State);
         Assert.Equal(string.Empty, _w.AgentInputBox.Text);
     }
@@ -192,7 +192,7 @@ public class AcpAppTests : IDisposable
         Assert.Equal(AgentState.Working, Acp.State);
         await RunAsync("nks.agent.cancel");
         await Until(() => _w.AgentTask.IsCompleted, "the turn to end");
-        await UntilPanelHas(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.AgentTurnDone, ("reason", "cancelled")))));
+        await UntilPanelHas(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.PanelReplyCancelled))));
         Assert.Equal(AgentState.Ready, Acp.State);
         await SayAsync("again");
         await UntilPanelHas("echo:again");

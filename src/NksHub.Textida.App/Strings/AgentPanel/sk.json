@@ -1,4 +1,6 @@
 {
+  "agent.panel.replyDone": "Odpoveď je hotová.",
+  "agent.panel.replyCancelled": "Odpoveď bola prerušená.",
   "agent.panel.chat": "Čet",
   "agent.panel.ask": "Opýtať sa na výber",
   "agent.panel.permissions": "Oprávnenia",

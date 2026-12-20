@@ -1,4 +1,6 @@
 {
+  "agent.panel.replyDone": "Response complete.",
+  "agent.panel.replyCancelled": "Response stopped.",
   "agent.panel.chat": "Chat",
   "agent.panel.ask": "Ask about selection",
   "agent.panel.permissions": "Permissions",
