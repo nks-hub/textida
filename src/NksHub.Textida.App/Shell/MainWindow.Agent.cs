@@ -1,12 +1,9 @@
 using System.Text;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Avalonia.Threading;
 using NksHub.Textida.Acp;
-using NksHub.Textida.App.Help;
 using NksHub.Textida.App.Services;
 using NksHub.Textida.App.Text;
 using NksHub.Textida.Core.Tools;
@@ -15,24 +12,11 @@ using NksHub.Textida.Workbench.Commands;
 
 namespace NksHub.Textida.App.Shell;
 
-/// <summary>
-/// Tools, Start Agent / Agent Panel / Share This Tab with Agent: a coding agent over ACP (<see cref="AcpService"/>). The panel under the editor, in the look of the output window, shows the
-/// conversation and has the box for the next message; the permission questions of the agent are dialogs and what it writes goes to the change review. The panel
-/// follows the service only while it is shown.
-/// </summary>
 internal sealed partial class MainWindow
 {
-    private readonly Border _agentPanel = new() { IsVisible = false, Height = 280 };
-    private readonly TextBlock _agentStatus = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-    private readonly TextBlock _agentBoundary = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(12, 0, 12, 4) };
-    private readonly TextBlock _agentBoundaryNow = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(12, 0, 12, 4), IsVisible = false };
-    private readonly TextBox _agentText = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontSize = 13 };
-    private readonly TextBox _agentInput = new() { MinHeight = 26 };
-    private readonly Button _agentSend = new() { Margin = new Thickness(8, 0, 0, 0) };
-    private readonly Button _agentCancel = new();
-    private readonly Button _agentStop = new();
-    private readonly Button _agentClose = new();
+    private readonly AgentPanelView _agentPanel = new();
     private bool _agentFollowing, _agentDirty;
+    private bool _choosingAgent;
 
     /// <summary>The last start, send or stop the user began; tests wait for it.</summary>
     internal Task AgentTask { get; private set; } = Task.CompletedTask;
@@ -40,80 +24,74 @@ internal sealed partial class MainWindow
     /// <summary>The agents Start Agent offers; tests replace it to start the stand-in agent through the command.</summary>
     internal IReadOnlyList<AcpAdapter> AgentAdapters { get; set; } = AcpAdapters.All;
 
-    internal string AgentBoundaryNowText => _agentBoundaryNow.Text ?? "";
-
+    internal string AgentBoundaryNowText => _agentPanel.BoundaryNow.Text ?? "";
     public bool AgentPanelOpen => _agentPanel.IsVisible;
-    internal string AgentPanelText => _agentText.Text ?? "";
-    internal string AgentPanelStatus => _agentStatus.Text ?? "";
-    internal Control AgentPanelControl => _agentPanel;
-    internal TextBlock AgentStatusControl => _agentStatus;
-    internal TextBox AgentTranscriptBox => _agentText;
-    internal IReadOnlyList<Button> AgentButtons => [_agentSend, _agentCancel, _agentStop, _agentClose];
-    internal TextBox AgentInputBox => _agentInput;
-    internal Button AgentSendButton => _agentSend;
-    internal Button AgentCancelButton => _agentCancel;
+    internal string AgentPanelText => _agentPanel.Transcript.Text ?? "";
+    internal string AgentPanelStatus => _agentPanel.Status.Text ?? "";
+    internal AgentPanelView AgentPanelControl => _agentPanel;
+    internal TextBlock AgentStatusControl => _agentPanel.Status;
+    internal TextBox AgentTranscriptBox => _agentPanel.Transcript;
+    internal IReadOnlyList<Button> AgentButtons => [_agentPanel.Submit, _agentPanel.Cancel, _agentPanel.Stop, _agentPanel.Close];
+    internal TextBox AgentInputBox => _agentPanel.Input;
+    internal Button AgentSendButton => _agentPanel.Submit;
+    internal Button AgentCancelButton => _agentPanel.Cancel;
 
     private Control BuildAgentPanel()
     {
-        _agentStatus.Classes.Add("findcount");
-        _agentBoundary.Classes.Add("findcount");
-        _agentBoundaryNow.Classes.Add("findcount");
-        _agentText.Classes.Add("outputtext");
-        _agentInput.Classes.Add("findinput");
-        foreach (var button in new[] { _agentSend, _agentCancel, _agentStop, _agentClose }) button.Classes.Add("outputaction");
-
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 0, 8, 0), Children = { _agentCancel, _agentStop, _agentClose } };
-        var header = new ReadingDockPanel { Height = 30, LastChildFill = false };
-        header.Children.Add(Dock(actions, Avalonia.Controls.Dock.Right));
-        header.Children.Add(Dock(_agentStatus, Avalonia.Controls.Dock.Left));
-        var inputRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(12, 6) };
-        Grid.SetColumn(_agentSend, 1);
-        inputRow.Children.Add(_agentInput);
-        inputRow.Children.Add(_agentSend);
-
-        _agentSend.Click += (_, _) => SendAgentMessage();
-        _agentCancel.Click += (_, _) => CancelAgentTurn();
-        _agentStop.Click += (_, _) => StopAgent();
-        _agentClose.Click += (_, _) => ToggleAgentPanel(false);
-        _agentPanel.AddHandler(KeyDownEvent, (_, e) =>
+        var panel = _agentPanel;
+        panel.Chat.Click += (_, _) => SelectAgentPage(AgentPage.Chat);
+        panel.Mcp.Click += (_, _) => SelectAgentPage(AgentPage.Mcp);
+        panel.Bridge.Click += (_, _) => SelectAgentPage(AgentPage.Bridge);
+        panel.Start.Click += (_, _) => BeginAgentSetup();
+        panel.Submit.Click += (_, _) => SendAgentMessage();
+        panel.Cancel.Click += (_, _) => CancelAgentTurn();
+        panel.Stop.Click += (_, _) => StopAgent();
+        panel.Close.Click += (_, _) => ToggleAgentPanel(false);
+        panel.Share.Click += (_, _) => ShareTabWithAgent();
+        panel.Ask.Click += (_, _) => AskAgentAboutSelection();
+        panel.Permissions.Click += (_, _) => RefreshAgent();
+        panel.Input.TextChanged += (_, _) => RefreshAgentSubmit();
+        BindAgentConnections();
+        panel.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && e.Source == _agentInput)
+            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && e.Source == panel.Input)
             {
-                SendAgentMessage();
+                if (panel.Start.IsVisible) BeginAgentSetup();
+                else SendAgentMessage();
                 e.Handled = true;
             }
             else if (e.Key == Key.Escape)
             {
-                ToggleAgentPanel(false);
+                if (panel.Page == AgentPage.Chat && panel.Permissions.IsChecked == true)
+                {
+                    panel.Permissions.IsChecked = false;
+                    RefreshAgent();
+                    panel.Input.Focus();
+                }
+                else ToggleAgentPanel(false);
                 e.Handled = true;
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-
-        _agentPanel.Classes.Add("outputpanel");
-        HelpContext.Set(_agentPanel, "tools.agent");
-        _agentPanel.Child = new ReadingDockPanel { Children = { Dock(header, Avalonia.Controls.Dock.Top), Dock(_agentBoundary, Avalonia.Controls.Dock.Top), Dock(_agentBoundaryNow, Avalonia.Controls.Dock.Top), Dock(inputRow, Avalonia.Controls.Dock.Bottom), _agentText } };
-        return _agentPanel;
+        return panel;
     }
 
     private void ApplyAgentTexts()
     {
-        _agentBoundary.Text = Loc.Get(K.AgentBoundary);
-        _agentSend.Content = Loc.Get(K.AgentSend);
-        _agentCancel.Content = Loc.Get(K.AgentCancel);
-        _agentStop.Content = Loc.Get(K.AgentStop);
-        _agentClose.Content = Loc.Get(K.AgentClose);
-        _agentInput.PlaceholderText = Loc.Get(K.AgentInputWatermark);
-        _agentText.PlaceholderText = Loc.Get(K.AgentEmpty);
-        AutomationProperties.SetName(_agentPanel, Loc.Get(K.A11yAgentPanel));
-        AutomationProperties.SetName(_agentText, Loc.Get(K.A11yAgentTranscript));
-        AutomationProperties.SetName(_agentStatus, Loc.Get(K.A11yAgentStatus));
-        AutomationProperties.SetLiveSetting(_agentStatus, AutomationLiveSetting.Polite); // a screen reader announces "working" and "ready" as the turn goes on
-        AutomationProperties.SetName(_agentInput, Loc.Get(K.A11yAgentInput));
-        AutomationProperties.SetName(_agentSend, Loc.Get(K.AgentSend));
-        AutomationProperties.SetName(_agentCancel, Loc.Get(K.AgentCancel));
-        AutomationProperties.SetName(_agentStop, Loc.Get(K.AgentStop));
-        AutomationProperties.SetName(_agentClose, Loc.Get(K.AgentClose));
-        if (_agentPanel.IsVisible) RefreshAgent();
+        _agentPanel.Localize();
+        if (AgentPanelOpen) RefreshAgent();
+    }
+
+    private void SelectAgentPage(AgentPage page)
+    {
+        _agentPanel.Select(page);
+        RefreshAgent();
+    }
+
+    private void BeginAgentSetup()
+    {
+        if (_choosingAgent || _app.Plugins.Acp.IsRunning) return;
+        if (AgentFolder() is null) AgentTask = OpenFolderWithDialogAsync();
+        else StartAgent();
     }
 
     /// <summary>The window is closing: the panel stops following the service, and an agent that was started here, with this window as its place for questions, is stopped.</summary>
@@ -128,8 +106,18 @@ internal sealed partial class MainWindow
     {
         if (follow == _agentFollowing) return;
         _agentFollowing = follow;
-        if (follow) _app.Plugins.Acp.Changed += OnAgentChanged;
-        else _app.Plugins.Acp.Changed -= OnAgentChanged;
+        if (follow)
+        {
+            _app.Plugins.Acp.Changed += OnAgentChanged;
+            _app.Plugins.Mcp.StateChanged += OnAgentChanged;
+            _app.Plugins.Mcp.Server.ConnectionsChanged += OnAgentChanged;
+        }
+        else
+        {
+            _app.Plugins.Acp.Changed -= OnAgentChanged;
+            _app.Plugins.Mcp.StateChanged -= OnAgentChanged;
+            _app.Plugins.Mcp.Server.ConnectionsChanged -= OnAgentChanged;
+        }
     }
 
     private void OnAgentChanged()
@@ -142,13 +130,17 @@ internal sealed partial class MainWindow
     public void ToggleAgentPanel(bool? open = null)
     {
         bool show = open ?? !AgentPanelOpen;
-        if (show == AgentPanelOpen) return;
+        if (show == AgentPanelOpen)
+        {
+            if (show) SelectAgentPage(AgentPage.Chat);
+            return;
+        }
         _agentPanel.IsVisible = show;
         FollowAgent(show);
         if (show)
         {
-            RefreshAgent();
-            Dispatcher.UIThread.Post(() => _agentInput.Focus(), DispatcherPriority.Input);
+            SelectAgentPage(AgentPage.Chat);
+            Dispatcher.UIThread.Post(() => { if (AgentPanelOpen) _agentPanel.FocusPage(); }, DispatcherPriority.Input);
         }
         else if (Active is { } tab) FocusView(tab);
     }
@@ -156,6 +148,8 @@ internal sealed partial class MainWindow
     private void RefreshAgent()
     {
         _agentDirty = false;
+        if (!AgentPanelOpen) return;
+        RefreshAgentConnections();
         var acp = _app.Plugins.Acp;
         var sb = new StringBuilder();
         foreach (var line in acp.Lines())
@@ -169,9 +163,14 @@ internal sealed partial class MainWindow
                 _ => Loc.Get(K.AgentLineProblem, ("text", line.Text)),
             }).Append('\n');
         }
-        _agentText.Text = sb.ToString();
-        _agentText.CaretIndex = _agentText.Text.Length;
-        _agentStatus.Text = acp.State switch
+        var panel = _agentPanel;
+        var transcript = sb.ToString();
+        if (panel.Transcript.Text != transcript)
+        {
+            panel.Transcript.Text = transcript;
+            panel.Transcript.CaretIndex = transcript.Length;
+        }
+        panel.Status.Text = acp.State switch
         {
             AgentState.Starting => Loc.Get(K.AgentStatusStarting, ("agent", acp.AgentName)),
             AgentState.Ready => Loc.Get(K.AgentStatusReady, ("agent", acp.AgentName)),
@@ -179,12 +178,47 @@ internal sealed partial class MainWindow
             AgentState.Ended => Loc.Get(K.AgentStatusEnded, ("agent", acp.AgentName)),
             _ => Loc.Get(K.AgentStatusNone),
         };
-        _agentBoundaryNow.Text = BoundaryText(acp);
-        _agentBoundaryNow.IsVisible = _agentBoundaryNow.Text.Length > 0;
-        _agentSend.IsEnabled = acp.State == AgentState.Ready;
-        _agentCancel.IsEnabled = acp.TurnRunning;
-        _agentStop.IsEnabled = acp.State != AgentState.None;
+        ToolTip.SetTip(panel.Status, panel.Status.Text);
+        panel.BoundaryNow.Text = BoundaryText(acp);
+        panel.ShowConversation(acp.IsRunning, transcript.Length != 0);
+        panel.Cancel.IsEnabled = acp.TurnRunning;
+        panel.Stop.IsEnabled = acp.IsRunning;
+        RefreshAgentContext();
+        RefreshAgentSubmit();
     }
+
+    private void RefreshAgentSubmit()
+    {
+        _agentPanel.Submit.IsEnabled = _app.Plugins.Acp.State == AgentState.Ready &&
+            !string.IsNullOrWhiteSpace(_agentPanel.Input.Text);
+    }
+
+    private void RefreshAgentContext()
+    {
+        if (!AgentPanelOpen) return;
+        var acp = _app.Plugins.Acp;
+        var panel = _agentPanel;
+        var folder = AgentFolder();
+        var tab = Active;
+        bool canShare = tab is { Custom: null } && !tab.Doc.IsResults && tab.Doc.Doc.FilePath is not null;
+        bool shared = tab is not null && acp.IsShared(tab);
+        panel.Share.IsVisible = panel.Ask.IsVisible = !acp.HostsPlugin;
+        panel.Share.IsEnabled = canShare && acp.State is AgentState.Ready or AgentState.Working;
+        panel.Ask.IsEnabled = canShare && acp.State == AgentState.Ready && tab is { Hex: null, Paged: null, Surface: not null };
+        AgentPanelView.Caption(panel.Share, Loc.Get(shared ? K.PanelUnshare : K.PanelShare));
+        panel.Input.PlaceholderText = Loc.Get(acp.IsRunning ? K.AgentInputWatermark : K.PanelDraft);
+        panel.Hint.Text = Loc.Get(folder is null ? K.PanelNeedFolder : K.AgentEmpty);
+        AgentPanelView.Caption(panel.Start, Loc.Get(folder is null ? K.PanelFolder : K.PanelChoose));
+        panel.Start.IsEnabled = !_choosingAgent;
+        panel.Context.IsVisible = acp.IsRunning ? !acp.HostsPlugin && tab is not null : folder is not null;
+        panel.Context.Text = acp.IsRunning ? TabContext(shared, canShare) : folder;
+        ToolTip.SetTip(panel.Context, panel.Context.Text);
+    }
+
+    private string TabContext(bool shared, bool available) =>
+        available && Active is { } tab
+            ? Loc.Get(shared ? K.PanelShared : K.PanelPrivate, ("file", tab.Title))
+            : Loc.Get(K.PanelUnavailable);
 
     /// <summary>What the editor vouches for in this session, counted by the editor, and what the agent reported doing outside it. Empty when no agent of the table runs.</summary>
     private static string BoundaryText(AcpService acp)
@@ -226,12 +260,31 @@ internal sealed partial class MainWindow
 
     internal CommandOutcome StartAgent()
     {
-        AgentTask = StartAgentAsync();
+        if (!_choosingAgent) AgentTask = ChooseAgentAsync();
         return CommandOutcome.Handled;
     }
 
     /// <summary>The folder the agent works in: the folder opened in the file panel, else the folder of the active file.</summary>
     private string? AgentFolder() => FileRootFolder ?? (Active?.Path is { } file ? Path.GetDirectoryName(file) : null);
+
+    private async Task ChooseAgentAsync()
+    {
+        _choosingAgent = true;
+        try
+        {
+            RefreshAgentContext();
+            await StartAgentAsync();
+        }
+        finally
+        {
+            _choosingAgent = false;
+            if (AgentPanelOpen)
+            {
+                RefreshAgent();
+                if (_agentPanel.Page == AgentPage.Chat) _agentPanel.Input.Focus();
+            }
+        }
+    }
 
     private async Task StartAgentAsync()
     {
@@ -245,6 +298,7 @@ internal sealed partial class MainWindow
         var folder = AgentFolder();
         if (folder is null)
         {
+            ToggleAgentPanel(true);
             SetStatusMessage(Loc.Get(K.AgentStartNoFolder));
             return;
         }
@@ -319,7 +373,7 @@ internal sealed partial class MainWindow
 
     internal void SendAgentMessage()
     {
-        var text = (_agentInput.Text ?? "").Trim();
+        var text = (_agentPanel.Input.Text ?? "").Trim();
         if (text.Length == 0) return;
         var acp = _app.Plugins.Acp;
         if (acp.State != AgentState.Ready)
@@ -327,7 +381,9 @@ internal sealed partial class MainWindow
             SetStatusMessage(Loc.Get(acp.State == AgentState.Working ? K.AgentBusy : K.AgentShareNeedAgent));
             return;
         }
-        _agentInput.Text = "";
+        _agentPanel.Permissions.IsChecked = false;
+        _agentPanel.Input.Text = "";
+        _agentPanel.Input.Focus();
         AgentTask = acp.SendAsync(text);
     }
 }

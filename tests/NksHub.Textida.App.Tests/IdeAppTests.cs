@@ -222,6 +222,48 @@ public class IdeAppTests : IDisposable
     // ---- switching on and off ----
 
     [AvaloniaFact]
+    public async Task Changing_connection_pages_keeps_the_draft_and_tracks_the_window_without_granting_access()
+    {
+        static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var tab = Open(_w, "notes.txt", "local");
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        panel.Input.Text = "draft";
+        Click(panel.Bridge);
+        Assert.Equal(AgentPage.Bridge, panel.Page);
+        Assert.True(panel.Server.IsVisible);
+        Assert.False(panel.OpenBridge.IsVisible);
+        Assert.Empty(_dialogs.Asked);
+        Assert.False(_app.Plugins.Mcp.Enabled);
+        _dialogs.Answers.Enqueue(0);
+        Click(panel.Server);
+        await Until(() => panel.OpenBridge.IsVisible, "server on");
+        Assert.Empty(LockFiles());
+        _dialogs.Answers.Enqueue(0);
+        Click(panel.OpenBridge);
+        await Until(() => panel.Disconnect.IsVisible == false && _app.Plugins.Mcp.IdeEnabled(_w)
+            && panel.Connection.Text!.Contains(_app.Plugins.Mcp.IdeOf(_w)!.Port.ToString()), "waiting");
+        Assert.False(_app.Plugins.Acp.IsRunning);
+        Assert.False(_app.Plugins.Mcp.IsShared(tab));
+        await ConnectAsync(_w, "demo", "1.0");
+        await Until(() => panel.Disconnect.IsVisible && panel.Connection.Text!.Contains("demo"), "connected");
+        Assert.False(panel.Mention.IsEnabled);
+        Click(panel.ShareMcp);
+        await Until(() => panel.Mention.IsEnabled, "mention available");
+        Click(panel.Mcp);
+        Assert.Equal(Loc.Get(K.PanelUnshare), panel.ShareMcp.Content);
+        Click(panel.Server);
+        await Until(() => !_app.Plugins.Mcp.Enabled && !_app.Plugins.Mcp.IsShared(tab), "server off");
+        await _w.McpTask;
+        Click(panel.Bridge);
+        Assert.True(panel.Server.IsVisible);
+        Assert.False(panel.Disconnect.IsVisible);
+        Click(panel.Chat);
+        Assert.Equal("draft", panel.Input.Text);
+        Assert.False(_app.Plugins.Acp.IsRunning);
+    }
+
+    [AvaloniaFact]
     public async Task The_bridge_needs_the_server_and_the_users_yes_and_its_lock_file_and_status_item_follow_the_switch()
     {
         await RunAsync(_w, "nks.tools.ideBridge"); // the MCP server is off: nothing is opened and nobody is asked

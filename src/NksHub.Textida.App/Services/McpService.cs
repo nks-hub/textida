@@ -102,6 +102,8 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
 
     public bool Enabled => _endpoint is not null;
 
+    public event Action? StateChanged;
+
     /// <summary>The program an MCP client is told to start; next to the editor.</summary>
     public static string BridgeProgram => Path.Combine(ProgramFolders.Files, "mcp", "textida-mcp" + (OperatingSystem.IsWindows() ? ".exe" : ""));
 
@@ -112,6 +114,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
     {
         if (_endpoint is not null) return;
         _endpoint = IpcServer.ForStreams(_channel, (stream, ct) => Server.ServeAsync(stream, stream, ct));
+        StateChanged?.Invoke();
     }
 
     /// <summary>Closes every connection, takes every shared tab back and stops listening. Call on the UI thread.</summary>
@@ -119,6 +122,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
     {
         var endpoint = _endpoint;
         _endpoint = null;
+        StateChanged?.Invoke();
         await DisableIdeAsync();
         Server.CloseAll();
         foreach (var id in SharedIds()) Unshare(id);
@@ -170,6 +174,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
             IdeIncompatible?.Invoke(window, reason);
         });
         lock (_gate) _ide[window] = bridge;
+        IdeChanged?.Invoke(window);
         ActiveTabChanged(window, window.Active);
     }
 
@@ -332,6 +337,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         lock (_gate) _shared[document.Id] = new Shared(window, tab.Doc, document, replaced, new CancellationTokenSource());
         RefreshIdeFolders(window);
         if (window.Active == tab) ActiveTabChanged(window, tab);
+        StateChanged?.Invoke();
     }
 
     /// <summary>Takes the tab back: the grants go (a request in flight is stopped) and the document is hidden again unless something else shows it. Call on the UI thread.</summary>
@@ -349,6 +355,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         shared.Withdrawn.Cancel(); // not disposed: a review that is just starting may still read its token
         _plugins.ReleaseDocument(shared.Document);
         RefreshIdeFolders(shared.Window);
+        StateChanged?.Invoke();
         return true;
     }
 

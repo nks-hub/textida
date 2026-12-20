@@ -269,6 +269,7 @@ internal sealed partial class MainWindow : Window
         if (_stripButtons.Count > 0) RefreshStrips(); // the headings panel offers itself for a Markdown file
         ScheduleGitGutter(tab);
         _app.Plugins.Mcp.ActiveTabChanged(this, tab);
+        if (AgentPanelOpen) OnAgentChanged();
         Dispatcher.UIThread.Post(() => { if (Active == tab && tab is not null && !InSidePanels && !IsPaletteOpen && !IsFocusInTextInput()) FocusView(tab); }, DispatcherPriority.Input);
     }
 

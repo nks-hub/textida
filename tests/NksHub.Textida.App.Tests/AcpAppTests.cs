@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using NksHub.Textida.Acp;
 using NksHub.Textida.App.Editing;
@@ -104,6 +105,52 @@ public class AcpAppTests : IDisposable
     private static string Panel(MainWindow w) => w.AgentPanelText;
 
     private async Task UntilPanelHas(string text) => await Until(() => Panel(_w).Contains(text), "the panel to show: " + text);
+
+    [AvaloniaFact]
+    public async Task Starting_from_a_draft_asks_before_launch_and_never_submits_or_shares_automatically()
+    {
+        _w.NewDocument();
+        _w.Width = 560;
+        _w.AgentAdapters = [FakeAdapter()];
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        Settle();
+        Assert.Equal(Loc.Get(K.PanelFolder), panel.Start.Content);
+        panel.Input.Text = "hello";
+        var tab = Open("notes.txt", "a");
+        Assert.Equal(Loc.Get(K.PanelChoose), panel.Start.Content);
+        Assert.True(panel.Start.IsVisible && !panel.Submit.IsVisible);
+        Assert.True(panel.Input.Bounds.Width > 100);
+        panel.Input.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await OpenChoiceAsync(1, "the agent picker");
+        _dialogs.Answers.Enqueue(1);
+        _w.RunPaletteSelection();
+        await Until(() => _w.AgentTask.IsCompleted, "cancelled launch");
+        Assert.Equal("hello", panel.Input.Text);
+        Assert.False(Acp.IsRunning);
+
+        panel.Start.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await OpenChoiceAsync(1, "the agent picker again");
+        _dialogs.Answers.Enqueue(0);
+        _w.RunPaletteSelection();
+        await Until(() => _w.AgentTask.IsCompleted && panel.Submit.IsEnabled, "ready to send");
+        Assert.Equal("hello", panel.Input.Text);
+        Assert.DoesNotContain(Acp.Lines(), line => line.Role == AgentRole.You);
+        Assert.False(Acp.IsShared(tab));
+        panel.Share.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await Until(() => Equals(panel.Share.Content, Loc.Get(K.PanelUnshare)), "share changed");
+        Assert.True(Acp.IsShared(tab));
+        var other = Open("other.txt", "b");
+        Assert.False(Acp.IsShared(other));
+        Assert.Equal(Loc.Get(K.PanelShare), panel.Share.Content);
+        panel.Input.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await UntilPanelHas("Hello world");
+        Assert.Single(Acp.Lines(), line => line.Role == AgentRole.You);
+    }
 
     // ---- the conversation ----
 

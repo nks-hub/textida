@@ -132,6 +132,8 @@ public sealed class McpServer
         lock (_gate) return [.. _sessions.Select(s => s.ClientName).Where(n => n is not null).Select(n => n!).Distinct()];
     }
 
+    public event Action? ConnectionsChanged;
+
     public int ConnectionCount
     {
         get { lock (_gate) return _sessions.Count; }
@@ -155,12 +157,14 @@ public sealed class McpServer
         lock (_gate) _sessions.Add(session);
         try
         {
+            ConnectionsChanged?.Invoke();
             using var stop = cancellation.Register(() => _ = rpc.DisposeAsync().AsTask());
             await rpc.Completion.ConfigureAwait(false);
         }
         finally
         {
             lock (_gate) _sessions.Remove(session);
+            ConnectionsChanged?.Invoke();
         }
     }
 

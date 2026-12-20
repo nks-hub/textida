@@ -52,6 +52,11 @@ internal sealed partial class MainWindow
 
     internal CommandOutcome ToggleIdeBridge()
     {
+        if (!_app.Plugins.Mcp.IdeEnabled(this))
+        {
+            if (!AgentPanelOpen) ToggleAgentPanel(true);
+            SelectAgentPage(AgentPage.Bridge);
+        }
         McpTask = ToggleIdeBridgeAsync();
         return CommandOutcome.Handled;
     }
@@ -80,7 +85,6 @@ internal sealed partial class MainWindow
             SetStatusMessage(Loc.Get(K.IdeFailed, ("reason", e.Message)));
             return;
         }
-        RefreshIdeItem();
         SetStatusMessage(Loc.Get(K.IdeOnStatus, ("port", mcp.IdeOf(this)!.Port)));
     }
 
@@ -175,7 +179,9 @@ internal sealed partial class MainWindow
 
     private void OnIdeChanged(MainWindow window)
     {
-        if (ReferenceEquals(window, this)) RefreshIdeItem();
+        if (!ReferenceEquals(window, this)) return;
+        RefreshIdeItem();
+        if (AgentPanelOpen) OnAgentChanged();
     }
 
     private void OnIdeIncompatible(MainWindow window, string reason)

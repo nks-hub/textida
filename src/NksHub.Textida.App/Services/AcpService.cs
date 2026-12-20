@@ -441,6 +441,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
         Action replaced = () => Unshare(document.Id); // a reload makes a new document, which the user has not shared
         tab.Doc.Replaced += replaced;
         lock (_gate) _shared[document.Id] = new Shared(window, tab, tab.Doc, document, replaced);
+        Changed?.Invoke();
     }
 
     /// <summary>Takes the tab back: the grants go (a request in flight is stopped) and the document is hidden again unless something else shows it. Call on the UI thread.</summary>
@@ -457,6 +458,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
         foreach (var permission in new[] { DocumentPermissions.EditPropose, DocumentPermissions.Read })
             _plugins.Permissions.Revoke(ClientId, permission, scope);
         _plugins.ReleaseDocument(shared.Document);
+        Changed?.Invoke();
         return true;
     }
 
