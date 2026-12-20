@@ -19,7 +19,9 @@ internal sealed class DocumentTabRow : Panel
         scroller = new ScrollViewer
         {
             Content = strip, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            // An empty stretch beside the tabs still belongs to the draggable title bar on macOS.
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Left,
         };
         Children.Add(scroller);
         SizeChanged += (_, _) => RevealSelection();

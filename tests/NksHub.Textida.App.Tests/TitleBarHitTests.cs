@@ -63,11 +63,16 @@ public sealed class TitleBarHitTests(ITestOutputHelper output) : IDisposable
         Assert.True(ReferenceEquals(closeHit, close) || closeHit.GetVisualAncestors().Contains(close));
         Assert.NotEqual(WindowDecorationsElementRole.TitleBar, WindowDecorationProperties.GetElementRole(closeHit));
 
-        var itemRight = item.TranslatePoint(new Point(item.Bounds.Width, 0), group.Strip);
+        var itemRight = item.TranslatePoint(new Point(item.Bounds.Width, 0), group.Row);
         Assert.NotNull(itemRight);
-        Assert.True(group.Strip.Bounds.Width > itemRight.Value.X + 20);
-        var empty = new Point((itemRight.Value.X + group.Strip.Bounds.Width) / 2, group.Strip.Bounds.Height / 2);
-        var emptyHit = Hit(group.Strip, empty, "empty tab row");
+        var modes = Assert.IsType<ViewModeBar>(group.Row.Modes);
+        Assert.True(modes.Bounds.Left > itemRight.Value.X + 20);
+        var empty = new Point((itemRight.Value.X + modes.Bounds.Left) / 2, group.Row.Bounds.Height / 2);
+        var mode = modes.Buttons.First(b => b.IsEffectivelyVisible);
+        var modeHit = Hit(mode, new Point(mode.Bounds.Width / 2, mode.Bounds.Height / 2), "mode");
+        Assert.True(ReferenceEquals(modeHit, mode) || modeHit.GetVisualAncestors().Contains(mode));
+        Assert.NotEqual(WindowDecorationsElementRole.TitleBar, WindowDecorationProperties.GetElementRole(modeHit));
+        var emptyHit = Hit(group.Row, empty, "empty tab row");
         Assert.Equal(WindowDecorationsElementRole.TitleBar, WindowDecorationProperties.GetElementRole(emptyHit));
         Assert.Same(title, emptyHit);
     }
