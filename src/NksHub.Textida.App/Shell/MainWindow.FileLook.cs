@@ -68,6 +68,12 @@ internal sealed partial class MainWindow
             grid.Classes.Add("hiddenfile");
             label += ", " + Loc.Get(K.A11yFilesHidden);
         }
+        if (_excludedPaths.Contains(entry.Path))
+        {
+            if (!entry.Hidden) grid.Classes.Add("hiddenfile");
+            label += ", " + Loc.Get(K.ResultsExcluded);
+            ToolTip.SetTip(grid, Loc.Get(K.ResultsExcluded));
+        }
         if (mark.State != GitFileState.None)
         {
             string state = Loc.Get(GitKey(mark));

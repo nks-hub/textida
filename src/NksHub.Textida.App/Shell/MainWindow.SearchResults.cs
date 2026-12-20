@@ -57,8 +57,8 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>The open documents the search covers: the unnamed ones and the ones under the searched folder; a file elsewhere is not part of a search of this folder. Without a folder every open document counts.</summary>
-    private IReadOnlyList<LiveBuffer> OpenBuffers(string? folder, bool editableOnly) =>
-        [.. _app.Windows.SelectMany(w => w.Documents).Where(d => !d.IsResults && (!editableOnly || !d.ReadOnly) && (folder is null || d.Path is null || IsUnder(folder, d.Path))).DistinctBy(d => d.Doc.Id).Select(d => LiveBuffer.Of(d.Doc, d.Title))];
+    private IReadOnlyList<LiveBuffer> OpenBuffers(string? folder, bool editableOnly, Core.Files.ProjectExclusions? exclusions = null) =>
+        [.. _app.Windows.SelectMany(w => w.Documents).Where(d => !d.IsResults && exclusions?.Hides(d.Path) != true && (!editableOnly || !d.ReadOnly) && (folder is null || d.Path is null || IsUnder(folder, d.Path))).DistinctBy(d => d.Doc.Id).Select(d => LiveBuffer.Of(d.Doc, d.Title))];
 
     private static bool IsUnder(string folder, string path) =>
         System.IO.Path.GetRelativePath(folder, path) is var relative && !relative.StartsWith("..", StringComparison.Ordinal) && !System.IO.Path.IsPathRooted(relative);
@@ -147,7 +147,8 @@ internal sealed partial class MainWindow
         view.SetHeader(title, Loc.Get(K.FindSearching));
         view.SetRunning(true);
         UpdateStatus();
-        var scope = new SearchScope([folder], OpenBuffers(folder, editableOnly: replace));
+        var walk = new FileWalkOptions { Exclusions = _fileTree?.Exclusions ?? Core.Files.ProjectExclusions.None };
+        var scope = new SearchScope([folder], OpenBuffers(folder, editableOnly: replace, walk.Exclusions));
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
         if (replace)
@@ -156,7 +157,7 @@ internal sealed partial class MainWindow
             ReplacePlan plan;
             try
             {
-                plan = await ReplacePlanner.PlanAsync(pattern, replacement, scope, new SearchSettings(), ct: cts.Token);
+                plan = await ReplacePlanner.PlanAsync(pattern, replacement, scope, new SearchSettings { Walk = walk }, ct: cts.Token);
             }
             catch (OperationCanceledException)
             {
@@ -174,7 +175,7 @@ internal sealed partial class MainWindow
             return;
         }
 
-        var run = _filesRun = SearchWorker.Start(pattern, scope, new SearchSettings { MaxResults = FilesMaxResults, StopAtLimit = true });
+        var run = _filesRun = SearchWorker.Start(pattern, scope, new SearchSettings { MaxResults = FilesMaxResults, StopAtLimit = true, Walk = walk });
         await foreach (var batch in run.Batches.ReadAllAsync())
         {
             if (generation != _filesGeneration) return;

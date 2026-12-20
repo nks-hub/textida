@@ -1,4 +1,5 @@
 using System.IO.Enumeration;
+using NksHub.Textida.Core.Files;
 
 namespace NksHub.Textida.Core.Search;
 
@@ -13,6 +14,8 @@ public sealed record FileWalkOptions
 
     /// <summary>Patterns in gitignore syntax relative to the walk root with the lowest precedence of all; for rules an agent or a plugin adds.</summary>
     public IReadOnlyList<string> ExtraIgnorePatterns { get; init; } = [];
+
+    public ProjectExclusions Exclusions { get; init; } = ProjectExclusions.None;
 
     /// <summary>Directory names that are never entered, even when a negation would re-include them.</summary>
     public IReadOnlyList<string> AlwaysSkipDirectories { get; init; } = [".git", ".codegraph"];
@@ -73,6 +76,7 @@ public static class FileWalker
         options ??= new();
         stats ??= new();
         root = Path.GetFullPath(root);
+        if (options.Exclusions.Hides(root)) { stats.AddIgnored(); yield break; }
         var comparer = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
         var skipDirs = new HashSet<string>(options.AlwaysSkipDirectories, comparer);
 
@@ -109,6 +113,7 @@ public static class FileWalker
             {
                 if (!Include(frame, item, levels, options, skipDirs, stats, out var target, out bool isDir)) continue;
                 string full = Path.Combine(frame.Dir, item.Name);
+                if (options.Exclusions.Contains(full)) { stats.AddIgnored(); continue; }
                 if (isDir)
                 {
                     var ancestors = frame.Ancestors;

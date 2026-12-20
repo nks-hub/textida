@@ -73,6 +73,8 @@ internal sealed partial class MainWindow
         _filesEmpty.Children.Add(_filesFavoritesButton);
         _filePanel.Children.Add(Dock(DraggableTitle(_filesTitle, SidePanel.Files), Avalonia.Controls.Dock.Top));
         _filePanel.Children.Add(Dock(_filesEmpty, Avalonia.Controls.Dock.Top));
+        _showExcluded.Click += (_, _) => RefreshExclusions();
+        _filePanel.Children.Add(Dock(_showExcluded, Avalonia.Controls.Dock.Bottom));
         _filePanel.Children.Add(_fileList);
 
         BuildPluginPanel();
@@ -91,6 +93,9 @@ internal sealed partial class MainWindow
         AutomationProperties.SetName(_filePanel, Loc.Get(K.A11yFilesPanel));
         AutomationProperties.SetName(_fileList, Loc.Get(K.A11yFilesTree));
         AutomationProperties.SetName(_filesOpenButton, Loc.Get(K.PanelFilesOpen));
+        _showExcluded.Content = new TextBlock { Text = Loc.Get(K.ResultsShowExcluded), TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(_showExcluded, Loc.Get(K.ResultsShowExcluded));
+        _showExcluded.IsVisible = _fileTree is not null && !_excludedPaths.IsEmpty;
         _fileList.ContextMenu = BuildFileMenu();
         bool redraw = _fileRowsLanguage != Loc.Language;
         _fileRowsLanguage = Loc.Language;
@@ -119,6 +124,15 @@ internal sealed partial class MainWindow
             menu.Opening += (_, _) => item.IsVisible = SelectedFileRow is not { } row || _fileTree is { Roots.Count: > 1 } tree && tree.Roots.Contains(row.Entry.Path); // not on a folder inside, where it would read as collapsing it
             menu.Items.Add(item);
         }
+        var exclude = new MenuItem { Header = Loc.Get(K.ResultsExclude) };
+        menu.Opening += (_, _) =>
+        {
+            string? path = SelectedFileRow?.Entry.Path;
+            exclude.IsVisible = path is not null && _fileTree is { } tree && !tree.Roots.Contains(path);
+            exclude.Header = Loc.Get(path is not null && _excludedPaths.Contains(path) ? K.ResultsInclude : K.ResultsExclude);
+        };
+        exclude.Click += (_, _) => ToggleSelectedExclusion();
+        menu.Items.Add(exclude);
         var special = new MenuItem { Header = Loc.Get(K.SpecialMenu) };
         foreach (var id in SpecialOpen.Variants)
         {
@@ -202,7 +216,8 @@ internal sealed partial class MainWindow
         _fileTree = tree;
         _gitFiles = [];
         tree.ShowHidden = ShowHiddenFiles;
-        InvalidateWorkspaceIndex();
+        _showExcluded.IsChecked = false;
+        RefreshExclusions();
         tree.Changed += () => SyncFileList();
         tree.DiskChanged += OnFolderChangedOnDisk;
         tree.ContentChanged += () => Dispatcher.UIThread.Post(() => OnTreeContentChanged(tree));
@@ -212,7 +227,6 @@ internal sealed partial class MainWindow
         _app.Recent.SetFolder(tree.Root);
         ApplyFileTexts();
         _menuModel = BuildMenuModel();
-        if (IsPaletteOpen && _paletteMode == PaletteMode.Files) { EnsureWorkspaceIndex(); RefreshPalette(); }
         // the panel was opened before the folder was read: the keyboard waited on the button that is gone now
         if (FilePanelOpen && !IsPaletteOpen) Dispatcher.UIThread.Post(() => _fileList.Focus(), DispatcherPriority.Input);
     }

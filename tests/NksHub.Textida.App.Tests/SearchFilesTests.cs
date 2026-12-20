@@ -116,6 +116,43 @@ public class SearchFilesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Excluded_folders_apply_to_the_tree_palette_search_and_replace_until_revealed()
+    {
+        string dir = Tree(("keep.txt", "needle"), ("tmp[1]/note.txt", "needle"), ("tmp[1]/disk.txt", "needle"), ("tmp1/a.txt", "needle"));
+        string skipped = Path.Combine(dir, "tmp[1]");
+        Assert.True(await _w.ShowFolderAsync(dir));
+        var live = _w.OpenFile(Path.Combine(skipped, "note.txt"), null);
+        live.Editor!.Document.Insert(0, "needle ");
+        _w.SelectFilePath(skipped);
+        _w.ToggleSelectedExclusion();
+        Assert.Equal(-1, _w.Files!.IndexOf(skipped));
+        Assert.Contains(skipped, NksHub.Textida.App.Services.WorkspaceStore.Load(_app.ProfileDirectory).ExcludedPaths([dir]));
+        Assert.False(File.Exists(Path.Combine(dir, ".gitignore")));
+
+        _w.ShowQuickOpen("note.txt");
+        Assert.DoesNotContain(_w.QuickResults, r => r.Title == "note.txt");
+        _w.ClosePalette();
+        var view = await Search(dir, "needle");
+        Assert.Equal(2, view.Rows.OfType<SearchResultsView.HitRow>().Count());
+        view = await Search(dir, "needle", "replacement");
+        Assert.Equal(2, view.Rows.OfType<SearchResultsView.HunkRow>().Count());
+
+        var check = _w.ShowExcludedPaths;
+        check.IsChecked = true;
+        check.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Assert.True(_w.Files.IndexOf(skipped) >= 0);
+        _w.ShowQuickOpen("note.txt");
+        Assert.Contains(_w.QuickResults, r => r.Title == "note.txt");
+        _w.ClosePalette();
+        view = await Search(dir, "needle");
+        Assert.Equal(5, view.Rows.OfType<SearchResultsView.HitRow>().Count());
+        _w.SelectFilePath(skipped);
+        _w.ToggleSelectedExclusion();
+        Assert.False(check.IsVisible);
+        Assert.Empty(_app.Workspace.ExcludedPaths([dir]));
+    }
+
+    [AvaloniaFact]
     public async Task The_result_limit_is_announced_by_the_tab()
     {
         string dir = Tree(("big.txt", string.Concat(Enumerable.Repeat("x\n", 10_050))));
