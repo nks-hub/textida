@@ -40,8 +40,9 @@ internal sealed class AgentPanelView : Border
     internal AgentPanelView()
     {
         IsVisible = false;
-        Height = 280;
         Classes.Add("outputpanel");
+        Close.Classes.Remove("resultaction");
+        Close.Classes.Add("outputaction");
         ClipToBounds = true;
         var pages = new StackPanel
         {
@@ -60,7 +61,7 @@ internal sealed class AgentPanelView : Border
         heading.Children.Add(Status);
         heading.Children.Add(Close);
 
-        _actions = new WrapPanel { Margin = new Thickness(8, 0), Children = { Share, Ask, Permissions, Cancel, Stop } };
+        _actions = new WrapPanel { Margin = new Thickness(12, 3, 12, 0), Children = { Share, Ask, Permissions, Cancel, Stop } };
         Context.Classes.Add("findcount");
         Context.Margin = new Thickness(14, 2, 14, 0);
         Transcript.Classes.Add("outputtext");
@@ -127,15 +128,19 @@ internal sealed class AgentPanelView : Border
 
     private static ToggleButton PageButton()
     {
-        var b = new ToggleButton { Padding = new Thickness(10, 0) };
+        var b = new ToggleButton { Padding = new Thickness(10, 0), VerticalContentAlignment = VerticalAlignment.Center };
         b.Classes.Add("outputtab");
         return b;
     }
 
     private static Button ActionButton()
     {
-        var b = new Button { Margin = new Thickness(0, 1, 4, 1), MinHeight = 28 };
-        b.Classes.Add("outputaction");
+        var b = new Button
+        {
+            Margin = new Thickness(0, 2, 5, 2), MinHeight = 28, Padding = new Thickness(9, 3),
+            FontSize = 12, VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        b.Classes.Add("resultaction");
         return b;
     }
 
@@ -164,8 +169,21 @@ internal sealed class AgentPanelView : Border
         AutomationProperties.SetName(button, text);
     }
 
+    internal void ShowConnectionActions(bool serverOn, bool bridgeOn)
+    {
+        static void Primary(Button button, bool primary)
+        {
+            button.Classes.Set("resultaction", !primary);
+            button.Classes.Set("accent", primary);
+        }
+        Height = serverOn ? 248 : 176;
+        Primary(Server, !serverOn);
+        Primary(OpenBridge, !bridgeOn);
+    }
+
     internal void ShowConversation(bool running, bool hasHistory)
     {
+        if (Page == AgentPage.Chat) Height = running || hasHistory ? 280 : 184;
         Start.IsVisible = !running;
         Submit.IsVisible = running;
         _actions.IsVisible = running;

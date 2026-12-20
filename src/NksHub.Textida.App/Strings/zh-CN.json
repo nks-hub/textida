@@ -1729,7 +1729,7 @@
   "agent.tool.failed": "失败",
   "agent.tool.cancelled": "已取消",
   "agent.turn.done": "本轮对话已结束：{reason}",
-  "agent.started": "{agent} 正在运行。与它共享标签页后，它就能读取和更改该标签页的内容。",
+  "agent.started": "已连接至 {agent}。",
   "agent.stopped": "智能体已停止。",
   "agent.ended": "智能体已退出：{reason}",
   "agent.timeout": "智能体未及时响应：{reason}",

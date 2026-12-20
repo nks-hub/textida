@@ -1811,7 +1811,7 @@
   "agent.tool.failed": "zlyhalo",
   "agent.tool.cancelled": "zrušené",
   "agent.turn.done": "Ťah skončil: {reason}",
-  "agent.started": "{agent} beží. Zdieľajte s ním kartu, aby ju mohol čítať a meniť.",
+  "agent.started": "Pripojené k agentovi {agent}.",
   "agent.stopped": "Agent zastavený.",
   "agent.ended": "Agent skončil: {reason}",
   "agent.timeout": "Agent neodpovedal včas: {reason}",

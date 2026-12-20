@@ -51,6 +51,7 @@ internal sealed partial class MainWindow
         bool canShare = Active is { Custom: null } tab && !tab.Doc.IsResults;
         bool shared = Active is { } current && mcp.IsShared(current);
 
+        panel.ShowConnectionActions(mcp.Enabled, bridge is not null);
         panel.Server.IsVisible = !bridgePage || !mcp.Enabled;
         panel.OpenBridge.IsVisible = bridgePage && mcp.Enabled;
         panel.Disconnect.IsVisible = bridgePage && connected;

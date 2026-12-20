@@ -1770,7 +1770,7 @@
   "agent.tool.failed": "failed",
   "agent.tool.cancelled": "cancelled",
   "agent.turn.done": "Turn ended: {reason}",
-  "agent.started": "{agent} is running. Share a tab with it so it can read and change that tab.",
+  "agent.started": "Connected to {agent}.",
   "agent.stopped": "Agent stopped.",
   "agent.ended": "The agent ended: {reason}",
   "agent.timeout": "The agent did not answer in time: {reason}",

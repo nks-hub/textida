@@ -1770,7 +1770,7 @@
   "agent.tool.failed": "fehlgeschlagen",
   "agent.tool.cancelled": "abgebrochen",
   "agent.turn.done": "Zug beendet: {reason}",
-  "agent.started": "{agent} läuft. Teilen Sie einen Tab mit ihm, damit er ihn lesen und ändern kann.",
+  "agent.started": "Mit {agent} verbunden.",
   "agent.stopped": "Agent angehalten.",
   "agent.ended": "Der Agent hat sich beendet: {reason}",
   "agent.timeout": "Der Agent hat nicht rechtzeitig geantwortet: {reason}",
