@@ -65,7 +65,7 @@ internal sealed class GitChangesView : DockPanel, IDisposable
         _previous.Click += (_, _) => Jump(-1);
         _next.Click += (_, _) => Jump(1);
         _source.Click += (_, _) => OpenSelected();
-        _list.SelectionChanged += (_, _) => _source.IsEnabled = _list.SelectedItem is GitReviewRow;
+        _list.SelectionChanged += (_, _) => _source.IsEnabled = OpenableRow is not null;
         _list.DoubleTapped += (_, e) =>
         {
             if (_list.SelectedItem is GitReviewRow { Kind: not GitReviewKind.File }) { OpenSelected(); e.Handled = true; }
@@ -107,6 +107,7 @@ internal sealed class GitChangesView : DockPanel, IDisposable
         _loading?.Cancel();
         using var cts = _loading = new CancellationTokenSource();
         var token = cts.Token;
+        var selected = resume ? null : _list.SelectedItem as GitReviewRow;
         if (!resume)
         {
             _changes = null;
@@ -127,6 +128,13 @@ internal sealed class GitChangesView : DockPanel, IDisposable
             }
             _changes = changes;
             if (!resume) _folded.IntersectWith(changes.Entries);
+            var restore = selected?.Entry;
+            if (restore is not null && !changes.Entries.Contains(restore))
+            {
+                // A staged deletion and an untracked replacement may share the same name.
+                var matches = changes.Entries.Where(e => e.Path == restore.Path).Take(2).ToArray();
+                restore = matches.Length == 1 ? matches[0] : null;
+            }
             int lines = 0, chars = 0;
             while (_loaded < changes.Entries.Count)
             {
@@ -134,10 +142,22 @@ internal sealed class GitChangesView : DockPanel, IDisposable
                 var contents = await GitReviewFile.ReadAsync(Root, file, _actions, token);
                 token.ThrowIfCancellationRequested();
                 _contents[file] = contents;
+                int header = _rows.Count;
                 _rows.Add(new(file, GitReviewKind.File, file.From is null ? file.Path : $"{file.From} → {file.Path}", Folded: _folded.Contains(file)));
                 if (!_folded.Contains(file)) _rows.AddRange(contents);
                 _loaded++;
-                if (_list.SelectedIndex < 0) _list.SelectedIndex = 0;
+                if (_list.SelectedIndex < 0 && (restore is null || restore == file))
+                {
+                    int index = header;
+                    if (selected is not null && selected.Entry == file && !_folded.Contains(file))
+                    {
+                        int row = contents.FindIndex(r => r.Staged == selected.Staged && r.Kind == selected.Kind && r.Text == selected.Text &&
+                            r.OldLine == selected.OldLine && r.NewLine == selected.NewLine && r.Target == selected.Target);
+                        if (row >= 0) index += row + 1;
+                    }
+                    _list.SelectedIndex = index;
+                    if (index > 0) _list.ScrollIntoView(index);
+                }
                 UpdateButtons();
                 if (_loaded == 1 || _loaded % 10 == 0) ReportProgress();
                 // Stop a very large review between files. No repository reads resume without a click.
@@ -161,7 +181,11 @@ internal sealed class GitChangesView : DockPanel, IDisposable
             if (_loading == cts)
             {
                 _loading = null;
-                if (!_disposed) UpdateButtons();
+                if (!_disposed)
+                {
+                    if (_list.SelectedIndex < 0 && _rows.Count > 0) _list.SelectedIndex = 0;
+                    UpdateButtons();
+                }
             }
         }
     }
@@ -184,7 +208,7 @@ internal sealed class GitChangesView : DockPanel, IDisposable
 
     private void UpdateButtons()
     {
-        _source.IsEnabled = _list.SelectedItem is GitReviewRow;
+        _source.IsEnabled = OpenableRow is not null;
         _previous.IsEnabled = _next.IsEnabled = _rows.Count > 0;
         _stop.IsVisible = Loading;
         _more.IsVisible = !Loading && _loaded < (_changes?.Entries.Count ?? 0);
@@ -202,9 +226,13 @@ internal sealed class GitChangesView : DockPanel, IDisposable
         return true;
     }
 
+    // A replacement under the path of a deleted file is a separate, untracked entry.
+    private GitReviewRow? OpenableRow =>
+        _list.SelectedItem is GitReviewRow row && (row.Entry.Conflict || row.Entry.Index != 'D' && row.Entry.Tree != 'D') ? row : null;
+
     private void OpenSelected()
     {
-        if (_list.SelectedItem is not GitReviewRow row) return;
+        if (OpenableRow is not { } row) return;
         try
         {
             if (GitReviewFile.WorkingPath(Root, row.Entry.Path) is { } path)
