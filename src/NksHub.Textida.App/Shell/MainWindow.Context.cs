@@ -35,6 +35,10 @@ internal sealed partial class MainWindow
     /// <summary>The path of the active document changed (saved under another name): the kind of file, the manifest and the repository may be other ones.</summary>
     private void CheckMenuPath(OpenDocument od)
     {
-        if (!string.Equals(od.Path, _menuPathSeen, StringComparison.Ordinal) && Active?.Doc == od) RefreshMenuIfContextChanged();
+        if (!string.Equals(od.Path, _menuPathSeen, StringComparison.Ordinal) && Active?.Doc == od)
+        {
+            RefreshFolderHints();
+            RefreshMenuIfContextChanged();
+        }
     }
 }

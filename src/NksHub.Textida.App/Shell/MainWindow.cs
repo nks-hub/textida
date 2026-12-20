@@ -196,6 +196,7 @@ internal sealed partial class MainWindow : Window
         var group = new TabGroup { Empty = hint, ContextActions = TabContextActions };
         group.Activated += (g, tab) => { _activeGroup = g; OnActiveTabChanged(); };
         group.Focused += g => { if (_activeGroup != g) { _activeGroup = g; OnActiveTabChanged(); } };
+        group.KeepRequested += KeepTab;
         group.CloseRequested += tab => _ = CloseTabAsync(tab);
         group.TabDropped += (target, tab, at) => MoveTab(tab, target, at);
         group.FilesDropped += (target, paths) => OpenDropped(target, paths);
@@ -253,6 +254,7 @@ internal sealed partial class MainWindow : Window
 
     private void OnActiveTabChanged()
     {
+        RefreshFolderHints();
         FindActiveTabChanged();
         RefreshDocList();
         ApplyLanguageOptions();
@@ -295,8 +297,8 @@ internal sealed partial class MainWindow : Window
         {
             if (filter.Length > 0 && !Matches(filter, tab.Title + " " + tab.Path)) continue;
             bool modified = tab.Doc.HasUnsavedWork;
-            var item = new ListBoxItem { Content = modified ? tab.Title + " ●" : tab.Title };
-            AutomationProperties.SetName(item, modified ? Loc.Get(K.TabModifiedName, ("title", tab.Title)) : tab.Title);
+            var item = new ListBoxItem { Content = modified ? tab.DisplayTitle + " ●" : tab.DisplayTitle };
+            AutomationProperties.SetName(item, tab.AccessibleTitle);
             _docListTabs.Add(tab);
             _docList.Items.Add(item);
         }
@@ -352,6 +354,7 @@ internal sealed partial class MainWindow : Window
     /// <summary>Sets every user-visible text from the catalogue; called at construction and whenever the language or the tab set changes.</summary>
     public void ApplyTexts()
     {
+        RefreshFolderHints();
         foreach (var g in _groups) if (g.Empty is TextBlock hint) hint.Text = EmptyHintText();
         _docListTitle.Text = Loc.Get(K.PanelDocumentsTitle);
         AutomationProperties.SetName(_docList, Loc.Get(K.A11yDocumentList));

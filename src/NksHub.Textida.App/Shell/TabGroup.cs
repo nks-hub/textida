@@ -15,6 +15,7 @@ namespace NksHub.Textida.App.Shell;
 /// <summary>One group of tabs: a strip of headers and the content of the selected tab. A window holds one or more groups side by side.</summary>
 internal sealed class TabGroup : DockPanel
 {
+    private static readonly Geometry PinGlyph = Geometry.Parse("M3,1 L9,1 M4,1 L4,5 L2,7 L10,7 L8,5 L8,1 M6,7 L6,12");
     private static readonly Geometry CloseGlyph = Geometry.Parse("M0,0 L8,8 M8,0 L0,8");
     internal static readonly DataFormat<DocTab> TabFormat = DataFormat.CreateInProcessFormat<DocTab>("textida.tab");
     private const double DragThreshold = 8;
@@ -62,6 +63,7 @@ internal sealed class TabGroup : DockPanel
     /// <summary>Menu actions of a tab, supplied by the window; only the ones that apply are listed.</summary>
     public Func<DocTab, IReadOnlyList<(string Label, Action Run)>>? ContextActions { get; set; }
 
+    internal event Action<DocTab>? KeepRequested;
     public event Action<TabGroup, DocTab>? Activated;
     public event Action<DocTab>? CloseRequested;
     public event Action<TabGroup, DocTab, int>? TabDropped;
@@ -73,8 +75,19 @@ internal sealed class TabGroup : DockPanel
     public void Add(DocTab tab, int? index = null)
     {
         tab.Group = this;
-        _tabs.Insert(Math.Clamp(index ?? _tabs.Count, 0, _tabs.Count), tab);
+        int pins = _tabs.TakeWhile(t => t.IsPinned).Count();
+        int position = tab.IsPinned ? Math.Clamp(index ?? pins, 0, pins) : Math.Clamp(index ?? _tabs.Count, pins, _tabs.Count);
+        _tabs.Insert(position, tab);
         Select(tab);
+    }
+
+    internal void SetPinned(DocTab tab, bool pinned)
+    {
+        if (tab.IsPinned == pinned || !_tabs.Remove(tab)) return;
+        tab.IsPinned = pinned;
+        tab.IsPreview = false;
+        _tabs.Insert(_tabs.TakeWhile(t => t.IsPinned).Count(), tab);
+        Refresh();
     }
 
     public void Remove(DocTab tab)
@@ -117,16 +130,17 @@ internal sealed class TabGroup : DockPanel
         Row.RevealSelection();
     }
 
-    public static string HeaderStateOf(DocTab tab) => $"{tab.Title}|{tab.Doc.HasUnsavedWork}|{tab.Doc.SizeBadge}|{tab.Doc.ReviewBadge}|{tab.Doc.VirtualBadge}";
+    public static string HeaderStateOf(DocTab tab) => $"{tab.DisplayTitle}|{tab.IsPreview}|{tab.IsPinned}|{tab.Doc.HasUnsavedWork}|{tab.Doc.SizeBadge}|{tab.Doc.ReviewBadge}|{tab.Doc.VirtualBadge}";
 
     private TabStripItem MakeItem(DocTab tab)
     {
         bool modified = tab.Doc.HasUnsavedWork;
         tab.HeaderState = HeaderStateOf(tab);
         var title = new TextBlock { Text = tab.Title, VerticalAlignment = VerticalAlignment.Center };
+        if (tab.IsPreview) title.FontStyle = FontStyle.Italic;
         var close = new Button { Content = new Avalonia.Controls.Shapes.Path { Data = CloseGlyph, StrokeThickness = 1.2, Width = 8, Height = 8, Stretch = Stretch.None } };
         close.Classes.Add("tabclose");
-        AutomationProperties.SetName(close, Loc.Get(K.TabCloseA11y, ("title", tab.Title)));
+        AutomationProperties.SetName(close, Loc.Get(K.TabCloseA11y, ("title", tab.DisplayTitle)));
         close.Click += (_, e) => { CloseRequested?.Invoke(tab); e.Handled = true; };
         var slot = new Panel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         var dot = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -138,6 +152,23 @@ internal sealed class TabGroup : DockPanel
         if (modified) slot.Classes.Add("modified");
 
         var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 6, 0), Children = { title } };
+        if (tab.IsPinned)
+        {
+            var pin = new Avalonia.Controls.Shapes.Path
+            {
+                Data = PinGlyph, Width = 12, Height = 12, StrokeThickness = 1.3, VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0),
+            };
+            pin.Bind(Avalonia.Controls.Shapes.Shape.StrokeProperty, pin.GetResourceObservable("Accent"));
+            header.Children.Insert(0, pin);
+        }
+        if (tab.FolderHint is { } folder)
+        {
+            var hint = new TextBlock { Text = folder, FontSize = 11, MaxWidth = 160, TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(7, 0, 0, 0) };
+            hint.Bind(TextBlock.ForegroundProperty, hint.GetResourceObservable("FgMuted"));
+            header.Children.Add(hint);
+        }
         if (tab.Doc.SizeBadge is { } badge)
         {
             var badgeText = new TextBlock { Text = badge, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
@@ -162,7 +193,9 @@ internal sealed class TabGroup : DockPanel
         header.Children.Add(slot);
 
         var item = new TabStripItem { Content = header };
-        AutomationProperties.SetName(item, modified ? Loc.Get(K.TabModifiedName, ("title", tab.Title)) : tab.Title);
+        AutomationProperties.SetName(item, tab.AccessibleTitle);
+        if (tab.Path is { } path && tab.Doc.RemoteCopy is null) ToolTip.SetTip(item, path);
+        if (tab.IsPreview) item.DoubleTapped += (_, _) => KeepRequested?.Invoke(tab);
         item.PointerPressed += (_, e) => OnItemPressed(tab, e);
         item.PointerMoved += (_, e) => OnItemMoved(tab, e);
         item.PointerReleased += (_, _) => { _pressed = null; _pressedTab = null; };

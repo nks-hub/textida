@@ -331,7 +331,7 @@ public static class JournalRecovery
                     foreach (var h in t.HexBookmarks ?? [])
                         if (h.Start >= 0 && h.End > h.Start && doc.MapRegion(new ByteRange(h.Start, h.End), rel) is { } region && region.End <= doc.ByteLength)
                             hexMarks.Add(h with { Start = region.Start, End = region.End });
-                tabs.Add(new(t.DocId, t.Title, doc?.Revision ?? 0, selections, bookmarks, hexMarks));
+                tabs.Add(new(t.DocId, t.Title, doc?.Revision ?? 0, selections, bookmarks, hexMarks) { Pinned = t.Pinned });
             }
             groups.Add(new(tabs, g.ActiveDocId is { } a && tabs.Any(t => t.DocId == a) ? a : tabs.FirstOrDefault()?.DocId));
         }

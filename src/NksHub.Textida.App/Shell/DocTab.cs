@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using NksHub.Textida.Core.Csv;
 using NksHub.Textida.Core.Documents;
 using NksHub.Textida.App.Editing;
+using NksHub.Textida.App.Text;
 
 namespace NksHub.Textida.App.Shell;
 
@@ -112,6 +113,19 @@ internal sealed partial class DocTab
 
     public string? Path => Doc.Path;
     public string Title => Doc.Title;
+    internal bool IsPinned { get; set; }
+    internal bool IsPreview { get; set; }
+    internal string? FolderHint { get; set; }
+    internal string DisplayTitle => FolderHint is null ? Title : $"{Title} · {FolderHint}";
+    internal string AccessibleTitle
+    {
+        get
+        {
+            string label = IsPinned ? Loc.Get(K.TabPinnedName, ("title", DisplayTitle))
+                : IsPreview ? Loc.Get(K.TabPreviewName, ("title", DisplayTitle)) : DisplayTitle;
+            return Doc.HasUnsavedWork ? Loc.Get(K.TabModifiedName, ("title", label)) : label;
+        }
+    }
     public TaskCompletionSource Closed => Doc.Closed;
 
     /// <summary>

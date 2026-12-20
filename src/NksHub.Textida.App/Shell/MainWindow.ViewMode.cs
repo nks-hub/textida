@@ -273,7 +273,7 @@ internal sealed partial class MainWindow
         var (anchor, caret) = CaptureOffsets(from);
         double? top = TopLineOf(from);
         bool switchSource = od.Mode == ViewMode.Decompiled || mode == ViewMode.Decompiled;
-        var slots = views.Select(v => (Group: v.Group!, Index: v.Group!.Tabs.ToList().IndexOf(v), Active: v == Active, Source: v == from)).ToList();
+        var slots = views.Select(v => (Group: v.Group!, Index: v.Group!.Tabs.ToList().IndexOf(v), Active: v == Active, Source: v == from, v.IsPinned)).ToList();
         foreach (var v in views)
         {
             v.Group!.Remove(v);
@@ -304,7 +304,7 @@ internal sealed partial class MainWindow
         DocTab? activeTab = null, source = null;
         foreach (var slot in slots)
         {
-            var fresh = AddView(od, slot.Group, slot.Index);
+            var fresh = AddView(od, slot.Group, slot.Index, slot.IsPinned);
             if (slot.Active) activeTab = fresh;
             if (slot.Source) source = fresh;
         }

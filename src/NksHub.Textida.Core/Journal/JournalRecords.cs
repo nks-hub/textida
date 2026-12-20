@@ -37,6 +37,7 @@ public sealed record SaveIntentRecord(Guid DocId, long Revision, string Path, lo
 /// <summary>Tabs of the session. <see cref="Revision"/> is the revision of the document the selections refer to. <see cref="Bookmarks"/> are byte offsets of line starts at the same revision, <see cref="HexBookmarks"/> the regions marked in the hex view.</summary>
 public sealed record SessionTab(Guid DocId, string? Title, long Revision, IReadOnlyList<ByteRange> Selections, IReadOnlyList<long>? Bookmarks = null, IReadOnlyList<StoredHexBookmark>? HexBookmarks = null)
 {
+    public bool Pinned { get; init; }
     /// <summary>Builds a tab from anchors (start, end per selection); selections with an invalid anchor are left out, never guessed.</summary>
     public static SessionTab Capture(Guid docId, Document doc, string? title, IEnumerable<(Anchor Start, Anchor End)> selections) =>
         new(docId, title, doc.Revision, [.. selections.Where(s => s.Start.IsValid && s.End.IsValid && s.Start.Offset <= s.End.Offset).Select(s => new ByteRange(s.Start.Offset, s.End.Offset))]);
@@ -303,6 +304,9 @@ internal static class JournalRecords
                 }
             }
         }
+        // Optional suffix: existing readers stop after the last group.
+        if (m.AllTabs.Any(t => t.Pinned))
+            foreach (var tab in m.AllTabs) w.Write(tab.Pinned);
     });
 
     public static SessionModel DecodeSession(byte[] p) => Parse(p, (r, layout) =>
@@ -327,6 +331,11 @@ internal static class JournalRecords
                 tabs[ti] = new(id, title, rev, sel, marks, hexMarks);
             }
             groups[gi] = new(tabs, activeDoc);
+        }
+        if (r.BaseStream.Position < r.BaseStream.Length)
+        {
+            for (int i = 0; i < groups.Length; i++)
+                groups[i] = groups[i] with { Tabs = groups[i].Tabs.Select(tab => tab with { Pinned = r.ReadBoolean() }).ToArray() };
         }
         return new SessionModel(groups, active);
     });

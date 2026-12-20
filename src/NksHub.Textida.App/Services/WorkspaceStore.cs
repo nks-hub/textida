@@ -37,6 +37,7 @@ public sealed class SessionEditData
 /// </summary>
 public sealed class SessionTabData
 {
+    public bool Pinned { get; set; }
     public string? Path { get; set; }
     public string? Text { get; set; }
     public int AnchorLine { get; set; } = 1;

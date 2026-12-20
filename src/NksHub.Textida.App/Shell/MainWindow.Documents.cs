@@ -64,7 +64,7 @@ internal sealed partial class MainWindow
             tab = OfferHex(tab);
             Core.TypingTrace.End("open.offerHex", t);
         }
-        else SelectTab(tab);
+        else { KeepTab(tab); SelectTab(tab); }
         if (line is { } l)
         {
             if (tab.Doc.Mode == ViewMode.Read && SetViewMode(tab.Doc, ViewMode.Text)) tab = Active is { } shown && shown.Doc == tab.Doc ? shown : tab.Doc.Views[0];
@@ -143,7 +143,7 @@ internal sealed partial class MainWindow
         };
     }
 
-    private DocTab AddView(OpenDocument od, TabGroup group, int? index = null)
+    private DocTab AddView(OpenDocument od, TabGroup group, int? index = null, bool pinned = false)
     {
         var tab = od.Mode switch
         {
@@ -188,6 +188,7 @@ internal sealed partial class MainWindow
         AttachEditorMenu(tab);
         if (IsDataMode(od.Mode)) ApplyDataMode(tab, od.Mode);
         RefreshModeBar(tab);
+        tab.IsPinned = pinned;
         group.Add(tab, index);
         _activeGroup = group;
         if (od.Lock is not null || od.IsVirtual || od.UserReadOnly) ApplyLock(od);
@@ -202,6 +203,7 @@ internal sealed partial class MainWindow
     private void OnDocChanged(OpenDocument od)
     {
         long t = Core.TypingTrace.Begin();
+        if (od.HasUnsavedWork) foreach (var view in od.Views) view.IsPreview = false;
         RefreshHeaders();
         Core.TypingTrace.End("win.refreshHeaders", t);
         if (Active?.Doc == od) { UpdateStatus(); t = Core.TypingTrace.Begin(); RefreshTitle(); Core.TypingTrace.End("win.refreshTitle", t); CheckMenuPath(od); }
@@ -242,7 +244,7 @@ internal sealed partial class MainWindow
             group.Remove(tab);
             od.Views.Remove(tab);
             tab.Close();
-            var fresh = AddViewAt(od, group, index);
+            var fresh = AddView(od, group, index, tab.IsPinned);
             if (wasActive) SelectTab(fresh);
         }
         od.EnsureWatching();
@@ -314,7 +316,7 @@ internal sealed partial class MainWindow
 
     public async Task<bool> CloseOthersAsync(DocTab keep)
     {
-        foreach (var tab in keep.Group!.Tabs.Where(t => t != keep).ToList())
+        foreach (var tab in keep.Group!.Tabs.Where(t => t != keep && !t.IsPinned).ToList())
             if (!await CloseTabAsync(tab)) return false;
         return true;
     }
@@ -325,6 +327,7 @@ internal sealed partial class MainWindow
     public DocTab? SplitView()
     {
         if (Active is not { } tab) return null;
+        KeepTab(tab);
         int at = _groups.IndexOf(tab.Group!);
         var target = at + 1 < _groups.Count ? _groups[at + 1] : AddGroup(at + 1);
         return AddView(tab.Doc, target);
@@ -342,6 +345,7 @@ internal sealed partial class MainWindow
 
     public void MoveTab(DocTab tab, TabGroup target, int index)
     {
+        KeepTab(tab);
         var source = tab.Group!;
         if (source == target)
         {
@@ -421,7 +425,9 @@ internal sealed partial class MainWindow
         if (!_groups.Contains(_activeGroup)) _activeGroup = _groups[0];
         OnActiveTabChanged();
         od.DropListeners();
-        return target.Receive(od, anchor, caret, top, changedOnDisk);
+        var received = target.Receive(od, anchor, caret, top, changedOnDisk);
+        if (tab.IsPinned) target.TogglePin(received);
+        return received;
     }
 
     private DocTab Receive(OpenDocument od, long anchor, long caret, double? top, bool changedOnDisk)
@@ -448,7 +454,10 @@ internal sealed partial class MainWindow
     private IReadOnlyList<(string Label, Action Run)> TabContextActions(DocTab tab)
     {
         var actions = new List<(string, Action)> { (Loc.Get(K.TabMenuClose), () => _ = CloseTabAsync(tab)) };
-        if (tab.Group!.Tabs.Count > 1) actions.Add((Loc.Get(K.TabMenuCloseOthers), () => _ = CloseOthersAsync(tab)));
+        if (tab.IsPreview) actions.Add((Loc.Get(K.TabKeep), () => KeepTab(tab)));
+        if (!tab.Doc.IsResults && !tab.Doc.IsVirtual)
+            actions.Add((Loc.Get(tab.IsPinned ? K.TabUnpin : K.TabPin), () => TogglePin(tab)));
+        if (tab.Group!.Tabs.Any(t => t != tab && !t.IsPinned)) actions.Add((Loc.Get(K.TabMenuCloseOthers), () => _ = CloseOthersAsync(tab)));
         actions.Add((Loc.Get(K.TabMenuSplit), () => { SelectTab(tab); SplitView(); }));
         if (_groups.Count > 1 || tab.Group.Tabs.Count > 1) actions.Add((Loc.Get(K.TabMenuMove), () => { SelectTab(tab); MoveToOtherGroup(); }));
         // a second window reads the file from the disk again, so a copy of a document with unsaved changes would not have them: that one can only move

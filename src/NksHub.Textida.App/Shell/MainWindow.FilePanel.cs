@@ -61,6 +61,11 @@ internal sealed partial class MainWindow
         _fileList.Focusable = true; // a list is not a tab stop by default; the panel hands it the keyboard when it opens
         _docList.Focusable = true;
         _fileList.ItemTemplate = new FuncDataTemplate<FileTreeRow>((row, _) => BuildFileRow(row));
+        _fileList.Tapped += (_, e) =>
+        {
+            if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is FileTreeRow { Entry.IsDirectory: false } row)
+                PreviewLocalFile(row.Entry.Path);
+        };
         _fileList.DoubleTapped += (_, _) => _ = ActivateFileRowAsync();
         _fileList.AddHandler(KeyDownEvent, OnFileListKey, Avalonia.Interactivity.RoutingStrategies.Tunnel); // before the list takes the arrow keys for itself
         _fileList.PointerPressed += OnFileListPointer;
@@ -321,6 +326,9 @@ internal sealed partial class MainWindow
         var row = SelectedFileRow;
         switch (e.Key)
         {
+            case Key.Space when row is { Entry.IsDirectory: false }:
+                PreviewLocalFile(row.Value.Entry.Path);
+                break;
             case Key.Enter:
                 _ = ActivateFileRowAsync();
                 break;

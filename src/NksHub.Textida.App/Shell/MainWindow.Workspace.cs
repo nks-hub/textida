@@ -224,7 +224,7 @@ internal sealed partial class MainWindow
             var data = new SessionGroupData();
             foreach (var tab in group.Tabs.Where(t => !t.Doc.IsResults && !t.Doc.IsVirtual && t.Doc.Source is null && (t.Path is not null || t.Doc.HasUnsavedWork)))
             {
-                var entry = new SessionTabData { Path = tab.Path };
+                var entry = new SessionTabData { Path = tab.Path, Pinned = tab.IsPinned };
                 if (tab.Surface is { } surface)
                 {
                     var text = surface.Document;
@@ -388,6 +388,7 @@ internal sealed partial class MainWindow
                 _activeGroup = group;
                 var tab = OpenSessionTab(saved, missing);
                 if (tab is null) continue;
+                if (saved.Pinned) tab.Group!.SetPinned(tab, true);
                 if (saved.Text is not null && tab.Surface is { } surface && surface.Document.Text != saved.Text) surface.Document.Replace(0, surface.Document.TextLength, saved.Text);
                 if (tab.Paged is not null) RestoreLargeTab(tab, saved, changed);
                 ApplyCaret(tab, saved);

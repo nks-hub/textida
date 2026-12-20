@@ -55,4 +55,48 @@ public sealed class DocumentNavigationTests : IDisposable
         Assert.Same(second, window.SelectTab(second));
         Assert.Same(second.ModeBar, row.Modes);
     }
+
+    [AvaloniaFact]
+    public void The_next_preview_replaces_only_an_unmodified_temporary_tab()
+    {
+        var a = temporary.File("one.txt", "a");
+        var b = temporary.File("two.txt", "b");
+        var c = temporary.File("three.txt", "c");
+        window.PreviewLocalFile(a);
+        Assert.True(window.Active!.IsPreview);
+        window.PreviewLocalFile(b);
+        Assert.DoesNotContain(window.Tabs, tab => tab.Path == a);
+        var second = window.Active!;
+        second.Surface!.Document.Insert(0, "edit");
+        Assert.False(second.IsPreview);
+        window.PreviewLocalFile(c);
+        Assert.Contains(second, window.Tabs);
+        Assert.True(window.Active!.IsPreview);
+        Assert.False(window.OpenFile(c, null).IsPreview);
+        window.PreviewLocalFile(a);
+        Assert.Equal(3, window.Tabs.Count(tab => tab.Path is not null));
+    }
+
+    [AvaloniaFact]
+    public async Task Pins_keep_their_order_and_duplicate_names_use_the_shortest_unique_parent()
+    {
+        foreach (var dir in new[] { "one", "two" })
+            Directory.CreateDirectory(Path.Combine(temporary.Path, dir, "common"));
+        var a = window.OpenFile(temporary.File(Path.Combine("one", "common", "note.txt")), null);
+        var b = window.OpenFile(temporary.File(Path.Combine("two", "common", "note.txt")), null);
+        Assert.Equal(Path.Combine("one", "common"), a.FolderHint);
+        Assert.Equal(Path.Combine("two", "common"), b.FolderHint);
+        window.PreviewLocalFile(temporary.File("keep.txt"));
+        var pin = window.Active!;
+        window.TogglePin(pin);
+        Assert.False(pin.IsPreview);
+        Assert.Same(pin, window.ActiveGroup.Tabs[0]);
+        Assert.True(window.CaptureSession().AllTabs.First().Pinned);
+        Assert.True(await window.CloseOthersAsync(a));
+        Assert.Contains(pin, window.Tabs);
+        Assert.Null(a.FolderHint);
+        window.TogglePin(pin);
+        Assert.True(await window.CloseOthersAsync(a));
+        Assert.Same(a, Assert.Single(window.Tabs));
+    }
 }
