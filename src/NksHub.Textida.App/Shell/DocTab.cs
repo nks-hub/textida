@@ -208,7 +208,11 @@ internal sealed partial class DocTab
     {
         SidePreview = preview as MarkdownPreview;
         SidePicture = preview as ImageView;
-        var host = new Border { Child = preview, Width = 420, [DockPanel.DockProperty] = Dock.Right };
+        var host = new Border
+        {
+            Child = preview, MinWidth = SidePreview is null ? 200 : 0, Width = 420,
+            [DockPanel.DockProperty] = Dock.Right
+        };
         host.Classes.Add("splitpreview");
         Root.SizeChanged += (_, e) => ArrangePreview(e.NewSize);
         Root.Children.Insert(Root.Children.IndexOf((Control?)Minimap ?? View), host);
@@ -217,7 +221,7 @@ internal sealed partial class DocTab
         {
             if (SidePreview is null)
             {
-                host.Width = Math.Floor(size.Width / 2);
+                host.Width = Math.Max(200, size.Width / 2);
                 return;
             }
 

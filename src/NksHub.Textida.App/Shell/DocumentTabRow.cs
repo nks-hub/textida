@@ -47,7 +47,9 @@ internal sealed class DocumentTabRow : Panel
     {
         double width = scroller.Viewport.Width;
         bool left = scroller.Offset.X > 1;
-        bool right = scroller.Extent.Width - width - scroller.Offset.X > 1;
+        // BringIntoView reveals the last tab up to its border, without the trailing gap.
+        double gap = strip.Items.Count > 0 && strip.Items[^1] is Control last ? last.Margin.Right : 0;
+        bool right = scroller.Extent.Width - width - scroller.Offset.X > gap + 1;
         if (width <= 0 || (!left && !right))
         {
             scroller.OpacityMask = null;
