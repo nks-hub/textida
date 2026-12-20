@@ -15,7 +15,7 @@ namespace NksHub.Textida.App.Shell;
 internal sealed class ViewModeBar : Border
 {
     private readonly StackPanel row = new() { Orientation = Orientation.Horizontal, Spacing = 2 };
-    private readonly Button compact = new() { MaxWidth = 144, MinHeight = 24, Padding = new Thickness(7, 2), IsVisible = false };
+    private readonly Button compact = new() { MinWidth = 32, MaxWidth = 144, MinHeight = 24, Padding = new Thickness(7, 2), IsVisible = false };
 
     private readonly List<(ViewMode Mode, ToggleButton Button)> _buttons = [];
 

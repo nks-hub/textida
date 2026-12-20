@@ -75,12 +75,14 @@ public sealed class DocumentNavigationTests : IDisposable
             row.Arrange(new Rect(0, 0, width, 40));
             if (bar.IsCompact)
             {
-                Assert.True(bar.Bounds.Width >= 32);
+                Assert.InRange(bar.Bounds.Width, 32, width);
+                bar.FocusCurrent();
+                Assert.True(bar.IsKeyboardFocusWithin);
                 continue;
             }
             expanded = true;
             var last = bar.Buttons.Last();
-            Assert.True(last.TranslatePoint(new Point(last.Bounds.Width, 0), row)!.Value.X <= width);
+            Assert.InRange(last.TranslatePoint(new Point(last.Bounds.Width, 0), row)!.Value.X, 1, width);
         }
         Assert.True(expanded);
     }
