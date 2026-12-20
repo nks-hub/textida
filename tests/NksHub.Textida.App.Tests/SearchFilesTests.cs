@@ -97,7 +97,7 @@ public class SearchFilesTests : IDisposable
         var dir = Tree(("source.txt", "before\nfirst match\nnext\nsecond match\nafter"));
         var view = await Search(dir, "match");
         int count = _w.Tabs.Count();
-        view.List.Focus();
+        Assert.True(view.List.Focus());
         TestApp.Press(_w, Key.Down);
         TestApp.Press(_w, Key.Down);
         await Settle(() => view.ContextText.Contains("after", StringComparison.Ordinal));
@@ -122,7 +122,7 @@ public class SearchFilesTests : IDisposable
         view.LayoutPicker.SelectedIndex = 1;
         var folder = Assert.Single(view.List.Items.OfType<SearchResultsView.FolderRow>());
         Assert.Equal(3, folder.Count);
-        view.List.Focus();
+        Assert.True(view.List.Focus());
         view.List.SelectedItem = hit.File;
         TestApp.Press(_w, Key.Left);
         Assert.DoesNotContain(hit, view.List.Items);
@@ -137,7 +137,7 @@ public class SearchFilesTests : IDisposable
         Assert.Contains(hit, view.List.Items);
         Assert.Same(run, _w.FilesRun);
         view.List.SelectedItem = hit;
-        view.List.Focus();
+        Assert.True(view.List.Focus());
         TestApp.Press(_w, Key.Enter, TestApp.Mod);
         Assert.NotSame(_w.ResultsTab!.Group, _w.Active!.Group);
         Assert.Equal(hit.Hit.Source.Path, _w.Active.Path);
