@@ -288,6 +288,7 @@
   "submenu.versions": "Verze souboru",
   "submenu.format": "Formátovat kód a data",
   "submenu.git": "Git",
+  "submenu.git.history": "Historie",
   "submenu.git.conflicts": "Konflikty",
   "submenu.insert": "Vkládání",
   "submenu.lines": "Řádky",

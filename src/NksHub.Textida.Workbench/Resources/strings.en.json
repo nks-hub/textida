@@ -288,6 +288,7 @@
   "submenu.versions": "File Versions",
   "submenu.format": "Format Code and Data",
   "submenu.git": "Git",
+  "submenu.git.history": "History",
   "submenu.git.conflicts": "Conflicts",
   "submenu.insert": "Insert",
   "submenu.lines": "Lines",

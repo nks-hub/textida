@@ -5505,14 +5505,14 @@
       "menu": "tools",
       "command": "nks.git.logFile",
       "group": "2_run/01.03",
-      "submenu": "git",
+      "submenu": "git/history",
       "order": 500
     },
     {
       "menu": "tools",
       "command": "nks.git.logRepo",
       "group": "2_run/01.03",
-      "submenu": "git",
+      "submenu": "git/history",
       "order": 510
     },
     {

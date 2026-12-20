@@ -288,6 +288,7 @@
   "submenu.versions": "文件版本",
   "submenu.format": "格式化代码与数据",
   "submenu.git": "Git",
+  "submenu.git.history": "历史记录",
   "submenu.git.conflicts": "冲突",
   "submenu.insert": "插入",
   "submenu.lines": "行",
