@@ -645,13 +645,12 @@ commands: nks.search.replace, nks.search.replaceNext, nks.search.replaceAll
 commands: nks.search.findInFiles, nks.search.replaceInFiles
 1. Ctrl+Shift+F opens the bar with the Folder box; Ctrl+Shift+H adds the replacement box.
 2. Fill in the text to find and the folder (the Browse button picks it) and press Enter or Find.
-3. The results open in the Search Results tab: files, lines and counts. Enter or a double click opens a match.
+3. The results open in the Search Results tab: files, lines and counts. Enter or a double click opens a match. Up and Down preview the lines around each match. Ctrl+Enter opens the source beside the results. Switch between files, folders and a flat list. Left and Right collapse and expand groups.
 4. For replacing, the Preview button shows the proposed changes. Unticking excludes a file or a single change, Apply selected changes writes them.
 - A search can be cancelled with the Cancel button or Esc. With too many matches it stops and says how many it showed.
 - When replacing, files with a conflict stay unchanged: the document changed after the preview, another program changed the file, the file disappeared, the new text cannot be written in the file encoding, or the change no longer fits. New preview makes the preview again.
 - Before writing to files the program records the plan in the journal; after a crash in the middle of a batch it offers Finish or Roll back.
 - F1 in the results tab opens this topic.
-- Up and Down preview the lines around each match. Ctrl+Enter opens the source beside the results. Switch between files, folders and a flat list. Left and Right collapse and expand groups.
 
 ## [search.regex] Regular expression tester
 commands: nks.search.regexTester
@@ -784,13 +783,12 @@ commands: nks.view.toggleDocumentList
 commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 1. Ctrl+Shift+E opens or closes the Files panel. Without an open folder it offers Open Folder.
 2. The arrows walk through the tree, Right and Left arrow expand and collapse a folder, Enter or a double click opens a file. Click or press Space to preview a file in an italic tab. Another preview replaces it. Double-click, press Enter or edit the file to keep it.
-3. The right button offers file operations (topic File operations). F2 renames, Delete moves to the recycle bin or trash, F5 refreshes.
+3. The right button offers file operations (topic File operations). F2 renames, Delete moves to the recycle bin or trash, F5 refreshes. Right-click a file or folder and choose Hide in project. Textida saves the choice for this root folder in your profile and also skips the path in Ctrl+P, Find in Files and Replace in Files. Temporarily show excluded paths makes them available in all these places again. To undo the exclusion, right-click the path and choose Include in project again. The existing .gitignore rules still apply.
 4. View, Panels, Show Hidden Items in the Files Panel hides or shows the entries whose name starts with a dot or that have the hidden attribute.
 - The tree follows changes on disk by itself.
 - Every entry has an icon and a colour by its type: folder, text, source code, markup, data, style sheet, image, archive or binary file. Hidden entries are shown dimmed.
 - In a folder that lies in a Git repository the name takes the colour of the state Git gives the file, and a letter follows it: M changed, N new, D deleted, I ignored, ! conflict. A folder shows the heaviest state below it. The setting Git status in the Files panel turns this off; outside a repository Git is not started.
 - A character that no font draws, such as a private-use character that another tool put in a name, is shown as its number, for example ‹U+F03A›. A screen reader reads the type, hidden and the Git state of an entry.
-- Right-click a file or folder and choose Hide in project. Textida saves the choice for this root folder in your profile and also skips the path in Ctrl+P, Find in Files and Replace in Files. Temporarily show excluded paths makes them available in all these places again. To undo the exclusion, right-click the path and choose Include in project again. The existing .gitignore rules still apply.
 
 ## [view.panelLayout] Move and resize panels
 commands: nks.panel.dockLeft, nks.panel.dockRight, nks.panel.dockBottom, nks.panel.grow, nks.panel.shrink, nks.panel.hide, nks.panel.resetLayout, nks.view.toggleCommitPanel, nks.view.toggleHistoryPanel

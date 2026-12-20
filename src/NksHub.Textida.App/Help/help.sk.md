@@ -645,13 +645,12 @@ commands: nks.search.replace, nks.search.replaceNext, nks.search.replaceAll
 commands: nks.search.findInFiles, nks.search.replaceInFiles
 1. Ctrl+Shift+F otvorí lištu s poľom Priečinok; Ctrl+Shift+H pridá pole náhrady.
 2. Vyplňte hľadaný text a priečinok (tlačidlo Prehľadávať ho vyberie) a stlačte Enter alebo Hľadať.
-3. Výsledky sa otvoria v karte Výsledky hľadania: súbory, riadky a počty. Enter alebo dvojklik otvorí zhodu.
+3. Výsledky sa otvoria v karte Výsledky hľadania: súbory, riadky a počty. Enter alebo dvojklik otvorí zhodu. Šípkami nahor a nadol prechádzate zhody s náhľadom okolitých riadkov. Ctrl+Enter otvorí zdroj vedľa. Výsledky prepnete medzi súbormi, priečinkami a zoznamom. Skupiny zbalíte a rozbalíte šípkami vľavo a vpravo.
 4. Pri nahrádzaní tlačidlo Náhľad ukáže navrhnuté zmeny. Odškrtnutím vyradíte súbor alebo jednu zmenu, Použiť vybrané zmeny ich zapíše.
 - Hľadanie sa dá zrušiť tlačidlom Zrušiť alebo Esc. Pri príliš mnohých zhodách sa zastaví a napíše, koľko ich ukázalo.
 - Pri nahrádzaní zostanú súbory s konfliktom bez zmeny: dokument sa po náhľade zmenil, súbor zmenil iný program, súbor zmizol, nový text sa nedá zapísať v kódovaní súboru alebo zmena už nesedí. Nový náhľad vytvorí náhľad znova.
 - Pred zápisom do súborov program zapíše plán do žurnálu; po páde uprostred dávky ponúkne Dokončiť alebo Vrátiť späť.
 - F1 v karte výsledkov otvorí túto tému.
-- Šípkami nahor a nadol prechádzate zhody s náhľadom okolitých riadkov. Ctrl+Enter otvorí zdroj vedľa. Výsledky prepnete medzi súbormi, priečinkami a zoznamom. Skupiny zbalíte a rozbalíte šípkami vľavo a vpravo.
 
 ## [search.regex] Skúška regulárneho výrazu
 commands: nks.search.regexTester
@@ -784,13 +783,12 @@ commands: nks.view.toggleDocumentList
 commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 1. Ctrl+Shift+E otvorí alebo zavrie panel Súbory. Bez otvoreného priečinka ponúka Otvoriť priečinok.
 2. Šípky prechádzajú strom, šípka doprava a doľava rozbalí a zbalí priečinok, Enter alebo dvojklik súbor otvorí. Kliknutie alebo medzerník otvorí dočasnú kartu označenú kurzívou. Ďalší náhľad ju nahradí. Dvojklik, Enter alebo prvá úprava ju zachová.
-3. Pravé tlačidlo ponúka operácie so súbormi (téma Operácie so súbormi). F2 premenuje, Delete zmaže do koša, F5 obnoví.
+3. Pravé tlačidlo ponúka operácie so súbormi (téma Operácie so súbormi). F2 premenuje, Delete zmaže do koša, F5 obnoví. Pravým tlačidlom na súbore alebo priečinku zvoľte Skryť v projekte. Textida uloží voľbu pre tento koreňový priečinok do profilu a vynechá cestu aj v Ctrl+P, hľadaní a nahrádzaní v súboroch. Voľba Dočasne zobraziť vylúčené ich vráti na všetky tieto miesta. Natrvalo cestu vrátite pravým tlačidlom a voľbou Znova zahrnúť do projektu. Pravidlá .gitignore zostávajú v platnosti.
 4. Zobraziť, Panely, Zobraziť skryté položky v paneli súborov skryje alebo ukáže položky, ktorých názov začína bodkou alebo ktoré majú atribút skrytý.
 - Strom sleduje zmeny na disku sám.
 - Každá položka má ikonu a farbu podľa typu: priečinok, text, zdrojový kód, značkovací jazyk, dáta, súbor štýlov, obrázok, archív alebo binárny súbor. Skryté položky sú stlmené.
 - Pri priečinku v repozitári Git má názov farbu podľa stavu, ktorý Git súboru dáva, a za ním písmeno: M zmenené, N nové, D zmazané, I ignorované, ! konflikt. Priečinok ukáže najzávažnejší stav pod sebou. Nastavenie Stav Gitu v paneli súborov to vypne; mimo repozitára sa Git nespúšťa.
 - Znak, ktorý žiadne písmo nekreslí, napríklad znak zo súkromnej oblasti, ktorý do názvu vložil iný nástroj, sa ukáže ako svoje číslo, napríklad ‹U+F03A›. Čítačka obrazovky prečíta typ položky, skrytie a stav Gitu.
-- Pravým tlačidlom na súbore alebo priečinku zvoľte Skryť v projekte. Textida uloží voľbu pre tento koreňový priečinok do profilu a vynechá cestu aj v Ctrl+P, hľadaní a nahrádzaní v súboroch. Voľba Dočasne zobraziť vylúčené ich vráti na všetky tieto miesta. Natrvalo cestu vrátite pravým tlačidlom a voľbou Znova zahrnúť do projektu. Pravidlá .gitignore zostávajú v platnosti.
 
 ## [view.panelLayout] Presun a veľkosť panelov
 commands: nks.panel.dockLeft, nks.panel.dockRight, nks.panel.dockBottom, nks.panel.grow, nks.panel.shrink, nks.panel.hide, nks.panel.resetLayout, nks.view.toggleCommitPanel, nks.view.toggleHistoryPanel

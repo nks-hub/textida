@@ -645,13 +645,12 @@ commands: nks.search.replace, nks.search.replaceNext, nks.search.replaceAll
 commands: nks.search.findInFiles, nks.search.replaceInFiles
 1. Ctrl+Shift+F otevře lištu s polem Složka; Ctrl+Shift+H přidá pole náhrady.
 2. Vyplňte hledaný text a složku (tlačítko Procházet ji vybere) a stiskněte Enter nebo Hledat.
-3. Výsledky se otevřou v kartě Výsledky hledání: soubory, řádky a počty. Enter nebo dvojklik otevře shodu.
+3. Výsledky se otevřou v kartě Výsledky hledání: soubory, řádky a počty. Enter nebo dvojklik otevře shodu. Šipkami nahoru a dolů procházíte shody s náhledem okolních řádků. Ctrl+Enter otevře zdroj vedle. Výsledky přepnete mezi soubory, složkami a seznamem. Skupiny sbalíte a rozbalíte šipkami vlevo a vpravo.
 4. U nahrazení tlačítko Náhled ukáže navržené změny. Odškrtnutím vyřadíte soubor nebo jednu změnu, Použít vybrané změny je zapíše.
 - Hledání jde zrušit tlačítkem Zrušit nebo Esc. Při příliš mnoha shodách se zastaví a napíše, kolik jich ukázalo.
 - Při nahrazení se konfliktní soubory nezmění: dokument se po náhledu změnil, soubor změnil jiný program, soubor zmizel, nový text nejde zapsat v kódování souboru nebo změna už nesedí. Nový náhled náhled vytvoří znovu.
 - Před zápisem do souborů program zapíše plán do žurnálu; po pádu uprostřed dávky nabídne Dokončit nebo Vrátit zpět.
 - F1 v kartě výsledků otevře toto téma.
-- Šipkami nahoru a dolů procházíte shody s náhledem okolních řádků. Ctrl+Enter otevře zdroj vedle. Výsledky přepnete mezi soubory, složkami a seznamem. Skupiny sbalíte a rozbalíte šipkami vlevo a vpravo.
 
 ## [search.regex] Zkouška regulárního výrazu
 commands: nks.search.regexTester
@@ -784,13 +783,12 @@ commands: nks.view.toggleDocumentList
 commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 1. Ctrl+Shift+E otevře nebo zavře panel Soubory. Bez otevřené složky nabízí Otevřít složku.
 2. Šipky procházejí strom, Šipka doprava a doleva rozbalí a sbalí složku, Enter nebo dvojklik soubor otevře. Kliknutí nebo mezerník otevře dočasnou kartu psanou kurzívou. Další náhled ji nahradí. Dvojklik, Enter nebo první úprava ji zachová.
-3. Pravé tlačítko nabízí operace se soubory (téma Operace se soubory). F2 přejmenuje, Delete smaže do koše, F5 obnoví.
+3. Pravé tlačítko nabízí operace se soubory (téma Operace se soubory). F2 přejmenuje, Delete smaže do koše, F5 obnoví. Pravým tlačítkem na souboru nebo složce zvolte Skrýt v projektu. Textida uloží volbu pro tuto kořenovou složku do profilu a vynechá cestu i v Ctrl+P, hledání a nahrazování v souborech. Volba Dočasně zobrazit vyloučené je vrátí do všech těchto míst. Trvale cestu vrátíte pravým tlačítkem a volbou Znovu zahrnout do projektu. Pravidla .gitignore zůstávají v platnosti.
 4. Zobrazit, Panely, Zobrazit skryté položky v panelu souborů skryje nebo ukáže položky, jejichž název začíná tečkou nebo které mají atribut skrytý.
 - Strom sleduje změny na disku sám.
 - Každá položka má ikonu a barvu podle typu: složka, text, zdrojový kód, značkovací jazyk, data, soubor stylů, obrázek, archiv nebo binární soubor. Skryté položky jsou ztlumené.
 - U složky v repozitáři Git má název barvu podle stavu, který Git souboru dává, a za ním písmeno: M změněno, N nové, D smazáno, I ignorováno, ! konflikt. Složka ukáže nejvážnější stav pod sebou. Nastavení Stav Gitu v panelu souborů to vypne; mimo repozitář se Git nespouští.
 - Znak, který žádné písmo nekreslí, například znak ze soukromé oblasti, který do názvu vložil jiný nástroj, se ukáže jako své číslo, například ‹U+F03A›. Čtečka obrazovky přečte typ položky, skrytí a stav Gitu.
-- Pravým tlačítkem na souboru nebo složce zvolte Skrýt v projektu. Textida uloží volbu pro tuto kořenovou složku do profilu a vynechá cestu i v Ctrl+P, hledání a nahrazování v souborech. Volba Dočasně zobrazit vyloučené je vrátí do všech těchto míst. Trvale cestu vrátíte pravým tlačítkem a volbou Znovu zahrnout do projektu. Pravidla .gitignore zůstávají v platnosti.
 
 ## [view.panelLayout] Přesun a velikost panelů
 commands: nks.panel.dockLeft, nks.panel.dockRight, nks.panel.dockBottom, nks.panel.grow, nks.panel.shrink, nks.panel.hide, nks.panel.resetLayout, nks.view.toggleCommitPanel, nks.view.toggleHistoryPanel

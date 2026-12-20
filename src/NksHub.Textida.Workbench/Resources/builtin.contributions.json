@@ -5438,13 +5438,7 @@
       "submenu": "git",
       "order": 410
     },
-    {
-      "menu": "tools",
-      "command": "nks.git.changes",
-      "group": "2_run/01.01",
-      "submenu": "git",
-      "order": 415
-    },
+    {"menu": "tools", "command": "nks.git.changes", "group": "2_run/01.01", "submenu": "git", "order": 415},
     {
       "menu": "tools",
       "command": "nks.git.fetch",
@@ -5501,20 +5495,8 @@
       "submenu": "git",
       "order": 490
     },
-    {
-      "menu": "tools",
-      "command": "nks.git.logFile",
-      "group": "2_run/01.03",
-      "submenu": "git/history",
-      "order": 500
-    },
-    {
-      "menu": "tools",
-      "command": "nks.git.logRepo",
-      "group": "2_run/01.03",
-      "submenu": "git/history",
-      "order": 510
-    },
+    {"menu": "tools", "command": "nks.git.logFile", "group": "2_run/01.03", "submenu": "git/history", "order": 500},
+    {"menu": "tools", "command": "nks.git.logRepo", "group": "2_run/01.03", "submenu": "git/history", "order": 510},
     {
       "menu": "tools",
       "command": "nks.git.conflictOurs",
