@@ -769,7 +769,7 @@ Die Symbolleiste ist eine Reihe von Schaltflächen unter der Menüleiste für di
 ## [view.tabs] Tabs wechseln
 commands: nks.view.nextTab, nks.view.previousTab
 1. Strg+Tab wechselt zum nächsten Tab der Gruppe, Strg+Umschalt+Tab zum vorherigen.
-2. Nach dem letzten Tab geht es mit dem ersten weiter. Die Ansichtsmodi stehen rechts neben den Tabs. In schmalen Fenstern öffnet der Name des aktuellen Modus die Liste. Wenn nicht alle Tabs Platz haben, zeigt der Pfeil am Ende der Leiste die gesamte Gruppe an.
+2. Nach dem letzten Tab geht es mit dem ersten weiter. Die Ansichtsmodi stehen rechts neben den Tabs. In schmalen Fenstern öffnet der Name des aktuellen Modus die Liste. Wenn nicht alle Tabs Platz haben, zeigt die Listenschaltfläche am Ende der Leiste die gesamte Gruppe an.
 - Tabs lassen sich auch mit der Maus ziehen und anordnen. Über das Tabmenü können Sie einen Tab am Anfang der Gruppe anheften. Beim Schließen der anderen Tabs bleibt er erhalten. Bei gleichen Dateinamen steht der Ordner dabei. Ein Ordner in der Statusleiste zeigt die benachbarten Dateien. Der Dateiname öffnet die Schnellsuche oder, falls verfügbar, die Symbolliste. Bei kleineren Dateien bleibt die letzte Überschrift oder das letzte Symbol beim Scrollen oben stehen. Ein Klick springt zu dieser Zeile.
 
 ## [view.documents] Liste der geöffneten Dokumente

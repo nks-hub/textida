@@ -769,7 +769,7 @@ Lišta nástrojů je řada tlačítek pod nabídkou pro příkazy, které použ�
 ## [view.tabs] Přepínání karet
 commands: nks.view.nextTab, nks.view.previousTab
 1. Ctrl+Tab přepne na další kartu skupiny, Ctrl+Shift+Tab na předchozí.
-2. Po poslední kartě se pokračuje první. Režimy dokumentu jsou vpravo vedle karet. V úzkém okně je najdete pod názvem právě zvoleného režimu. Pokud se všechny karty nevejdou, šipka na konci řady otevře jejich seznam.
+2. Po poslední kartě se pokračuje první. Režimy dokumentu jsou vpravo vedle karet. V úzkém okně je najdete pod názvem právě zvoleného režimu. Pokud se všechny karty nevejdou, tlačítko se třemi řádky na konci lišty otevře jejich seznam.
 - Karty jde také přetahovat myší a seřadit. V nabídce karty ji můžete připnout na začátek skupiny. Příkaz Zavřít ostatní připnuté karty ponechá. U stejně pojmenovaných souborů uvidíte také složku. Ve stavovém řádku otevře složka seznam sousedních souborů. Název souboru otevře rychlé hledání, u podporovaných jazyků rovnou seznam symbolů. Při posunu v kratším souboru se nahoře objeví poslední nadpis nebo symbol. Kliknutím se na něj vrátíte.
 
 ## [view.documents] Seznam otevřených dokumentů

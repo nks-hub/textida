@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Threading;
 using NksHub.Textida.App.Text;
 using NksHub.Textida.Workbench.Icons;
@@ -17,7 +18,7 @@ internal sealed class DocumentTabRow : Panel
     private ViewModeBar? modes;
     private readonly Button overflow = new()
     {
-        Content = CommandIcons.Create(BuiltinIcons.All["chevron-down"], 14),
+        Content = CommandIcons.Create(BuiltinIcons.All["list"], 16),
         Width = 27, Height = 26, Padding = new Thickness(4), IsVisible = false,
         VerticalAlignment = VerticalAlignment.Center
     };
@@ -39,6 +40,31 @@ internal sealed class DocumentTabRow : Panel
         Children.Add(overflow);
         LabelTabList();
         scroller.SizeChanged += (_, _) => RevealSelection();
+        scroller.ScrollChanged += (_, _) => UpdateEdges();
+    }
+
+    private void UpdateEdges()
+    {
+        double width = scroller.Viewport.Width;
+        bool left = scroller.Offset.X > 1;
+        bool right = scroller.Extent.Width - width - scroller.Offset.X > 1;
+        if (width <= 0 || (!left && !right))
+        {
+            scroller.OpacityMask = null;
+            return;
+        }
+        double edge = Math.Min(0.1, 16 / width);
+        scroller.OpacityMask = new LinearGradientBrush
+        {
+            StartPoint = RelativePoint.TopLeft, EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(left ? Colors.Transparent : Colors.Black, 0),
+                new GradientStop(Colors.Black, edge),
+                new GradientStop(Colors.Black, 1 - edge),
+                new GradientStop(right ? Colors.Transparent : Colors.Black, 1)
+            }
+        };
     }
 
     internal void LabelTabList()

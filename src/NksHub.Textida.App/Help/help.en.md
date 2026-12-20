@@ -769,7 +769,7 @@ The toolbar is a row of buttons under the menu bar for the commands you use most
 ## [view.tabs] Switching tabs
 commands: nks.view.nextTab, nks.view.previousTab
 1. Ctrl+Tab switches to the next tab of the group, Ctrl+Shift+Tab to the previous one.
-2. After the last tab it continues with the first. The view modes sit to the right of the tabs. In a narrow window select the current mode to open the list. When the tabs do not fit, the arrow at the end of the row lists all tabs in the group.
+2. After the last tab it continues with the first. The view modes sit to the right of the tabs. In a narrow window select the current mode to open the list. When the tabs do not fit, the list button at the end of the row shows all tabs in the group.
 - Tabs can also be dragged with the mouse to reorder them. Pin a tab from its menu to keep it at the start of the group. Close Others leaves pinned tabs open. Tabs with the same file name show the folder too. Choose a folder in the status bar to see nearby files. The file name opens quick search or the symbol list where available. In smaller files the last heading or symbol stays above the text as you scroll. Click it to go back to that line.
 
 ## [view.documents] List of open documents
