@@ -46,6 +46,7 @@ internal sealed class ResultsHeader : Panel
         double width = tools.DesiredSize.Width;
         stacked = width > 0 && availableSize.Width < width + 240;
         if (stacked) tools.Measure(availableSize);
+        tools.HorizontalAlignment = stacked ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         double reserved = stacked || width == 0 ? 0 : width + 16;
         caption.Measure(new Size(availableSize.Width - reserved, availableSize.Height));
         var text = caption.DesiredSize;
@@ -58,11 +59,11 @@ internal sealed class ResultsHeader : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         var bar = tools.DesiredSize;
-        double x = stacked ? 0 : Math.Max(0, finalSize.Width - bar.Width);
         double y = stacked ? caption.DesiredSize.Height + 8 : Math.Max(0, (finalSize.Height - bar.Height) / 2);
-        double width = stacked || bar.Width == 0 ? finalSize.Width : Math.Max(0, x - 16);
+        double width = stacked || bar.Width == 0 ? finalSize.Width : Math.Max(0, finalSize.Width - bar.Width - 16);
         caption.Arrange(new Rect(0, 0, width, caption.DesiredSize.Height));
-        tools.Arrange(new Rect(x, y, stacked ? finalSize.Width : bar.Width, bar.Height));
+        // The set of actions changes when a search finishes, even if the window stays the same size.
+        tools.Arrange(new Rect(0, y, finalSize.Width, bar.Height));
         return finalSize;
     }
 }

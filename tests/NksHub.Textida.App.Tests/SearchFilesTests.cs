@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -66,6 +68,32 @@ public class SearchFilesTests : IDisposable
         var view = _w.ResultsView!;
         await Settle(() => !view.IsRunning);
         return view;
+    }
+
+    [AvaloniaFact]
+    public async Task Finishing_a_search_fits_the_new_actions_before_any_window_resize()
+    {
+        _w.Width = 1260;
+        var view = await Search(Tree(("a.txt", "hello world")), "hello");
+        _w.HideFind();
+        var rows = view.Rows.ToArray();
+        view.Clear();
+        view.SetRunning(true);
+        _w.UpdateLayout();
+        Assert.True(view.CancelButton.Bounds.Width > 0);
+
+        view.ReplaceRows(rows);
+        view.SetRunning(false);
+        _w.UpdateLayout();
+        var header = view.Children.OfType<ResultsHeader>().Single();
+        var picker = view.LayoutPicker;
+        var beside = header.GetLogicalDescendants().OfType<Button>().Single(b => b.IsVisible && b.Parent == picker.Parent);
+        var left = picker.TranslatePoint(default, header)!.Value;
+        var right = beside.TranslatePoint(new Point(beside.Bounds.Width, beside.Bounds.Height), header)!.Value;
+        Assert.True(picker.Bounds.Width >= picker.MinWidth);
+        Assert.True(right.X > left.X + picker.Bounds.Width);
+        Assert.InRange(right.X, 1, header.Bounds.Width);
+        Assert.InRange(right.Y, 1, header.Bounds.Height);
     }
 
     [AvaloniaFact]
