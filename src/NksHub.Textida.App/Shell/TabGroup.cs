@@ -28,7 +28,8 @@ internal sealed class TabGroup : DockPanel
     public TabGroup()
     {
         Strip = new TabStrip { ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }), ClipToBounds = true };
-        StripHost = new Border { Padding = new Thickness(8, 5, 8, 0), Child = Strip };
+        Row = new DocumentTabRow(Strip);
+        StripHost = new Border { Padding = new Thickness(6, 4), Child = Row };
         HelpContext.Set(Strip, "view.tabs");
         StripHost.Classes.Add("tabrow");
         SetDock(StripHost, Dock.Top);
@@ -40,6 +41,7 @@ internal sealed class TabGroup : DockPanel
             if (_syncing || i < 0 || i >= _tabs.Count) return;
             Active = _tabs[i];
             Show(Active);
+            Row.RevealSelection();
             Activated?.Invoke(this, Active);
         };
         DragDrop.SetAllowDrop(this, true);
@@ -49,6 +51,7 @@ internal sealed class TabGroup : DockPanel
         Classes.Add("tabgroup");
     }
 
+    public DocumentTabRow Row { get; }
     public TabStrip Strip { get; }
     public Border StripHost { get; }
     public IReadOnlyList<DocTab> Tabs => _tabs;
@@ -97,6 +100,7 @@ internal sealed class TabGroup : DockPanel
 
     private void Show(DocTab? tab)
     {
+        Row.Modes = tab?.ModeBar;
         if (tab is null) { _content.Content = _emptyContent; return; }
         if (!ReferenceEquals(_content.Content, tab.Root)) _content.Content = tab.Root;
     }
@@ -110,6 +114,7 @@ internal sealed class TabGroup : DockPanel
         foreach (var tab in _tabs) Strip.Items.Add(MakeItem(tab));
         Strip.SelectedIndex = Active is null ? -1 : _tabs.IndexOf(Active);
         _syncing = false;
+        Row.RevealSelection();
     }
 
     public static string HeaderStateOf(DocTab tab) => $"{tab.Title}|{tab.Doc.HasUnsavedWork}|{tab.Doc.SizeBadge}|{tab.Doc.ReviewBadge}|{tab.Doc.VirtualBadge}";

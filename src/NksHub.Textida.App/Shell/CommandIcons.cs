@@ -30,11 +30,11 @@ internal static class IconTints
 {
     public static IReadOnlyDictionary<IconKind, (Color Light, Color Dark)> Colors { get; } = new Dictionary<IconKind, (Color, Color)>
     {
-        [IconKind.File] = (Color.Parse("#1F63C6"), Color.Parse("#6CA8F4")),
-        [IconKind.Folder] = (Color.Parse("#9A5B00"), Color.Parse("#E6B04C")),
-        [IconKind.History] = (Color.Parse("#7A3EC2"), Color.Parse("#B79AF2")),
-        [IconKind.Search] = (Color.Parse("#00727F"), Color.Parse("#45C6D6")),
-        [IconKind.Git] = (Color.Parse("#B84A0B"), Color.Parse("#F28B44")),
+        [IconKind.File] = (Color.Parse("#416283"), Color.Parse("#92B2CE")),
+        [IconKind.Folder] = (Color.Parse("#836338"), Color.Parse("#D0B17D")),
+        [IconKind.History] = (Color.Parse("#6F5988"), Color.Parse("#BBA6D8")),
+        [IconKind.Search] = (Color.Parse("#216A70"), Color.Parse("#7ABFC2")),
+        [IconKind.Git] = (Color.Parse("#965134"), Color.Parse("#DE987D")),
         [IconKind.Danger] = (Color.Parse("#C0262D"), Color.Parse("#F47A7A")),
         [IconKind.Run] = (Color.Parse("#2B7A31"), Color.Parse("#68C871")),
     };

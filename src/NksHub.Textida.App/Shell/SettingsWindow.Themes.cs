@@ -72,13 +72,27 @@ internal sealed partial class SettingsWindow
 
     private static IBrush Solid(Color c) => new ImmutableSolidColorBrush(c);
 
-    /// <summary>A small picture of a theme: its background with its text and four token colours on it.</summary>
     private static Border ThemeStrip(EditorColorTheme theme)
     {
-        var dots = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var key in new[] { EditorColorTheme.Foreground, "keyword", "string", "comment", "type" })
-            dots.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(5), Background = Solid(theme[key]) });
-        return new Border { Child = dots, Background = Solid(theme[EditorColorTheme.Background]), Padding = new Thickness(6, 3), CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), BorderBrush = Solid(Color.FromArgb(110, 128, 128, 128)) };
+        var preview = new Canvas { Width = 96, Height = 44, ClipToBounds = true };
+        void Paint(double x, double y, double width, double height, string key)
+        {
+            var sample = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(1), Background = Solid(theme[key]) };
+            Canvas.SetLeft(sample, x);
+            Canvas.SetTop(sample, y);
+            preview.Children.Add(sample);
+        }
+        Paint(0, 15, 96, 8, EditorColorTheme.CurrentLine);
+        Paint(0, 0, 16, 44, EditorColorTheme.Minimap);
+        for (int i = 0; i < 4; i++) Paint(5, 8 + i * 10, 6, 2, EditorColorTheme.LineNumbers);
+        Paint(21, 7, 15, 3, "keyword");
+        Paint(39, 7, 27, 3, "type");
+        Paint(29, 17, 18, 3, "function");
+        Paint(50, 17, 32, 3, "string");
+        Paint(29, 27, 42, 3, "comment");
+        Paint(21, 37, 10, 3, EditorColorTheme.Foreground);
+        return new Border { Child = preview, Background = Solid(theme[EditorColorTheme.Background]), ClipToBounds = true,
+            CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1), BorderBrush = Solid(Color.FromArgb(110, 128, 128, 128)) };
     }
 
     private EditorColorTheme ThemeOf(string id)
@@ -126,7 +140,7 @@ internal sealed partial class SettingsWindow
         var notice = new TextBlock { Text = _themeNotice, TextWrapping = TextWrapping.Wrap, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         notice.Classes.Add("themenotice");
         AutomationProperties.SetLiveSetting(notice, AutomationLiveSetting.Polite);
-        var dismiss = new Button { Content = "×", Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
+        var dismiss = new Button { Content = "Ă—", Padding = new Thickness(6, 0), VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(dismiss, Loc.Get(K.DialogClose));
         var noticeRow = new DockPanel { IsVisible = _themeNotice is not null, Children = { Docked(dismiss, Dock.Right), notice } };        dismiss.Click += (_, _) =>
         {
@@ -280,7 +294,7 @@ internal sealed partial class SettingsWindow
                 var button = new Button { Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { swatch, new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center } } }, Padding = new Thickness(6, 3), Tag = key };
                 button.Classes.Add("themecolor");
                 AutomationProperties.SetName(button, Loc.Get(K.SettingsColorA11y, ("title", label)));
-                var reset = new Button { Content = "×", Padding = new Thickness(6, 0), MinHeight = 20, VerticalAlignment = VerticalAlignment.Center, Tag = key };
+                var reset = new Button { Content = "Ă—", Padding = new Thickness(6, 0), MinHeight = 20, VerticalAlignment = VerticalAlignment.Center, Tag = key };
                 reset.Classes.Add("settingchipremove");
                 AutomationProperties.SetName(reset, Loc.Get(K.SettingsResetRowA11y, ("title", label)));
                 button.Click += (_, _) =>

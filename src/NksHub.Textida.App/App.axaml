@@ -22,10 +22,10 @@
                     <SolidColorBrush x:Key="LineNumbers">#656B75</SolidColorBrush>
                     <SolidColorBrush x:Key="EditorFg">#1B1D21</SolidColorBrush>
                     <SolidColorBrush x:Key="ChromeBg">#EEF0F3</SolidColorBrush>
-                    <SolidColorBrush x:Key="TabRowBg">#E3E7EC</SolidColorBrush>
-                    <SolidColorBrush x:Key="TabBg">#ECEFF2</SolidColorBrush>
+                    <SolidColorBrush x:Key="TabRowBg">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="TabBg">#FFFFFF</SolidColorBrush>
                     <SolidColorBrush x:Key="TabHoverBg">#F5F7F9</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentSoft">#D8EDE9</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentSoft">#DBEEEA</SolidColorBrush>
                     <SolidColorBrush x:Key="Scrim">#26000000</SolidColorBrush>
                     <SolidColorBrush x:Key="Highlight">#99FFD866</SolidColorBrush>
                     <SolidColorBrush x:Key="CurrentLine">#F1F4F8</SolidColorBrush>
@@ -77,9 +77,9 @@
                     <SolidColorBrush x:Key="MdCaution">#D1242F</SolidColorBrush>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="Bg0">#202225</SolidColorBrush>
-                    <SolidColorBrush x:Key="Bg1">#2A2C30</SolidColorBrush>
-                    <SolidColorBrush x:Key="BgEditor">#1F1F1F</SolidColorBrush>
+                    <SolidColorBrush x:Key="Bg0">#191D21</SolidColorBrush>
+                    <SolidColorBrush x:Key="Bg1">#292F35</SolidColorBrush>
+                    <SolidColorBrush x:Key="BgEditor">#22272C</SolidColorBrush>
                     <SolidColorBrush x:Key="BgHover">#34373C</SolidColorBrush>
                     <SolidColorBrush x:Key="Border">#3C3F45</SolidColorBrush>
                     <SolidColorBrush x:Key="Fg">#E6E8EB</SolidColorBrush>
@@ -89,11 +89,11 @@
                     <SolidColorBrush x:Key="SelectedFg">#E6E8EB</SolidColorBrush>
                     <SolidColorBrush x:Key="LineNumbers">#8F95A0</SolidColorBrush>
                     <SolidColorBrush x:Key="EditorFg">#D4D7DC</SolidColorBrush>
-                    <SolidColorBrush x:Key="ChromeBg">#202225</SolidColorBrush>
-                    <SolidColorBrush x:Key="TabRowBg">#2A2C31</SolidColorBrush>
-                    <SolidColorBrush x:Key="TabBg">#33363B</SolidColorBrush>
+                    <SolidColorBrush x:Key="ChromeBg">#191D21</SolidColorBrush>
+                    <SolidColorBrush x:Key="TabRowBg">#22272C</SolidColorBrush>
+                    <SolidColorBrush x:Key="TabBg">#22272C</SolidColorBrush>
                     <SolidColorBrush x:Key="TabHoverBg">#3B3E44</SolidColorBrush>
-                    <SolidColorBrush x:Key="AccentSoft">#1F4A43</SolidColorBrush>
+                    <SolidColorBrush x:Key="AccentSoft">#214B46</SolidColorBrush>
                     <SolidColorBrush x:Key="Scrim">#4D000000</SolidColorBrush>
                     <SolidColorBrush x:Key="Highlight">#80B38A00</SolidColorBrush>
                     <SolidColorBrush x:Key="CurrentLine">#25272B</SolidColorBrush>
@@ -245,28 +245,31 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="MinHeight" Value="30" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="Margin" Value="0,0,2,0" />
-            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+            <Setter Property="CornerRadius" Value="7" />
             <Setter Property="Foreground" Value="{DynamicResource FgMuted}" />
         </Style>
-        <!-- The active tab takes the editor colour and an accent line, so it reads as the top of the content below -->
+        <!-- A tinted selection keeps the document and its tabs on one surface. -->
         <Style Selector="TabStripItem">
             <Setter Property="Background" Value="{DynamicResource TabBg}" />
-            <Setter Property="BorderThickness" Value="0,2,0,0" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="TabStripItem:selected">
-            <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+            <Setter Property="Foreground" Value="{DynamicResource SelectedFg}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
             <Setter Property="IsVisible" Value="False" />
         </Style>
         <Style Selector="TabStripItem:selected /template/ Border#PART_LayoutRoot, TabStripItem:selected:pointerover /template/ Border#PART_LayoutRoot">
-            <Setter Property="Background" Value="{DynamicResource BgEditor}" />
+            <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+            <Setter Property="CornerRadius" Value="7" />
         </Style>
         <Style Selector="TabStripItem:pointerover:not(:selected) /template/ Border#PART_LayoutRoot">
             <Setter Property="Background" Value="{DynamicResource TabHoverBg}" />
+            <Setter Property="CornerRadius" Value="7" />
         </Style>
         <Style Selector="TabStripItem:not(:selected):not(:pointerover) Button.tabclose">
             <Setter Property="Opacity" Value="0" />
@@ -295,18 +298,13 @@
         </Style>
 
         <Style Selector="Border.content">
-            <Setter Property="Background" Value="{DynamicResource BgEditor}" />
+            <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
         </Style>
         <Style Selector="Border.sidepanel">
-            <Setter Property="Background" Value="{DynamicResource Bg1}" />
+            <Setter Property="Background" Value="{DynamicResource BgEditor}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
-            <Setter Property="BorderThickness" Value="0,0,1,0" />
-        </Style>
-        <Style Selector="Border.sidepanel.dockright">
-            <Setter Property="BorderThickness" Value="1,0,0,0" />
-        </Style>
-        <Style Selector="Border.sidepanel.dockbottom">
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
         </Style>
         <!-- the handle between a side panel and the text; it shows itself when the pointer is over it or the keyboard is on it -->
         <Style Selector="Border.panelsplitter">
@@ -328,7 +326,7 @@
         <Style Selector="Border.statusbar">
             <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="BorderThickness" Value="0" />
         </Style>
         <Style Selector="Border.statusbar TextBlock">
             <Setter Property="FontSize" Value="12" />
@@ -370,7 +368,9 @@
         <Style Selector="Border.modebar">
             <Setter Property="Background" Value="{DynamicResource Bg1}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="2" />
         </Style>
         <Style Selector="Border.splitpreview">
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
@@ -537,8 +537,10 @@
         <Style Selector="Border.toolbar">
             <Setter Property="Background" Value="{DynamicResource Bg1}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Margin" Value="5,0,5,1" />
         </Style>
         <Style Selector="Border.toolsep">
             <Setter Property="Background" Value="{DynamicResource Border}" />
@@ -625,7 +627,7 @@
             <Setter Property="Foreground" Value="{DynamicResource Accent}" />
         </Style>
         <Style Selector="GridSplitter.groupsplitter">
-            <Setter Property="Background" Value="{DynamicResource Border}" />
+            <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
         </Style>
 
         <Style Selector="Border.outputpanel">
@@ -654,8 +656,8 @@
         </Style>
         <!-- the strip of buttons on an edge of the window, one for each panel docked there -->
         <Style Selector="Border.panelstrip">
-            <Setter Property="Background" Value="{DynamicResource Bg1}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+            <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
         <Style Selector="ToggleButton.stripbutton">
             <Setter Property="Background" Value="Transparent" />

@@ -162,12 +162,13 @@ internal sealed partial class MainWindow : Window
         root.Children.Add(toolbar);
 
         BuildSidePanels();
-        BuildPanelHosts(new DockPanel { Children = { Dock(_notices, Avalonia.Controls.Dock.Top), _groupsGrid } });
+        BuildPanelHosts(new DockPanel { Children = { Dock(_notices, Avalonia.Controls.Dock.Top), new Border { CornerRadius = new CornerRadius(8), ClipToBounds = true, Child = _groupsGrid, Classes = { "tabrow" } } } });
         ApplyPanelState(rebuildMenu: false);
 
-        var content = new Border { Child = new ReadingDockPanel { Children = { Dock(BuildFindBar(), Avalonia.Controls.Dock.Bottom), Dock(BuildOutputPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildTerminalPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildAgentPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildPreviewPanel(), Avalonia.Controls.Dock.Bottom), new Panel { Children = { _body, BuildPalette() } } } } };
+        var content = new Border { CornerRadius = new CornerRadius(8), ClipToBounds = true, Child = new ReadingDockPanel { Children = { Dock(BuildFindBar(), Avalonia.Controls.Dock.Bottom), Dock(BuildOutputPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildTerminalPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildAgentPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildPreviewPanel(), Avalonia.Controls.Dock.Bottom), new Panel { Children = { _body, BuildPalette() } } } } };
         content.Classes.Add("content");
         var middle = WithStrips(content);
+        middle.Margin = new Thickness(4, 3, 4, 0);
         Grid.SetRow(middle, 2);
         root.Children.Add(middle);
 
@@ -218,12 +219,12 @@ internal sealed partial class MainWindow : Window
         _groupsGrid.ColumnDefinitions.Clear();
         foreach (var g in _groups) g.StripHost.Child = null;
         bool inTitle = _look.TabsInTitleBar && _groups.Count == 1;
-        if (_look.TabsInTitleBar) _titleTabRow.Child = inTitle ? _groups[0].Strip : null;
+        if (_look.TabsInTitleBar) _titleTabRow.Child = inTitle ? _groups[0].Row : null;
         for (int i = 0; i < _groups.Count; i++)
         {
             var g = _groups[i];
             g.StripHost.IsVisible = !inTitle;
-            if (!inTitle) g.StripHost.Child = g.Strip;
+            if (!inTitle) g.StripHost.Child = g.Row;
             if (i > 0)
             {
                 _groupsGrid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(4)));

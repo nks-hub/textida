@@ -12,7 +12,6 @@ namespace NksHub.Textida.App.Shell;
 internal sealed partial class DocTab
 {
     private readonly ContentControl _barSlot = new() { [DockPanel.DockProperty] = Dock.Top };
-    private readonly ContentControl _modeSlot = new() { [DockPanel.DockProperty] = Dock.Top };
 
     public DocTab(OpenDocument doc, EditorOptions options, Control? custom = null)
     {
@@ -21,7 +20,7 @@ internal sealed partial class DocTab
         if (custom is null && doc.IsHex) Hex = new HexView(doc, options);
         else if (custom is null && doc.IsLarge) Paged = new PagedTextView(doc, options);
         else if (custom is null) Surface = new EditorSurface(doc, options);
-        Root = new DockPanel { Children = { _modeSlot, _barSlot } };
+        Root = new DockPanel { Children = { _barSlot } };
         if ((Surface is not null || Paged is not null) && (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()))
         {
             _automation = Surface?.CreateAutomationHost() ?? Paged!.CreateAutomationHost();
@@ -202,8 +201,13 @@ internal sealed partial class DocTab
     public Control? Bar => _barSlot.Content as Control;
 
     /// <summary>The switcher bar of the view mode (P3.6.11, P9.3.4), above the other bars; null for a tab that has no modes.</summary>
-    public void ShowModeBar(Control? bar) => _modeSlot.Content = bar;
-    public ViewModeBar? ModeBar => _modeSlot.Content as ViewModeBar;
+    public void ShowModeBar(ViewModeBar? bar)
+    {
+        ModeBar = bar;
+        if (Group?.Active == this) Group.Row.Modes = bar;
+    }
+
+    public ViewModeBar? ModeBar { get; private set; }
 
     /// <summary>1-based line and column; for a paged view whose line index is not complete yet the first line on screen.</summary>
     public (long Line, long Column) CaretPosition()
