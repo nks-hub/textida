@@ -36,7 +36,7 @@ internal sealed partial class MainWindow
         }, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
-    private bool CanWriteMarkdown(EditorSurface s) =>
+    internal bool CanWriteMarkdown(EditorSurface s) =>
         ActiveEditor == s && s.Doc.Language.Id == "markdown" && s.Doc.Mode is ViewMode.Text or ViewMode.Edit
         && !s.Doc.ReadOnly && !s.IsReadOnly && !s.IsSecretFile && !s.IsMulti && !s.IsBlockSelection
         && !s.InSnippet && !s.BlockMode && !s.IsComposing && !s.Doc.Doc.IsSaving;
@@ -125,7 +125,18 @@ internal sealed partial class MainWindow
         string left = marker + pad, right = pad + marker;
         bool wrapped = at >= left.Length && at + text.Length + right.Length <= document.TextLength
             && document.GetText(at - left.Length, left.Length) == left && document.GetText(at + text.Length, right.Length) == right;
-        if (wrapped && (key != K.MarkdownItalic || at < 2 || document.GetCharAt(at - 2) != '*'))
+        if (wrapped && key is K.MarkdownBold or K.MarkdownItalic)
+        {
+            // A pair of stars is bold; a third one toggles italics. Escaped stars are literal text.
+            int first = at, last = at + text.Length;
+            while (first > 0 && document.GetCharAt(first - 1) == '*') first--;
+            while (last < document.TextLength && document.GetCharAt(last) == '*') last++;
+            int escape = first;
+            while (escape > 0 && document.GetCharAt(escape - 1) == '\\') escape--;
+            int depth = Math.Min(at - first - ((first - escape) % 2), last - at - text.Length);
+            wrapped = key == K.MarkdownItalic ? depth % 2 == 1 : depth >= 2;
+        }
+        if (wrapped)
         {
             at -= left.Length;
             document.Replace(at, left.Length + text.Length + right.Length, text);

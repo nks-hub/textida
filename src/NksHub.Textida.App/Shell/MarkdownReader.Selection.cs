@@ -30,7 +30,9 @@ internal sealed partial class MarkdownReader
 
     private ReaderBlock? contextBlock;
 
-    private ReaderBlock? CaretBlock => _doc.Blocks.Count == 0 ? null : _doc.Blocks[_doc.BlockAt(_caret)];
+    private ReaderBlock? CaretBlock => _focusedLink >= 0
+        ? _doc.Blocks.FirstOrDefault(b => b.Spans.Any(span => span.Link == _focusedLink))
+        : _doc.Blocks.Count == 0 ? null : _doc.Blocks[_doc.BlockAt(_caret)];
     private int _hoverLink = -1, _focusedLink = -1, _pressLink = -1;
     private bool _dragging, _moved, _thumbDrag;
     private int _dragUnit; // 1 character, 2 word, 3 block
@@ -49,6 +51,7 @@ internal sealed partial class MarkdownReader
 
     internal void Select(int anchor, int caret)
     {
+        if (EditBlock is not null) ClearFocusedLink();
         _anchor = Math.Clamp(anchor, 0, _doc.Length);
         _caret = Math.Clamp(caret, 0, _doc.Length);
         SelectionMoved();
@@ -63,12 +66,20 @@ internal sealed partial class MarkdownReader
         ViewChanged?.Invoke();
     }
 
+    private void ClearFocusedLink()
+    {
+        if (_focusedLink < 0) return;
+        _focusedLink = -1;
+        ClearValue(Avalonia.Automation.AutomationProperties.NameProperty);
+    }
+
     internal void SelectAll() => Select(0, _doc.Length);
 
     /// <summary>After a new rendering the selection stays on the text that did not change; when the selected text itself changed it is dropped.</summary>
     private void MapSelection(MarkdownReaderDocument old, MarkdownReaderDocument now)
     {
-        if (_anchor == _caret) { _anchor = _caret = 0; return; }
+        // An empty selection still points to the block F2 will edit.
+        if (_anchor == _caret && (_caret == 0 || EditBlock is null)) { _anchor = _caret = 0; return; }
         string a = old.PlainText, b = now.PlainText;
         int prefix = 0, suffix = 0;
         while (prefix < a.Length && prefix < b.Length && a[prefix] == b[prefix]) prefix++;
@@ -307,6 +318,7 @@ internal sealed partial class MarkdownReader
         contextBlock = point.Properties.IsRightButtonPressed && _doc.Blocks.Count > 0
             ? _doc.Blocks[BlockAtY(point.Position.Y)] : null;
         if (!point.Properties.IsLeftButtonPressed) return;
+        if (EditBlock is not null) ClearFocusedLink();
         Focus();
         var p = point.Position;
         for (int i = _realized.First; i <= _realized.Last && i < _doc.Blocks.Count; i++)
@@ -469,8 +481,7 @@ internal sealed partial class MarkdownReader
                 if (next < 0 || next >= _doc.Links.Count)
                 {
                     // past the last link the focus leaves the page
-                    _focusedLink = -1;
-                    ClearValue(Avalonia.Automation.AutomationProperties.NameProperty);
+                    ClearFocusedLink();
                     InvalidateVisual();
                     return;
                 }
