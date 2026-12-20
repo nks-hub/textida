@@ -18,6 +18,7 @@ public sealed class WorkspaceData
 {
     public List<ProjectData> Projects { get; set; } = [];
     public List<string> Favorites { get; set; } = [];
+    public Dictionary<string, List<string>> ExcludedPaths { get; set; } = [];
     /// <summary>The project whose folders the file panel shows; null for a plain folder.</summary>
     public string? ActiveProject { get; set; }
 }
@@ -209,6 +210,30 @@ internal sealed class WorkspaceStore
     }
 
     public string ProjectSettingsPath(string name) => Path.Combine(_directory, "projects", Key(name) + ".settings.json");
+
+    public IEnumerable<string> ExcludedPaths(IReadOnlyList<string> roots)
+    {
+        foreach (var (root, paths) in _data.ExcludedPaths ?? [])
+        {
+            if (paths is null || !roots.Any(r => string.Equals(r, root, MainPathComparison))) continue;
+            foreach (var path in paths)
+                if (!string.IsNullOrEmpty(path) && !string.Equals(path, root, MainPathComparison) && Core.Documents.PathMove.IsInside(path, root))
+                    yield return path;
+        }
+    }
+
+    public void ToggleExclusion(string root, string path)
+    {
+        var current = _data.ExcludedPaths ?? [];
+        var key = current.Keys.FirstOrDefault(r => string.Equals(r, root, MainPathComparison)) ?? root;
+        List<string> paths = [.. current.GetValueOrDefault(key) ?? []];
+        if (paths.RemoveAll(p => string.Equals(p, path, MainPathComparison)) == 0) paths.Add(path);
+        var next = new Dictionary<string, List<string>>(current);
+        if (paths.Count == 0) next.Remove(key); else next[key] = paths;
+        _data.ExcludedPaths = next;
+        try { Save(); }
+        catch { _data.ExcludedPaths = current; throw; }
+    }
 
     // ---- favorites ----
 

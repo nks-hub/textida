@@ -27,6 +27,18 @@ public sealed class FileTree : IDisposable
     private DateTime _watchedSince;
     private int _contentPending;
     private bool _showHidden = true;
+    private ProjectExclusions _exclusions = ProjectExclusions.None;
+
+    public ProjectExclusions Exclusions
+    {
+        get => _exclusions;
+        set
+        {
+            if (_exclusions == value) return;
+            _exclusions = value;
+            if (_children.Count > 0) Rebuild();
+        }
+    }
     private readonly HashSet<string> _dirty = new(PathComparer);
 
     /// <summary>Quiet time after the first change of a file before <see cref="ContentChanged"/> is raised.</summary>
@@ -245,7 +257,7 @@ public sealed class FileTree : IDisposable
             if (!_children.TryGetValue(directory, out var entries)) return;
             foreach (var entry in entries)
             {
-                if (entry.Hidden && !_showHidden) continue;
+                if ((entry.Hidden && !_showHidden) || _exclusions.Contains(entry.Path)) continue;
                 bool open = entry.IsDirectory && _expanded.Contains(entry.Path);
                 rows.Add(new FileTreeRow(entry, depth, open));
                 if (open) Add(entry.Path, depth + 1);

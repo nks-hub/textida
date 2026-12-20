@@ -651,6 +651,7 @@ commands: nks.search.findInFiles, nks.search.replaceInFiles
 - Beim Ersetzen bleiben Dateien mit Konflikt unverändert: Das Dokument wurde nach der Vorschau geändert, ein anderes Programm hat die Datei geändert, die Datei ist verschwunden, der neue Text lässt sich in der Codierung der Datei nicht schreiben oder die Änderung passt nicht mehr. Neue Vorschau erstellt die Vorschau erneut.
 - Vor dem Schreiben in Dateien trägt das Programm den Plan ins Journal ein; nach einem Absturz mitten im Stapel bietet es Abschließen oder Zurücksetzen an.
 - F1 im Ergebnis-Tab öffnet dieses Thema.
+- Mit den Pfeiltasten nach oben und unten sehen Sie den Kontext jedes Treffers. Strg+Enter öffnet die Quelle daneben. Wechseln Sie zwischen Dateien, Ordnern und Liste. Mit den Pfeiltasten nach links und rechts klappen Sie Gruppen zu und auf.
 
 ## [search.regex] Regex-Tester
 commands: nks.search.regexTester
@@ -789,6 +790,7 @@ commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 - Jeder Eintrag hat ein Symbol und eine Farbe nach seinem Typ: Ordner, Text, Quellcode, Auszeichnung, Daten, Stylesheet, Bild, Archiv oder Binärdatei. Versteckte Einträge erscheinen abgeblendet.
 - Bei einem Ordner in einem Git-Repository hat der Name die Farbe des Zustands, den Git der Datei gibt, und dahinter steht ein Buchstabe: M geändert, N neu, D gelöscht, I ignoriert, ! Konflikt. Ein Ordner zeigt den schwersten Zustand darunter. Die Einstellung Git-Status im Dateipanel schaltet das aus; außerhalb eines Repositorys wird Git nicht gestartet.
 - Ein Zeichen, das keine Schrift zeichnet, etwa ein Zeichen aus dem privaten Bereich, das ein anderes Werkzeug in einen Namen gesetzt hat, erscheint als seine Nummer, zum Beispiel ‹U+F03A›. Ein Screenreader liest Typ, Versteckt und Git-Zustand eines Eintrags vor.
+- Klicken Sie mit der rechten Maustaste auf eine Datei oder einen Ordner und wählen Sie Im Projekt ausblenden. Textida speichert die Auswahl für diesen Stammordner im Profil und überspringt den Pfad auch bei Strg+P, Suchen und Ersetzen in Dateien. Ausgeschlossene Pfade vorübergehend anzeigen macht sie überall wieder sichtbar. Zum Aufheben des Ausschlusses wählen Sie im Kontextmenü Wieder im Projekt anzeigen. Die Regeln in .gitignore gelten weiterhin.
 
 ## [view.panelLayout] Panels verschieben und in der Größe ändern
 commands: nks.panel.dockLeft, nks.panel.dockRight, nks.panel.dockBottom, nks.panel.grow, nks.panel.shrink, nks.panel.hide, nks.panel.resetLayout, nks.view.toggleCommitPanel, nks.view.toggleHistoryPanel

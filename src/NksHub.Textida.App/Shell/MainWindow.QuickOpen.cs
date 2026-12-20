@@ -4,6 +4,7 @@ using NksHub.Textida.App.Editing;
 using NksHub.Textida.App.Services;
 using NksHub.Textida.App.Text;
 using NksHub.Textida.Core.Documents;
+using NksHub.Textida.Core.Files;
 using NksHub.Textida.Core.Search;
 using NksHub.Textida.Core.Secrets;
 using NksHub.Textida.Workbench.Matching;
@@ -16,10 +17,11 @@ internal sealed class WorkspaceIndex
     private const int MaxFiles = 500_000;
     private readonly CancellationTokenSource _cts = new();
 
-    public WorkspaceIndex(string root, Action completed)
+    public WorkspaceIndex(FileTree tree, Action completed)
     {
-        Root = root;
-        _ = Task.Run(() => Build(completed));
+        Root = tree.Root;
+        var exclusions = tree.Exclusions;
+        _ = Task.Run(() => Build(tree.Roots, exclusions, completed));
     }
 
     public string Root { get; }
@@ -29,13 +31,15 @@ internal sealed class WorkspaceIndex
 
     public void Cancel() => _cts.Cancel();
 
-    private void Build(Action completed)
+    private void Build(IReadOnlyList<string> roots, ProjectExclusions exclusions, Action completed)
     {
         try
         {
-            var options = new FileWalkOptions { MaxFileSize = long.MaxValue };
+            var options = new FileWalkOptions { MaxFileSize = long.MaxValue, Exclusions = exclusions };
             var paths = new List<string>();
-            foreach (var file in FileWalker.Walk(Root, options, ct: _cts.Token))
+            var files = roots.SelectMany(root => FileWalker.Walk(root, options, ct: _cts.Token));
+            if (roots.Count > 1) files = files.DistinctBy(f => f.Path, OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+            foreach (var file in files)
             {
                 paths.Add(Path.GetRelativePath(Root, file.Path));
                 if (paths.Count >= MaxFiles) break;
@@ -58,9 +62,8 @@ internal sealed partial class MainWindow
 
     private void EnsureWorkspaceIndex()
     {
-        if (FileRootFolder is not { } root || (_workspace is not null && string.Equals(_workspace.Root, root, PathComparison))) return;
-        _workspace?.Cancel();
-        _workspace = new WorkspaceIndex(root, () => { if (IsPaletteOpen && _paletteMode == PaletteMode.Files) RefreshPalette(); });
+        if (_fileTree is not { } tree || _workspace is not null) return;
+        _workspace = new WorkspaceIndex(tree, () => { if (IsPaletteOpen && _paletteMode == PaletteMode.Files) RefreshPalette(); });
     }
 
     /// <summary>The next Go to Anything reads the folder again; called when files in it changed.</summary>
@@ -96,10 +99,11 @@ internal sealed partial class MainWindow
             return [new QuickRow(text, Loc.Get(K.PaletteCategoryLine), null, null, Active is not null && only >= 1, null, text, () => { if (Active is { } tab) { RecordJump(); MoveCaret(tab, only - 1, 0); } })];
         }
 
-        var open = Tabs.GroupBy(t => t.Doc).Select(g => g.First())
+        var exclusions = _fileTree?.Exclusions ?? ProjectExclusions.None;
+        var open = Tabs.Where(t => !exclusions.Hides(t.Path)).GroupBy(t => t.Doc).Select(g => g.First())
             .Select(t => new Candidate(t.Path is { } p ? Display(p) : t.Title, t.Path, t, 0)).ToList();
         var openPaths = open.Where(c => c.Path is not null).Select(c => c.Path!).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var recent = _app.Recent.Files.Where(p => !openPaths.Contains(p)).Select(p => new Candidate(Display(p), p, null, 1)).ToList();
+        var recent = _app.Recent.Files.Where(p => !exclusions.Hides(p) && !openPaths.Contains(p)).Select(p => new Candidate(Display(p), p, null, 1)).ToList();
 
         var chosen = new List<(Candidate Item, int Score)>();
         if (name.Length == 0)
@@ -116,7 +120,7 @@ internal sealed partial class MainWindow
             if (_workspace is { Index: { } index } workspace)
                 foreach (var m in index.Query(name, 80))
                 {
-                    string full = Path.Combine(workspace.Root, index.Paths[m.Index]);
+                    string full = Path.GetFullPath(index.Paths[m.Index], workspace.Root);
                     if (!seen.Contains(full)) chosen.Add((new Candidate(index.Paths[m.Index].Replace('\\', '/'), full, null, 2), m.Score));
                 }
         }

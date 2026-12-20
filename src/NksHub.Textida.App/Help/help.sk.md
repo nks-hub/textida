@@ -651,6 +651,7 @@ commands: nks.search.findInFiles, nks.search.replaceInFiles
 - Pri nahrádzaní zostanú súbory s konfliktom bez zmeny: dokument sa po náhľade zmenil, súbor zmenil iný program, súbor zmizol, nový text sa nedá zapísať v kódovaní súboru alebo zmena už nesedí. Nový náhľad vytvorí náhľad znova.
 - Pred zápisom do súborov program zapíše plán do žurnálu; po páde uprostred dávky ponúkne Dokončiť alebo Vrátiť späť.
 - F1 v karte výsledkov otvorí túto tému.
+- Šípkami nahor a nadol prechádzate zhody s náhľadom okolitých riadkov. Ctrl+Enter otvorí zdroj vedľa. Výsledky prepnete medzi súbormi, priečinkami a zoznamom. Skupiny zbalíte a rozbalíte šípkami vľavo a vpravo.
 
 ## [search.regex] Skúška regulárneho výrazu
 commands: nks.search.regexTester
@@ -789,6 +790,7 @@ commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 - Každá položka má ikonu a farbu podľa typu: priečinok, text, zdrojový kód, značkovací jazyk, dáta, súbor štýlov, obrázok, archív alebo binárny súbor. Skryté položky sú stlmené.
 - Pri priečinku v repozitári Git má názov farbu podľa stavu, ktorý Git súboru dáva, a za ním písmeno: M zmenené, N nové, D zmazané, I ignorované, ! konflikt. Priečinok ukáže najzávažnejší stav pod sebou. Nastavenie Stav Gitu v paneli súborov to vypne; mimo repozitára sa Git nespúšťa.
 - Znak, ktorý žiadne písmo nekreslí, napríklad znak zo súkromnej oblasti, ktorý do názvu vložil iný nástroj, sa ukáže ako svoje číslo, napríklad ‹U+F03A›. Čítačka obrazovky prečíta typ položky, skrytie a stav Gitu.
+- Pravým tlačidlom na súbore alebo priečinku zvoľte Skryť v projekte. Textida uloží voľbu pre tento koreňový priečinok do profilu a vynechá cestu aj v Ctrl+P, hľadaní a nahrádzaní v súboroch. Voľba Dočasne zobraziť vylúčené ich vráti na všetky tieto miesta. Natrvalo cestu vrátite pravým tlačidlom a voľbou Znova zahrnúť do projektu. Pravidlá .gitignore zostávajú v platnosti.
 
 ## [view.panelLayout] Presun a veľkosť panelov
 commands: nks.panel.dockLeft, nks.panel.dockRight, nks.panel.dockBottom, nks.panel.grow, nks.panel.shrink, nks.panel.hide, nks.panel.resetLayout, nks.view.toggleCommitPanel, nks.view.toggleHistoryPanel
