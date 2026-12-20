@@ -1221,7 +1221,7 @@
       "title": "cmd.window.splitView",
       "category": "cat.window",
       "icon": "split",
-      "enablement": "hasDocument"
+      "enablement": "hasDocument && !resultTab"
     },
     {
       "id": "nks.window.moveToOtherGroup",

@@ -103,6 +103,8 @@ public class SearchFilesTests : IDisposable
         var view = await Search(dir, "hello");
 
         Assert.Equal("Výsledky hledání", _w.ResultsTab!.Title);
+        Assert.Null(_w.SplitView());
+        Assert.Same(_w.ResultsTab, _w.Active);
         Assert.Equal("Hledání „hello“", view.TitleText);
         Assert.StartsWith("3 shody v 2 souborech", view.SummaryText);
         var files = view.Rows.OfType<SearchResultsView.FileRow>().OrderBy(f => f.Display).ToList();
@@ -291,6 +293,22 @@ public class SearchFilesTests : IDisposable
         _w.OpenFile(elsewhere, null);
         var view = await Search(dir, "needle");
         Assert.Equal(["in.txt"], view.Rows.OfType<SearchResultsView.FileRow>().Select(f => f.Display));
+    }
+
+    [AvaloniaFact]
+    public async Task Closing_the_project_stops_filtering_the_open_documents_neighbours()
+    {
+        string dir = Tree(("keep.txt", "a"), ("skip.txt", "b"));
+        Assert.True(await _w.ShowFolderAsync(dir));
+        _w.OpenFile(Path.Combine(dir, "keep.txt"), null);
+        _w.SelectFilePath(Path.Combine(dir, "skip.txt"));
+        _w.ToggleSelectedExclusion();
+        await _w.ShowNeighboursAsync(dir);
+        Assert.DoesNotContain(_w.ChoiceRows, item => item.Title == "skip.txt");
+        _w.ClosePalette();
+        _w.CloseFolder();
+        await _w.ShowNeighboursAsync(dir);
+        Assert.Contains(_w.ChoiceRows, item => item.Title == "skip.txt");
     }
 
     [AvaloniaFact]

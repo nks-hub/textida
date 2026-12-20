@@ -20,6 +20,7 @@ internal sealed class ShellContext(MainWindow window, bool forMenu) : IWhenConte
         {
             ContextKeys.EditorFocus => Bool(forMenu || (tab is not null && window.EditorHasFocus)),
             ContextKeys.HasDocument => Bool(tab is not null),
+            ContextKeys.ResultTab => Bool(tab?.Doc.IsResults == true),
             ContextKeys.Language => tab?.Doc.Language.Id ?? "",
             ContextKeys.CanToggleComment => Bool(window.CanToggleComment),
             ContextKeys.CodeOutline => Bool(tab is not null && PluginServices.SymbolPlugin(tab.Doc.Language.Id) == PluginServices.CodeExplorerPluginId),

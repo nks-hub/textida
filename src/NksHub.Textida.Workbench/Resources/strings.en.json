@@ -358,6 +358,7 @@
   "cmd.session.save": "Save Session...",
   "cmd.session.open": "Open Session...",
   "cmd.session.delete": "Delete Session...",
+  "reason.resultTab.true": "Results tabs cannot be split",
   "reason.hasDocument.false": "No document is open",
   "reason.readOnly.true": "The document is read-only",
   "reason.hasSelection.false": "Nothing is selected",

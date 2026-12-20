@@ -99,6 +99,10 @@ public class CommitPanelRealTests : IDisposable
         Click(panel.ReviewButton);
         Assert.True(await Eventually(() => _w.Active?.Custom is GitChangesView { Loading: false }));
         var review = Assert.IsType<GitChangesView>(_w.Active?.Custom);
+        var tab = _w.Active!;
+        Assert.DoesNotContain(tab.Group!.ContextActions!.Invoke(tab), action => action.Label == Loc.Get(K.TabMenuSplit));
+        Assert.Null(_w.SplitView());
+        Assert.Same(tab, _w.Active);
         Assert.Equal(["a.txt", "b.txt", "new.txt"], review.Rows.Where(r => r.Kind == GitReviewKind.File).Select(r => r.Entry.Path).Order());
         Assert.Contains(review.Rows, r => r.Entry.Path == "b.txt" && r.Kind == GitReviewKind.Removed && r.Text == "line 1");
         Assert.Contains(review.Rows, r => r.Entry.Path == "new.txt" && r.Kind == GitReviewKind.Added && r.Text == "new text");

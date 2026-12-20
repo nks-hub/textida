@@ -358,6 +358,7 @@
   "cmd.session.save": "Uložit relaci...",
   "cmd.session.open": "Otevřít relaci...",
   "cmd.session.delete": "Smazat relaci...",
+  "reason.resultTab.true": "Kartu výsledků nelze rozdělit",
   "reason.hasDocument.false": "Není otevřený žádný dokument",
   "reason.readOnly.true": "Dokument je jen pro čtení",
   "reason.hasSelection.false": "Nic není vybráno",

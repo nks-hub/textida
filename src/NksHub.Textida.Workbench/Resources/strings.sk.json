@@ -358,6 +358,7 @@
   "cmd.session.save": "Uložiť reláciu...",
   "cmd.session.open": "Otvoriť reláciu...",
   "cmd.session.delete": "Zmazať reláciu...",
+  "reason.resultTab.true": "Kartu výsledkov nemožno rozdeliť",
   "reason.hasDocument.false": "Nie je otvorený žiadny dokument",
   "reason.readOnly.true": "Dokument je len na čítanie",
   "reason.hasSelection.false": "Nič nie je vybraté",

@@ -96,7 +96,7 @@ internal sealed partial class MainWindow
         var tab = Active;
         int request = ++_folderRequest;
         bool hidden = ShowHiddenFiles;
-        var skip = _showExcluded.IsChecked == true ? ProjectExclusions.None : _excludedPaths;
+        var skip = _fileTree?.Exclusions ?? ProjectExclusions.None;
         DirectoryEntry[] entries;
         try
         {

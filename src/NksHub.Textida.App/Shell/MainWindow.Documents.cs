@@ -328,7 +328,7 @@ internal sealed partial class MainWindow
     /// <summary>Shows a second view of the active document in the group to the right; both views share revision and undo.</summary>
     public DocTab? SplitView()
     {
-        if (Active is not { } tab) return null;
+        if (Active is not { } tab || tab.Doc.IsResults) return null;
         KeepTab(tab);
         int at = _groups.IndexOf(tab.Group!);
         var target = at + 1 < _groups.Count ? _groups[at + 1] : AddGroup(at + 1);
@@ -460,7 +460,7 @@ internal sealed partial class MainWindow
         if (!tab.Doc.IsResults && !tab.Doc.IsVirtual)
             actions.Add((Loc.Get(tab.IsPinned ? K.TabUnpin : K.TabPin), () => TogglePin(tab)));
         if (tab.Group!.Tabs.Any(t => t != tab && !t.IsPinned)) actions.Add((Loc.Get(K.TabMenuCloseOthers), () => _ = CloseOthersAsync(tab)));
-        actions.Add((Loc.Get(K.TabMenuSplit), () => { SelectTab(tab); SplitView(); }));
+        if (!tab.Doc.IsResults) actions.Add((Loc.Get(K.TabMenuSplit), () => { SelectTab(tab); SplitView(); }));
         if (_groups.Count > 1 || tab.Group.Tabs.Count > 1) actions.Add((Loc.Get(K.TabMenuMove), () => { SelectTab(tab); MoveToOtherGroup(); }));
         // a second window reads the file from the disk again, so a copy of a document with unsaved changes would not have them: that one can only move
         if (tab.Path is { } file && IsPlainDocument(tab.Doc) && !tab.Doc.Doc.IsModified) actions.Add((Loc.Get(K.TabMenuOpenInNewWindow), () => _ = _app.OpenInNewWindowAsync(file, this)));

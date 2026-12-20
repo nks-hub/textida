@@ -358,6 +358,7 @@
   "cmd.session.save": "Sitzung speichern...",
   "cmd.session.open": "Sitzung öffnen...",
   "cmd.session.delete": "Sitzung löschen...",
+  "reason.resultTab.true": "Ergebnis-Tabs können nicht geteilt werden",
   "reason.hasDocument.false": "Kein Dokument geöffnet",
   "reason.readOnly.true": "Das Dokument ist schreibgeschützt",
   "reason.hasSelection.false": "Nichts ausgewählt",

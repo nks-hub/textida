@@ -29,6 +29,7 @@ public static class ContextKeys
 {
     public const string EditorFocus = "editorFocus";
     public const string HasDocument = "hasDocument";
+    public const string ResultTab = "resultTab";
     public const string Language = "language";
     public const string CanToggleComment = "canToggleComment";
     /// <summary>The language has an outline in the built-in Code Explorer.</summary>
@@ -86,7 +87,7 @@ public static class ContextKeys
     public const string StructureSupported = "structureSupported";
 
     public static IReadOnlyList<string> All { get; } =
-        [EditorFocus, HasDocument, Language, HasSelection, ReadOnly, LargeFileMode, Platform, IsDirty, HasFolder, FileSelected, MultipleCarets, HexMode, TableMode, CompareMode, InMarkdownTable, InSnippet, PanelOpen, ImageFile, ViewModes,
+        [EditorFocus, HasDocument, ResultTab, Language, HasSelection, ReadOnly, LargeFileMode, Platform, IsDirty, HasFolder, FileSelected, MultipleCarets, HexMode, TableMode, CompareMode, InMarkdownTable, InSnippet, PanelOpen, ImageFile, ViewModes,
             FileKind, LanguageGroup, LogMode, InGitRepo, RemoteFile, MarkdownPreview, TextView, HasPath, PackageManifest, JsonPretty, JsonViewSupported, JsonEncodingSupported, StructureSupported, TableViewSupported, CanToggleComment, CodeOutline, LintSupported];
 
     /// <summary>The keys that decide which menu items are shown (<c>when</c>): when one of them changes for the active tab, the menu is built again. The others only grey an item and are asked as the menu opens.</summary>

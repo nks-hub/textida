@@ -358,6 +358,7 @@
   "cmd.session.save": "保存会话...",
   "cmd.session.open": "打开会话...",
   "cmd.session.delete": "删除会话...",
+  "reason.resultTab.true": "无法拆分结果选项卡",
   "reason.hasDocument.false": "没有打开的文档",
   "reason.readOnly.true": "文档为只读",
   "reason.hasSelection.false": "未选择任何内容",
