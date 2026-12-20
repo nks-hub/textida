@@ -24,7 +24,7 @@
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="Bg0">#191D21</SolidColorBrush>
-                    <SolidColorBrush x:Key="Bg1">#292F35</SolidColorBrush>
+                    <SolidColorBrush x:Key="Bg1">#2A2C30</SolidColorBrush>
                     <SolidColorBrush x:Key="BgEditor">#22272C</SolidColorBrush>
                     <SolidColorBrush x:Key="BgHover">#34373C</SolidColorBrush>
                     <SolidColorBrush x:Key="Border">#3C3F45</SolidColorBrush>
