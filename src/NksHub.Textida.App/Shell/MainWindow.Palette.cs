@@ -35,9 +35,10 @@ internal sealed partial class MainWindow
     private List<PaletteItem> _paletteItems = [];
     private List<QuickRow> _quickRows = [];
     private IReadOnlyList<QuickRow> _choiceRows = [];
+    private Func<string, List<QuickRow>>? _choicePage;
 
     /// <summary>The rows of the list shown by <see cref="ShowChoice"/>, for tests.</summary>
-    internal IReadOnlyList<QuickRow> ChoiceRows => _choiceRows;
+    internal IReadOnlyList<QuickRow> ChoiceRows => _choicePage is null ? _choiceRows : _quickRows;
     private PaletteMode _paletteMode;
     private string _choiceWatermark = "", _choiceName = "", _choiceEmpty = "";
     private DocTab? _paletteReturnTo;
@@ -120,7 +121,8 @@ internal sealed partial class MainWindow
     public void ShowEditLocations() => OpenPalette(PaletteMode.Edits, "");
 
     /// <summary>A short list to choose from, such as the candidates of "related file".</summary>
-    internal void ShowChoice(string watermark, string name, IReadOnlyList<QuickRow> rows, Action? onDismissed = null, string emptyText = "")
+    internal void ShowChoice(string watermark, string name, IReadOnlyList<QuickRow> rows, Action? onDismissed = null,
+        string emptyText = "", Func<string, List<QuickRow>>? page = null, string initial = "")
     {
         DismissChoice();
         _choiceDismissed = onDismissed;
@@ -128,7 +130,8 @@ internal sealed partial class MainWindow
         _choiceName = name;
         _choiceEmpty = emptyText;
         _choiceRows = rows;
-        OpenPalette(PaletteMode.Choice, "");
+        _choicePage = page;
+        OpenPalette(PaletteMode.Choice, initial);
     }
 
     private void OpenPalette(PaletteMode mode, string initial)
@@ -161,6 +164,7 @@ internal sealed partial class MainWindow
 
     private void DismissChoice()
     {
+        _choicePage = null;
         var dismissed = _choiceDismissed;
         _choiceDismissed = null;
         dismissed?.Invoke();
@@ -192,8 +196,8 @@ internal sealed partial class MainWindow
                 _quickRows = EditRows(query);
                 break;
             default:
-                _quickRows = [.. _choiceRows.Where(r => Matches(query, r.Title + " " + r.Detail))];
-                if (_choiceRows.Count > 0) emptyText = Loc.Get(K.PaletteFilesNoResults);
+                _quickRows = _choicePage?.Invoke(query) ?? [.. _choiceRows.Where(r => Matches(query, r.Title + " " + r.Detail))];
+                emptyText = _choiceRows.Count > 0 || !string.IsNullOrWhiteSpace(query) ? Loc.Get(K.PaletteFilesNoResults) : _choiceEmpty;
                 break;
         }
         RenderRows(highlight);

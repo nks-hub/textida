@@ -94,7 +94,7 @@ internal sealed partial class MainWindow
             if (line is { } l) MoveCaret(tab, l - 1, (column ?? 1) - 1);
             return tab;
         }
-        catch (IOException e)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             SetStatusMessage(e.Message);
             return null;

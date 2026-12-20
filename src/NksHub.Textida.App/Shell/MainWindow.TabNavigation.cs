@@ -30,9 +30,7 @@ internal sealed partial class MainWindow
             return;
         }
         var previous = _activeGroup.Tabs.FirstOrDefault(t => t.IsPreview);
-        DocTab? tab;
-        try { tab = JumpToFile(path, null); }
-        catch (UnauthorizedAccessException ex) { SetStatusMessage(ex.Message); return; }
+        var tab = JumpToFile(path, null);
         if (tab?.Group is not { } group || !IsPlainDocument(tab.Doc) || tab.Doc.HasUnsavedWork || tab.Doc.RemoteCopy is not null) return;
         tab.IsPreview = true;
         if (previous is { IsPreview: true } && previous.Group == group)

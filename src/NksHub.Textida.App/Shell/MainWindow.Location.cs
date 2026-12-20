@@ -12,7 +12,7 @@ namespace NksHub.Textida.App.Shell;
 internal sealed partial class MainWindow
 {
     private readonly StackPanel _location = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-    private (string? File, string? Language, string Locale) _lastLocation;
+    private (string? File, bool Outline, string Locale) _lastLocation;
     private double _locationSpace;
     private int _folderRequest;
 
@@ -49,7 +49,8 @@ internal sealed partial class MainWindow
     {
         var tab = Active;
         string? file = tab is not null && tab.Doc.RemoteCopy is null && IsPlainDocument(tab.Doc) ? tab.Path : null;
-        var key = (file, tab?.Doc.Language.Id, Loc.Language);
+        bool outline = file is not null && tab is not null && OutlineSource(tab) is not null;
+        var key = (file, outline, Loc.Language);
         if (_lastLocation == key) return;
         _lastLocation = key;
         _folderRequest++;
@@ -59,7 +60,6 @@ internal sealed partial class MainWindow
             var parent = Path.GetDirectoryName(directory);
             if (!string.IsNullOrEmpty(parent)) AddFolder(parent);
             AddFolder(directory);
-            bool outline = _app.Plugins.SymbolSourceOf(tab) is not null;
             AddPart(Path.GetFileName(file), file, Loc.Get(outline ? K.TabOutline : K.A11yQuickOpen),
                 () => ShowQuickOpen(outline ? "@" : ""));
         }
@@ -102,32 +102,34 @@ internal sealed partial class MainWindow
         }
         if (request != _folderRequest || Active != tab || !IsVisible || IsPaletteOpen) return;
 
-        ShowPage(0);
-        void ShowPage(int start)
+        ShowPage(0, "");
+        void ShowPage(int start, string initial) =>
+            ShowChoice(directory, Loc.Get(K.TabLocation), [], emptyText: Loc.Get(K.FolderEmpty), initial: initial,
+                page: query => MatchesPage(query, query == initial ? start : 0));
+
+        List<QuickRow> MatchesPage(string query, int start)
         {
             const int pageSize = 250;
             var rows = new List<QuickRow>();
-            if (Path.GetDirectoryName(directory) is { Length: > 0 } parent)
+            bool all = string.IsNullOrWhiteSpace(query);
+            if (all && Path.GetDirectoryName(directory) is { Length: > 0 } parent)
                 rows.Add(new QuickRow("..", null, parent, null, true, null, parent, () => _ = ShowNeighboursAsync(parent)));
-            foreach (var entry in entries.Skip(start).Take(pageSize))
+            var page = entries.Where(e => all || Matches(query, e.Name)).Skip(start).Take(pageSize + 1).ToArray();
+            foreach (var entry in page.Take(pageSize))
             {
                 string name = entry.Name + (entry.IsDirectory ? "  ›" : "");
                 rows.Add(new QuickRow(name, null, null, null, true, null, entry.Path, () =>
                 {
                     if (entry.IsDirectory) _ = ShowNeighboursAsync(entry.Path);
-                    else
-                    {
-                        try { JumpToFile(entry.Path, null); }
-                        catch (UnauthorizedAccessException ex) { SetStatusMessage(ex.Message); }
-                    }
+                    else JumpToFile(entry.Path, null);
                 }));
             }
-            if (entries.Length > start + pageSize)
+            if (page.Length > pageSize)
             {
                 string more = Loc.Get(K.FolderMore);
-                rows.Add(new QuickRow(more, null, null, null, true, null, more, () => ShowPage(start + pageSize)));
+                rows.Add(new QuickRow(more, null, null, null, true, null, more, () => ShowPage(start + pageSize, query)));
             }
-            ShowChoice(directory, Loc.Get(K.TabLocation), rows, emptyText: Loc.Get(K.FolderEmpty));
+            return rows;
         }
     }
 }

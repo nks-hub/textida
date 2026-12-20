@@ -178,6 +178,50 @@ public sealed class DocumentNavigationTests : IDisposable
         Assert.Equal(2, window.ActiveGroup.Tabs.Count(t => t.Path is not null));
     }
 
+    [AvaloniaFact]
+    public async Task Filtering_a_folder_reaches_files_beyond_the_first_page_and_keeps_the_query()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(temporary.Path, "many"));
+        for (int i = 0; i < 251; i++) File.WriteAllText(Path.Combine(dir.FullName, $"item{i:000}.txt"), "data");
+        window.OpenFile(temporary.File("current.txt", "a"), null);
+        await window.ShowNeighboursAsync(dir.FullName);
+        window.SetPaletteQuery("item");
+        Assert.DoesNotContain(window.QuickResults, row => row.Title == "item250.txt");
+        var more = window.QuickResults.Last();
+        window.ClosePalette();
+        more.Run();
+        Assert.Equal("item", window.PaletteInput.Text);
+        Assert.Equal("item250.txt", Assert.Single(window.QuickResults).Title);
+        window.SetPaletteQuery("item010");
+        Assert.Equal("item010.txt", Assert.Single(window.QuickResults).Title);
+        window.SetPaletteQuery("item250");
+        Dispatcher.UIThread.RunJobs();
+        TestApp.Press(window, Key.Enter);
+        Assert.Equal(Path.Combine(dir.FullName, "item250.txt"), window.Active?.Path);
+    }
+
+    [AvaloniaFact]
+    public void The_status_file_switches_from_symbols_to_files_when_hex_has_no_outline()
+    {
+        var path = temporary.File("code.cs", "class Demo {}");
+        var tab = window.OpenFile(path, null);
+        void ClickFile()
+        {
+            window.UpdateLayout();
+            var file = window.GetVisualDescendants().OfType<Button>().Single(b =>
+                b.Classes.Contains("statusitem") && AutomationProperties.GetName(b)?.EndsWith(" · " + path, StringComparison.Ordinal) == true);
+            file.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.True(window.IsPaletteOpen);
+        }
+        ClickFile();
+        Assert.Equal("@", window.PaletteInput.Text);
+        window.ClosePalette();
+        Assert.True(window.SetViewMode(tab.Doc, ViewMode.Hex));
+        Dispatcher.UIThread.RunJobs();
+        ClickFile();
+        Assert.Equal("", window.PaletteInput.Text);
+    }
+
     [AvaloniaTheory]
     [InlineData("main.cs", "class Demo\n{\n    void Run()\n    {\n", "Run", 3)]
     [InlineData("notes.md", "# Notes\n\n## Second\n\n", "Second", 3)]

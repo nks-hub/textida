@@ -136,6 +136,13 @@ internal sealed partial class MainWindow
 
     private (Guid Document, long Revision)? _keysRead;
 
+    private string? OutlineSource(DocTab tab)
+    {
+        if (tab.Surface is null && tab.Paged is null && tab.Custom is not MarkdownPreview) return null;
+        string? plugin = _app.Plugins.SymbolSourceOf(tab);
+        return tab.Surface is not null || plugin == PluginServices.CodeExplorerPluginId ? plugin : null;
+    }
+
     /// <summary>
     /// Go to Anything with <c>@</c>: the keys of the active YAML or JSON file by their path, or the symbols of a code or markup file by name. Enter jumps to the bytes of the
     /// symbol, exactly as a click in the outline does. They are read through the plugin the first time and again after an edit; the rows appear when it has published them.
@@ -143,8 +150,7 @@ internal sealed partial class MainWindow
     private List<QuickRow> KeyRows(string text, out string highlight, out string? emptyText)
     {
         highlight = text;
-        if (Active is not { } tab || _app.Plugins.SymbolSourceOf(tab) is not { } plugin
-            || (tab.Surface is null && !((tab.Paged is not null || tab.Custom is MarkdownPreview) && plugin == PluginServices.CodeExplorerPluginId)))
+        if (Active is not { } tab || OutlineSource(tab) is not { } plugin)
         {
             emptyText = Loc.Get(K.PaletteKeysNone);
             return [];
