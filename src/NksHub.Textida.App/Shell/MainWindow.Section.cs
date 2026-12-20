@@ -152,7 +152,7 @@ internal sealed partial class MainWindow
 
         private void Update()
         {
-            int top = (int)Top;
+            int top = (int)(Top + .001);
             int lo = 0, hi = entries.Length;
             while (lo < hi)
             {
@@ -160,7 +160,8 @@ internal sealed partial class MainWindow
                 if (entries[mid].Line < top) lo = mid + 1;
                 else hi = mid;
             }
-            if (lo == 0) { Hide(); return; }
+            // The heading at the top already labels the text. Do not show the previous section above it.
+            if (lo == 0 || (lo < entries.Length && entries[lo].Line == top)) { Hide(); return; }
             var item = entries[lo - 1];
             if (line == item.Line) return;
             line = item.Line;

@@ -53,8 +53,9 @@ internal sealed class DocumentTabRow : Panel
     {
         strip.Measure(new Size(double.PositiveInfinity, availableSize.Height));
         double tabs = strip.DesiredSize.Width;
-        modes?.Fit(availableSize.Width - tabs - 10);
-        modes?.Measure(new Size(Math.Min(availableSize.Width * 0.55, Math.Max(0, availableSize.Width - 84)), availableSize.Height));
+        double limit = Math.Min(availableSize.Width * 0.55, Math.Max(36, availableSize.Width - 84));
+        modes?.Fit(Math.Min(limit, availableSize.Width - tabs - 10));
+        modes?.Measure(new Size(limit, availableSize.Height));
         double reserved = (modes?.DesiredSize.Width ?? 0) + (modes is null ? 0 : 6);
         scroller.Measure(new Size(Math.Max(0, availableSize.Width - reserved), availableSize.Height));
         return new Size(Math.Min(availableSize.Width, tabs + reserved), Math.Max(30, Math.Max(scroller.DesiredSize.Height, modes?.DesiredSize.Height ?? 0)));

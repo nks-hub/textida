@@ -50,7 +50,15 @@ internal sealed class ViewModeBar : Border
             entry.Click += (_, _) => choose(target);
             menu.Items.Add(entry);
             if (mode == current)
-                compact.Content = new TextBlock { Text = label + " ▾", TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+            {
+                var arrow = new TextBlock { Text = " ▾" };
+                DockPanel.SetDock(arrow, Dock.Right);
+                compact.Content = new DockPanel
+                {
+                    Children = { arrow, new TextBlock { Text = label, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis } }
+                };
+                ToolTip.SetTip(compact, label);
+            }
             row.Children.Add(button);
             _buttons.Add((mode, button));
         }

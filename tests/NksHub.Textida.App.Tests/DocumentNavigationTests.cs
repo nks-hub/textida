@@ -3,7 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Automation;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using NksHub.Textida.App.Editing;
 using NksHub.Textida.App.Shell;
@@ -57,6 +59,60 @@ public sealed class DocumentNavigationTests : IDisposable
         Assert.False(row.Modes.IsCompact);
         Assert.Same(second, window.SelectTab(second));
         Assert.Same(second.ModeBar, row.Modes);
+    }
+
+    [AvaloniaFact]
+    public void The_mode_picker_never_leaves_a_button_outside_the_group()
+    {
+        var tab = window.OpenFile(temporary.File("a.md", "# One"), null);
+        window.UpdateLayout();
+        var row = window.ActiveGroup.Row;
+        var bar = tab.ModeBar!;
+        bool expanded = false;
+        foreach (int width in new[] { 105, 240, 300, 360, 420, 480, 540, 620, 900 })
+        {
+            row.Measure(new Size(width, 40));
+            row.Arrange(new Rect(0, 0, width, 40));
+            if (bar.IsCompact)
+            {
+                Assert.True(bar.Bounds.Width >= 32);
+                continue;
+            }
+            expanded = true;
+            var last = bar.Buttons.Last();
+            Assert.True(last.TranslatePoint(new Point(last.Bounds.Width, 0), row)!.Value.X <= width);
+        }
+        Assert.True(expanded);
+    }
+
+    [AvaloniaFact]
+    public async Task A_click_previews_and_space_moves_the_preview_until_enter_keeps_it()
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(temporary.Path, "folder"));
+        var first = temporary.File(Path.Combine("folder", "a.txt"), "a");
+        var second = temporary.File(Path.Combine("folder", "b.txt"), "b");
+        Assert.True(await window.ShowFolderAsync(dir.FullName));
+        var list = window.FileList;
+        await Until(() => list.ContainerFromIndex(0) is { Bounds.Height: > 0 });
+        var item = list.ContainerFromIndex(0)!;
+        var point = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(first, window.Active?.Path);
+        Assert.True(window.Active!.IsPreview);
+        Assert.True(list.IsKeyboardFocusWithin);
+        TestApp.Press(window, Key.Down);
+        TestApp.Press(window, Key.Space);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(second, window.Active?.Path);
+        Assert.True(window.Active!.IsPreview);
+        Assert.DoesNotContain(window.Tabs, tab => tab.Path == first);
+        TestApp.Press(window, Key.Enter);
+        Assert.False(window.Active!.IsPreview);
+        window.PreviewLocalFile(first);
+        Assert.Contains(window.Tabs, tab => tab.Path == second);
     }
 
     [AvaloniaFact]
@@ -138,7 +194,7 @@ public sealed class DocumentNavigationTests : IDisposable
         Assert.Contains(title, AutomationProperties.GetName(button));
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Until(() => tab.Surface!.CaretLineColumn().Line == line
-            && Math.Abs(MainWindow.TopLine(tab.Surface) - (line - 1)) < .5);
+            && Math.Abs(MainWindow.TopLine(tab.Surface) - (line - 1)) < .5 && Header() is null);
         MarkdownPreview.ScrollEditorTo(tab.Surface!, 0);
         await Until(() => MainWindow.TopLine(tab.Surface!) < .5 && Header() is null);
     }
