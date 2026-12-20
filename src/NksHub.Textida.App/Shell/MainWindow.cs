@@ -132,6 +132,10 @@ internal sealed partial class MainWindow : Window
     private void BuildLayout()
     {
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        // Mica is a hint. Fill the gaps between the rounded panels when the compositor declines it.
+        void UpdateFrame() => root.Classes.Set("solidframe", ActualTransparencyLevel != WindowTransparencyLevel.Mica);
+        UpdateFrame();
+        PropertyChanged += (_, e) => { if (e.Property == ActualTransparencyLevelProperty) UpdateFrame(); };
 
         if (_look.TabsInTitleBar)
         {

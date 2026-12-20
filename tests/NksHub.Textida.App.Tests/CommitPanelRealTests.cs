@@ -111,11 +111,12 @@ public class CommitPanelRealTests : IDisposable
         Click(review.Previous);
         var firstHunk = Assert.IsType<GitReviewRow>(review.List.SelectedItem);
         Assert.Equal(GitReviewKind.Hunk, firstHunk.Kind);
-        Click(review.Next);
+        Assert.True(review.List.IsKeyboardFocusWithin);
+        TestApp.Press(_w, Avalonia.Input.Key.Down, Avalonia.Input.RawInputModifiers.Alt);
         Assert.NotEqual(firstHunk, review.List.SelectedItem);
         Click(review.Previous);
         Assert.Same(firstHunk, review.List.SelectedItem);
-        Click(review.Source);
+        TestApp.Press(_w, Avalonia.Input.Key.Enter);
         Assert.Equal(file, _w.Active!.Path);
         Assert.Equal((4, 1), _w.Active.Editor!.CaretLineColumn());
 

@@ -26,7 +26,7 @@ internal sealed partial class SearchResultsView
     private readonly Button _beside = new() { Padding = new Thickness(10, 2), MinHeight = 24, IsVisible = false };
     private readonly TextBlock _location = new() { FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _context = new() { FontFamily = Mono, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly StackPanel _preview = new() { Margin = new Thickness(28, 4, 28, 14), Spacing = 6, IsVisible = false };
+    private readonly Border _preview = new() { Margin = new Thickness(16, 4, 16, 14), Padding = new Thickness(12, 8), IsVisible = false };
     private readonly HashSet<Row> _collapsed = [];
     private readonly Dictionary<FileRow, FolderRow> _parents = [];
     private readonly Dictionary<FileRow, int> _firstHit = [];
@@ -54,8 +54,8 @@ internal sealed partial class SearchResultsView
             if (_list.SelectedItem is HitRow selected) OpenBesideRequested?.Invoke(selected);
         };
         _location.Classes.Add("resultfile");
-        _preview.Children.Add(_location);
-        _preview.Children.Add(_context);
+        _preview.Classes.Add("resultcontext");
+        _preview.Child = new StackPanel { Spacing = 6, Children = { _location, _context } };
         SetDock(_preview, Dock.Bottom);
         Children.Add(_preview);
         _list.SelectionChanged += (_, _) => _ = PreviewSelectedAsync();

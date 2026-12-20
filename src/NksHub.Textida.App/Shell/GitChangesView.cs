@@ -23,7 +23,7 @@ internal sealed class GitChangesView : DockPanel, IDisposable
     private readonly Action<string, int> _open;
     private readonly Button _previous = new(), _next = new(), _source = new(), _refresh = new(), _stop = new(), _more = new();
     private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(14, 0, 14, 6) };
-    private readonly ListBox _list = new() { Background = Brushes.Transparent, Margin = new Thickness(6, 0, 6, 8) };
+    private readonly ListBox _list = new() { Focusable = true, Background = Brushes.Transparent, Margin = new Thickness(6, 0, 6, 8) };
     private readonly AvaloniaList<GitReviewRow> _rows = [];
     private readonly Dictionary<CommitEntry, List<GitReviewRow>> _contents = [];
     private readonly HashSet<CommitEntry> _folded = [];
@@ -271,7 +271,7 @@ internal sealed class GitChangesView : DockPanel, IDisposable
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(6, 3), MinHeight = 26, IsTabStop = false,
             };
-            b.Classes.Add("barbutton");
+            b.Classes.Add("reviewfile");
             b.Click += (_, e) => { e.Handled = true; Toggle(row.Entry); };
             ToolTip.SetTip(b, title);
             AutomationProperties.SetName(b, Loc.Get(folded ? K.GitReviewExpand : K.GitReviewCollapse, ("file", title)));

@@ -297,6 +297,9 @@
             <Setter Property="Stroke" Value="{DynamicResource FgMuted}" />
         </Style>
 
+        <Style Selector="Grid.solidframe">
+            <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
+        </Style>
         <Style Selector="Border.content">
             <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
         </Style>
@@ -831,6 +834,17 @@
             <Setter Property="Background" Value="{DynamicResource BgHover}" />
         </Style>
 
+        <Style Selector="Border.resultcontext">
+            <Setter Property="Background" Value="{DynamicResource Bg1}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="BorderThickness" Value="2,0,0,0" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="Button.reviewfile">
+            <Setter Property="Background" Value="{DynamicResource Bg1}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
         <Style Selector="TextBlock.resultfile">
             <Setter Property="Foreground" Value="{DynamicResource Accent}" />
         </Style>
