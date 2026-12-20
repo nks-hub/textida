@@ -805,7 +805,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     internal string? SymbolSourceOf(DocTab tab) =>
         Documents.SymbolsOf(LspPluginId, tab.Doc.Doc.Id, out _).Count > 0 ? LspPluginId : SymbolPlugin(tab.Doc.Language.Id);
 
-    private async Task<bool> IndexOutlineAsync(MainWindow window, DocTab tab, bool reveal, bool notify)
+    internal async Task<bool> IndexOutlineAsync(MainWindow window, DocTab tab, bool reveal, bool notify, bool passive = false)
     {
         if ((tab.Surface is null && tab.Paged is null && tab.Custom is not MarkdownPreview) || SymbolPlugin(tab.Doc.Language.Id) != CodeExplorerPluginId) return false;
         bool paged = tab.Paged is not null; // a large file: read from its start up to the limit, in the background
@@ -816,7 +816,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         try
         {
             bool started = (await ExecuteAsync(window, tab, CodeExplorerPluginId, CodeExplorerActivation, "Code Explorer", "outline.index",
-                $",\"outlineLanguage\":\"{tab.Doc.Language.Id}\",\"notify\":{(notify ? "true" : "false")},\"partial\":{(paged ? "true" : "false")}", keep: true, notify: notify, background: paged)).Started;
+                $",\"outlineLanguage\":\"{tab.Doc.Language.Id}\",\"notify\":{(notify ? "true" : "false")},\"partial\":{(paged ? "true" : "false")}", keep: true, notify: notify, background: paged || passive, keepHidden: passive)).Started;
             if (started && ReferenceEquals(tab.Doc.Doc, document) && document.Revision != revision) _ = RefreshOutlineAsync(document.Id); // typed while the plugin read
             return started;
         }
@@ -920,7 +920,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
                 Documents.SymbolsOf(CodeExplorerPluginId, document, out bool current);
                 if (current) break;
                 long revision = found.Tab.Doc.Doc.Revision;
-                if (!await IndexOutlineAsync(found.Window, found.Tab, reveal: false, notify: false) || found.Tab.Doc.Doc.Revision == revision) break;
+                if (!await IndexOutlineAsync(found.Window, found.Tab, reveal: false, notify: false, passive: true) || found.Tab.Doc.Doc.Revision == revision) break;
             }
         }
         finally { _outlineRefreshing.Remove(document); }

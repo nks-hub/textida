@@ -189,6 +189,7 @@ internal sealed partial class MainWindow
         AttachEditorMenu(tab);
         if (IsDataMode(od.Mode)) ApplyDataMode(tab, od.Mode);
         RefreshModeBar(tab);
+        TrackSection(tab);
         tab.IsPinned = pinned;
         group.Add(tab, index);
         _activeGroup = group;

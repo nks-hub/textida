@@ -365,6 +365,13 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
             <Setter Property="Foreground" Value="{DynamicResource Fg}" />
         </Style>
+        <Style Selector="Button.sectionheader">
+            <Setter Property="Background" Value="{DynamicResource Bg1}" />
+            <Setter Property="Foreground" Value="{DynamicResource FgMuted}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
         <Style Selector="Border.modebar">
             <Setter Property="Background" Value="{DynamicResource Bg1}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />

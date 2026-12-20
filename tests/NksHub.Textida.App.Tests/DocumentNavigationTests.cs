@@ -1,5 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Automation;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using NksHub.Textida.App.Editing;
@@ -98,5 +101,56 @@ public sealed class DocumentNavigationTests : IDisposable
         window.TogglePin(pin);
         Assert.True(await window.CloseOthersAsync(a));
         Assert.Same(a, Assert.Single(window.Tabs));
+    }
+
+    [AvaloniaFact]
+    public async Task The_status_path_opens_the_neighbour_in_the_current_group()
+    {
+        var current = temporary.File("current.txt", "a");
+        string neighbour = temporary.File("next.txt", "b");
+        window.OpenFile(current, null);
+        window.UpdateLayout();
+        var folder = window.GetVisualDescendants().OfType<Button>().Single(b =>
+            b.Classes.Contains("statusitem") && AutomationProperties.GetName(b)?.EndsWith(" · " + temporary.Path, StringComparison.Ordinal) == true);
+        Assert.True(folder.IsEffectivelyVisible);
+        folder.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(() => window.IsPaletteOpen);
+        var row = Assert.Single(window.ChoiceRows, candidate => candidate.Title == "next.txt");
+        window.ClosePalette();
+        row.Run();
+        Assert.Equal(neighbour, window.Active!.Path);
+        Assert.Equal(2, window.ActiveGroup.Tabs.Count(t => t.Path is not null));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("main.cs", "class Demo\n{\n    void Run()\n    {\n", "Run", 3)]
+    [InlineData("notes.md", "# Notes\n\n## Second\n\n", "Second", 3)]
+    public async Task Scrolling_keeps_the_current_heading_or_method_and_clicking_jumps_to_it(string name, string start, string title, int line)
+    {
+        var text = start + string.Concat(Enumerable.Repeat("        // line\n", 120)) + "    }\n}\n";
+        var tab = window.OpenFile(temporary.File(name, text), null);
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        MarkdownPreview.ScrollEditorTo(tab.Surface!, 44);
+        Button? Header() => tab.Root.Children.OfType<Button>().SingleOrDefault(b => b.Classes.Contains("sectionheader") && b.IsVisible);
+        await Until(() => Header() is not null);
+        var button = Header()!;
+        Assert.Contains(title, AutomationProperties.GetName(button));
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Until(() => tab.Surface!.CaretLineColumn().Line == line);
+        MarkdownPreview.ScrollEditorTo(tab.Surface!, 0);
+        await Until(() => Header() is null);
+    }
+
+    private async Task Until(Func<bool> done)
+    {
+        var deadline = Environment.TickCount64 + 30000;
+        while (!done())
+        {
+            Assert.True(Environment.TickCount64 < deadline, "Navigation did not settle");
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(15);
+        }
     }
 }

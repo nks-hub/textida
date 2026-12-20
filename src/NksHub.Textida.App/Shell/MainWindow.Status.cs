@@ -43,7 +43,7 @@ internal sealed partial class MainWindow
         Grid.SetColumn(_statusRight, 3);
         Grid.SetColumn(_pluginStatus, 2);
         Grid.SetColumn(_ideItem, 1);
-        grid.Children.Add(_statusLeft);
+        grid.Children.Add(BuildStatusLocation());
         grid.Children.Add(_announcer);
         grid.Children.Add(_ideItem);
         grid.Children.Add(_pluginStatus);
@@ -109,6 +109,7 @@ internal sealed partial class MainWindow
         SyncHeadings();
         SyncStructure();
         long part = Core.TypingTrace.Begin();
+        RefreshStatusLocation();
         CheckJournalHealth();
         Core.TypingTrace.End("win.status.journalHealth", part);
         part = Core.TypingTrace.Begin();
