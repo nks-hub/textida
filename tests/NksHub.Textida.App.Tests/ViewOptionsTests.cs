@@ -1336,7 +1336,7 @@ public partial class ViewOptionsTests : IDisposable
     public void The_status_bar_takes_the_chrome_color_of_the_theme_and_is_not_left_white_in_the_dark_one()
     {
         var bar = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(_w).OfType<Border>().First(b => b.Classes.Contains("statusbar"));
-        foreach (var (variant, expected) in new[] { (Avalonia.Styling.ThemeVariant.Light, Color.Parse("#EEF0F3")), (Avalonia.Styling.ThemeVariant.Dark, Color.Parse("#202225")) })
+        foreach (var (variant, expected) in new[] { (Avalonia.Styling.ThemeVariant.Light, Color.Parse("#EEF0F3")), (Avalonia.Styling.ThemeVariant.Dark, Color.Parse("#191D21")) })
         {
             _app.RequestedThemeVariant = variant;
             _w.UpdateLayout();
