@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using NksHub.Textida.Core.Csv;
 using NksHub.Textida.Core.Documents;
@@ -202,15 +203,33 @@ internal sealed partial class DocTab
     /// <summary>The drawn picture beside the editor in the editing mode of an SVG file (P9.3.5); null in every other mode.</summary>
     public ImageView? SidePicture { get; private set; }
 
-    /// <summary>Puts the rendered page or the drawn picture right of the editor, half the width of the tab, with a line between them.</summary>
+    /// <summary>Show the rendered page or picture next to its source. Stack Markdown panes when the source would be too narrow.</summary>
     public void ShowSidePreview(Control preview)
     {
         SidePreview = preview as MarkdownPreview;
         SidePicture = preview as ImageView;
-        var host = new Border { Child = preview, MinWidth = 200, Width = 420, [DockPanel.DockProperty] = Dock.Right };
+        var host = new Border { Child = preview, Width = 420, [DockPanel.DockProperty] = Dock.Right };
         host.Classes.Add("splitpreview");
-        Root.SizeChanged += (_, e) => host.Width = Math.Max(200, e.NewSize.Width / 2);
+        Root.SizeChanged += (_, e) => ArrangePreview(e.NewSize);
         Root.Children.Insert(Root.Children.IndexOf((Control?)Minimap ?? View), host);
+
+        void ArrangePreview(Size size)
+        {
+            if (SidePreview is null)
+            {
+                host.Width = Math.Floor(size.Width / 2);
+                return;
+            }
+
+            // Keep each pane usable when the project tree or the outline takes part of the window.
+            bool stacked = size.Width < 420 || (size.Width < 720 && size.Height >= 440);
+            DockPanel.SetDock(host, stacked ? Dock.Bottom : Dock.Right);
+            host.Width = stacked ? double.NaN : Math.Floor(size.Width / 2);
+            host.Height = stacked ? Math.Floor(size.Height / 2) : double.NaN;
+            host.BorderThickness = stacked ? new Thickness(0, 1, 0, 0) : new Thickness(1, 0, 0, 0);
+            if (Minimap is { } map)
+                map.MaxWidth = size.Width < 1050 ? 0 : Math.Min(Minimap.LogicalWidth, size.Width - 1000);
+        }
     }
 
     public void ShowBar(Control? bar) => _barSlot.Content = bar;

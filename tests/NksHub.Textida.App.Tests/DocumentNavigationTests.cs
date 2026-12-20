@@ -88,6 +88,51 @@ public sealed class DocumentNavigationTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_tab_list_reaches_clipped_documents_and_disappears_when_every_header_fits()
+    {
+        window.Width = 560;
+        var first = window.OpenFile(temporary.File("document-one.txt"), null);
+        var row = window.ActiveGroup.Row;
+        var menuButton = row.Children.OfType<Button>().Single(b => b.Classes.Contains("taboverflow"));
+        window.UpdateLayout();
+        Assert.False(menuButton.IsVisible);
+        for (int i = 0; i < 6; i++) window.OpenFile(temporary.File($"long-document-{i}.txt"), null);
+        await Until(() => menuButton.IsEffectivelyVisible && menuButton.Bounds.Width > 0);
+        var menu = row.ShowTabList();
+        var entry = menu.Items.OfType<MenuItem>().Single(m => m.Header?.ToString() == first.AccessibleTitle);
+        entry.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        menu.Hide();
+        await Until(() => window.Active == first);
+        var strip = window.ActiveGroup.Strip;
+        var header = Assert.IsType<Avalonia.Controls.Primitives.TabStripItem>(strip.SelectedItem);
+        await Until(() => header.TranslatePoint(default, row) is { X: >= 0 } point &&
+            point.X + header.Bounds.Width <= menuButton.Bounds.X + 1);
+        Assert.True(await window.CloseOthersAsync(first));
+        await Until(() => !menuButton.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task Markdown_reflows_as_panels_open_and_restores_the_configured_map()
+    {
+        var doc = window.OpenFile(temporary.File("narrow.md", "# Heading\n\nBody"), null).Doc;
+        if (doc.Mode != ViewMode.Edit) Assert.True(window.SetViewMode(doc, ViewMode.Edit));
+        var tab = window.Active!;
+        var source = tab.Surface!;
+        var page = Assert.IsType<Border>(tab.SidePreview!.Parent);
+        var map = tab.Minimap!;
+        window.Width = 670;
+        await Until(() => page.Bounds.Top > 100 && page.Bounds.Width > 500 && map.Bounds.Width == 0);
+        Assert.True(source.Bounds.Width > 500);
+        Assert.True(page.Bounds.Top >= source.Bounds.Bottom);
+        window.Width = 960;
+        await Until(() => page.Bounds.Left > 350 && page.Bounds.Top < 50 && source.Bounds.Width > 350);
+        Assert.Equal(0, map.Bounds.Width);
+        window.Width = 1400;
+        await Until(() => map.Bounds.Width > 0 && source.Bounds.Width > 430);
+        Assert.Same(tab, window.Active);
+    }
+
+    [AvaloniaFact]
     public async Task A_click_previews_and_space_moves_the_preview_until_enter_keeps_it()
     {
         var dir = Directory.CreateDirectory(Path.Combine(temporary.Path, "folder"));

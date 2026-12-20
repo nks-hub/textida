@@ -18,11 +18,18 @@ internal sealed partial class MainWindow
 
     private Control BuildStatusLocation()
     {
-        DockPanel.SetDock(_location, Avalonia.Controls.Dock.Left);
+        var path = new Border
+        {
+            Child = _location, BorderThickness = new Thickness(0, 0, 1, 0),
+            Margin = new Thickness(0, 0, 9, 0), Padding = new Thickness(0, 0, 4, 0)
+        };
+        path.Bind(Border.BorderBrushProperty, path.GetResourceObservable("Border"));
+        path.Bind(IsVisibleProperty, _location.GetObservable(IsVisibleProperty));
+        DockPanel.SetDock(path, Avalonia.Controls.Dock.Left);
         _statusLeft.TextTrimming = TextTrimming.CharacterEllipsis;
         ToolTip.SetPlacement(_statusLeft, PlacementMode.Top);
         _statusLeft.Bind(ToolTip.TipProperty, _statusLeft.GetObservable(TextBlock.TextProperty));
-        var host = new DockPanel { ClipToBounds = true, Children = { _location, _statusLeft } };
+        var host = new DockPanel { ClipToBounds = true, Children = { path, _statusLeft } };
         host.SizeChanged += (_, e) =>
         {
             _locationSpace = e.NewSize.Width;
@@ -36,7 +43,7 @@ internal sealed partial class MainWindow
         // Leave the position, selection and messages enough room even when a plugin adds a status item.
         _location.IsVisible = _locationSpace >= 300 && _location.Children.Count > 0;
         var count = _locationSpace >= 600 ? 3 : _locationSpace >= 420 ? 2 : 1;
-        double space = Math.Min(420, Math.Max(0, _locationSpace - 220));
+        double space = Math.Min(420, Math.Max(0, _locationSpace - 234));
         for (int i = 0; i < _location.Children.Count; i++)
         {
             var part = _location.Children[i];
@@ -74,6 +81,7 @@ internal sealed partial class MainWindow
         void AddPart(string label, string path, string action, Action run)
         {
             var button = StatusItem();
+            if (path == file) button.Classes.Add("currentfile");
             button.Content = new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis };
             AutomationProperties.SetName(button, action + " · " + path);
             ToolTip.SetTip(button, path + Environment.NewLine + action);

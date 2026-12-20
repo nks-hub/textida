@@ -232,6 +232,10 @@ public class CodeExplorerAppTests : IDisposable
         _w.ShowQuickOpen("@Run");
         await Until(() => _w.QuickResults.Any(r => r.Title == "Run(int a)"), "the symbols");
         Assert.Equal(["Run(int a)"], _w.QuickResults.Select(r => r.Title));
+        var result = Assert.Single(_w.QuickResults);
+        Assert.NotNull(result.Icon);
+        Assert.EndsWith(" 4", result.LineLabel);
+        Assert.Contains(result.LineLabel!, result.AutomationName);
         _w.RunPaletteSelection();
         Assert.Equal(run, tab.Editor!.ByteSelections()!.Items[0].ToRange());
         Assert.Equal("Run", tab.Editor.SelectedText);

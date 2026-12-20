@@ -18,7 +18,7 @@ namespace NksHub.Textida.App.Shell;
 internal enum PaletteMode { Commands, Files, Edits, Choice }
 
 /// <summary>One row of any palette mode; <paramref name="Run"/> is what Enter does. A row that is not enabled is shown dimmed with its <paramref name="Reason"/>.</summary>
-internal sealed record QuickRow(string Title, string? Category, string? Detail, string? Shortcut, bool Enabled, string? Reason, string AutomationName, Action Run, Func<string>? Preview = null, IconShape? Icon = null);
+internal sealed record QuickRow(string Title, string? Category, string? Detail, string? Shortcut, bool Enabled, string? Reason, string AutomationName, Action Run, Func<string>? Preview = null, IconShape? Icon = null, string? LineLabel = null);
 
 internal sealed partial class MainWindow
 {
@@ -271,6 +271,7 @@ internal sealed partial class MainWindow
         // a column is only there when some row fills it: a list of names alone starts at the left edge, not after 130 px of nothing
         string categoryWidth = _quickRows.Any(r => !string.IsNullOrEmpty(r.Category)) ? "110" : "0", iconWidth = _quickRows.Any(r => r.Icon is not null) ? "24" : "0";
         bool plain = categoryWidth == "0" && iconWidth == "0";
+        if (!plain && categoryWidth == "0") iconWidth = "36";
         foreach (var row in _quickRows)
         {
             var category = new TextBlock { Text = row.Category ?? "", Opacity = 0.6, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -279,6 +280,8 @@ internal sealed partial class MainWindow
             string? note = row.Detail is null ? row.Reason : row.Reason is null ? row.Detail : row.Detail + " · " + row.Reason;
             if (note is not null) title.Inlines!.Add(new Run("  " + note) { FontSize = 12, Foreground = Brushes.Gray });
             var keys = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            if (row.LineLabel is not null)
+                keys.Children.Add(new TextBlock { Text = row.LineLabel, FontSize = 12, Margin = new Thickness(12, 0, 0, 0), Opacity = 0.75 });
             foreach (var key in KeyCaps(row.Shortcut)) keys.Children.Add(key.Length == 0 ? new Border { Width = 6 } : KeyCap(key));
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"{categoryWidth},{iconWidth},*,Auto"), Opacity = row.Enabled ? 1 : 0.5 };
             Grid.SetColumn(title, 2);
@@ -289,6 +292,7 @@ internal sealed partial class MainWindow
                 var picture = CommandIcons.Create(icon);
                 picture.VerticalAlignment = VerticalAlignment.Center;
                 picture.HorizontalAlignment = HorizontalAlignment.Left;
+                if (categoryWidth == "0") picture.Margin = new Thickness(12, 0, 0, 0);
                 Grid.SetColumn(picture, 1);
                 grid.Children.Add(picture);
             }

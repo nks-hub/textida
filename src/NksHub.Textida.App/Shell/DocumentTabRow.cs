@@ -1,8 +1,11 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using NksHub.Textida.App.Text;
+using NksHub.Textida.Workbench.Icons;
 
 namespace NksHub.Textida.App.Shell;
 
@@ -12,6 +15,12 @@ internal sealed class DocumentTabRow : Panel
     private readonly TabStrip strip;
     private readonly ScrollViewer scroller;
     private ViewModeBar? modes;
+    private readonly Button overflow = new()
+    {
+        Content = CommandIcons.Create(BuiltinIcons.All["chevron-down"], 14),
+        Width = 27, Height = 26, Padding = new Thickness(4), IsVisible = false,
+        VerticalAlignment = VerticalAlignment.Center
+    };
 
     public DocumentTabRow(TabStrip strip)
     {
@@ -24,7 +33,41 @@ internal sealed class DocumentTabRow : Panel
             HorizontalAlignment = HorizontalAlignment.Left,
         };
         Children.Add(scroller);
-        SizeChanged += (_, _) => RevealSelection();
+        overflow.Classes.Add("toolbutton");
+        overflow.Classes.Add("taboverflow");
+        overflow.Click += (_, _) => ShowTabList();
+        Children.Add(overflow);
+        LabelTabList();
+        scroller.SizeChanged += (_, _) => RevealSelection();
+    }
+
+    internal void LabelTabList()
+    {
+        string label = Loc.Get(K.A11yDocumentList);
+        AutomationProperties.SetName(overflow, label);
+        ToolTip.SetTip(overflow, label);
+    }
+
+    internal MenuFlyout ShowTabList()
+    {
+        var menu = new MenuFlyout();
+        foreach (var item in strip.Items.OfType<TabStripItem>())
+        {
+            var choice = new MenuItem
+            {
+                Header = AutomationProperties.GetName(item), ToggleType = MenuItemToggleType.Radio,
+                IsChecked = item == strip.SelectedItem
+            };
+            choice.Click += (_, _) =>
+            {
+                if (!strip.Items.Contains(item)) return;
+                strip.SelectedItem = item;
+                RevealSelection();
+            };
+            menu.Items.Add(choice);
+        }
+        menu.ShowAt(overflow);
+        return menu;
     }
 
     public ViewModeBar? Modes
@@ -57,6 +100,9 @@ internal sealed class DocumentTabRow : Panel
         modes?.Fit(Math.Min(limit, availableSize.Width - tabs - 10));
         modes?.Measure(new Size(limit, availableSize.Height));
         double reserved = (modes?.DesiredSize.Width ?? 0) + (modes is null ? 0 : 6);
+        overflow.IsVisible = tabs > availableSize.Width - reserved;
+        overflow.Measure(availableSize);
+        reserved += overflow.DesiredSize.Width;
         scroller.Measure(new Size(Math.Max(0, availableSize.Width - reserved), availableSize.Height));
         return new Size(Math.Min(availableSize.Width, tabs + reserved), Math.Max(30, Math.Max(scroller.DesiredSize.Height, modes?.DesiredSize.Height ?? 0)));
     }
@@ -64,7 +110,10 @@ internal sealed class DocumentTabRow : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         double width = modes?.DesiredSize.Width ?? 0;
-        scroller.Arrange(new Rect(0, 0, Math.Max(0, finalSize.Width - width - (modes is null ? 0 : 6)), finalSize.Height));
+        double list = overflow.DesiredSize.Width;
+        double viewport = Math.Max(0, finalSize.Width - width - (modes is null ? 0 : 6) - list);
+        scroller.Arrange(new Rect(0, 0, viewport, finalSize.Height));
+        if (overflow.IsVisible) overflow.Arrange(new Rect(viewport, 0, list, finalSize.Height));
         modes?.Arrange(new Rect(finalSize.Width - width, 0, width, finalSize.Height));
         return finalSize;
     }

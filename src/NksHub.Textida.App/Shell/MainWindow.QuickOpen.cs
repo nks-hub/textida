@@ -7,6 +7,7 @@ using NksHub.Textida.Core.Documents;
 using NksHub.Textida.Core.Files;
 using NksHub.Textida.Core.Search;
 using NksHub.Textida.Core.Secrets;
+using NksHub.Textida.Workbench.Icons;
 using NksHub.Textida.Workbench.Matching;
 
 namespace NksHub.Textida.App.Shell;
@@ -171,7 +172,23 @@ internal sealed partial class MainWindow
         }
         string category = Loc.Get(keys ? K.PaletteCategoryKey : K.PaletteCategorySymbol);
         return [.. symbols.Where(s => Matches(text, s.Name)).OrderBy(s => s.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase) ? 0 : 1).Take(60)
-            .Select(s => new QuickRow(s.Name, category, null, null, true, null, category + ": " + s.Name, () => { RecordJump(); _app.Plugins.RevealTabSymbol(tab, s.Id); }))];
+            .Select(s =>
+            {
+                string icon = keys ? "key" : s.Kind switch
+                {
+                    "class" or "struct" or "enum" or "interface" or "record" => "braces",
+                    "method" or "constructor" or "function" => "parens",
+                    "property" or "field" or "variable" or "constant" => "hash",
+                    "namespace" or "module" or "package" => "outline",
+                    "heading" => "bookmark",
+                    _ => "code"
+                };
+                string? line = current && tab.Doc.Doc.TryGetPosition(s.Range.Start, out var pos)
+                    ? $"{Loc.Get(K.PaletteCategoryLine)} {pos.Line + 1}" : null;
+                string label = category + ": " + s.Name + (line is null ? "" : ", " + line);
+                return new QuickRow(s.Name, null, null, null, true, null, label,
+                    () => { RecordJump(); _app.Plugins.RevealTabSymbol(tab, s.Id); }, Icon: BuiltinIcons.All[icon], LineLabel: line);
+            })];
     }
 
     private async Task ReadKeysAsync(DocTab tab)

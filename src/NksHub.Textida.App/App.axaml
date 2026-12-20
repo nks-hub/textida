@@ -355,6 +355,11 @@
             <Setter Property="Foreground" Value="{DynamicResource Fg}" />
         </Style>
 
+        <Style Selector="Button.statusitem.currentfile">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
         <Style Selector="Border.infobar">
             <Setter Property="Background" Value="{DynamicResource InfoBg}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
@@ -437,6 +442,12 @@
 
         <Style Selector="Border.tabrow">
             <Setter Property="Background" Value="{DynamicResource TabRowBg}" />
+        </Style>
+        <Style Selector="Button.toolbutton.taboverflow">
+            <Setter Property="Background" Value="{DynamicResource Bg1}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="CornerRadius" Value="5" />
         </Style>
         <Style Selector="Grid.titlestrip">
             <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
@@ -844,6 +855,20 @@
             <Setter Property="Background" Value="{DynamicResource Bg1}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="Button.resultaction, ComboBox.resultlayout">
+            <Setter Property="Background" Value="{DynamicResource Bg1}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="Button.resultaction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BgHover}" />
+            <Setter Property="Foreground" Value="{DynamicResource Fg}" />
+        </Style>
+        <Style Selector="Button.resultaction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
         </Style>
         <Style Selector="TextBlock.resultfile">
             <Setter Property="Foreground" Value="{DynamicResource Accent}" />

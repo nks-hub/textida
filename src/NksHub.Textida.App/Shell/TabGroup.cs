@@ -136,7 +136,11 @@ internal sealed class TabGroup : DockPanel
     {
         bool modified = tab.Doc.HasUnsavedWork;
         tab.HeaderState = HeaderStateOf(tab);
-        var title = new TextBlock { Text = tab.Title, VerticalAlignment = VerticalAlignment.Center };
+        var title = new TextBlock
+        {
+            Text = tab.Title, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 224,
+            TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis
+        };
         if (tab.IsPreview) title.FontStyle = FontStyle.Italic;
         var close = new Button { Content = new Avalonia.Controls.Shapes.Path { Data = CloseGlyph, StrokeThickness = 1.2, Width = 8, Height = 8, Stretch = Stretch.None } };
         close.Classes.Add("tabclose");

@@ -376,7 +376,11 @@ internal sealed partial class MainWindow : Window
         ApplyModeTexts();
         RefreshPluginUi();
         RefreshIdeItem();
-        foreach (var g in _groups) AutomationProperties.SetName(g.Strip, Loc.Get(K.A11yTabs));
+        foreach (var g in _groups)
+        {
+            AutomationProperties.SetName(g.Strip, Loc.Get(K.A11yTabs));
+            g.Row.LabelTabList();
+        }
         string editorName = Loc.Get(K.A11yEditor);
         foreach (var tab in Tabs)
         {
