@@ -12,7 +12,7 @@ internal enum GitReviewKind { File, Section, Hunk, Context, Removed, Added, Note
 
 /// <summary>Line numbers are one-based. Target points into the working file, even for an index hunk.</summary>
 internal sealed record GitReviewRow(CommitEntry Entry, GitReviewKind Kind, string Text, int Target = 1,
-    long? OldLine = null, long? NewLine = null, IReadOnlyList<WordSpan>? Words = null, bool Folded = false);
+    long? OldLine = null, long? NewLine = null, IReadOnlyList<WordSpan>? Words = null, bool Folded = false, bool Staged = false);
 
 /// <summary>A read-only snapshot of both parts of one file's change. Only the displayed lines survive the comparison.</summary>
 internal static class GitReviewFile
@@ -29,9 +29,11 @@ internal static class GitReviewFile
         try
         {
             token.ThrowIfCancellationRequested();
+            // For a rename in the working tree the index still uses the original path.
+            string indexPath = entry.Tree is 'R' or 'C' ? entry.From ?? entry.Path : entry.Path;
             CommitBlob? head = entry.HasStaged && entry.Index != 'A' ? await ExistingBlob(entry.From ?? entry.Path, true) : Empty;
             token.ThrowIfCancellationRequested();
-            CommitBlob? index = entry.Untracked || entry.Index == 'D' ? Empty : await ExistingBlob(entry.Path, false);
+            CommitBlob? index = entry.Untracked || entry.Index == 'D' ? Empty : await ExistingBlob(indexPath, false);
             token.ThrowIfCancellationRequested();
             return await Task.Run(() =>
             {
@@ -45,10 +47,10 @@ internal static class GitReviewFile
                 if (entry.HasStaged)
                 {
                     var staged = Compare(entry, head, index, token);
-                    Section(rows, entry, K.CommitDiffStaged, staged, working.Diff, token);
+                    Section(rows, entry, staged, working.Diff, token, staged: true);
                 }
                 if (entry.HasUnstaged)
-                    Section(rows, entry, K.CommitDiffUnstaged, working, null, token);
+                    Section(rows, entry, working, null, token, staged: false);
                 return rows;
             }, token);
         }
@@ -132,16 +134,20 @@ internal static class GitReviewFile
     private static int Target(long line, TextDiff? working) =>
         (int)(working?.Layout.MapLine(DiffSide.A, line) ?? line) + 1;
 
-    private static void Section(List<GitReviewRow> rows, CommitEntry entry, string label,
-        (TextDiff? Diff, string? Note) result, TextDiff? working, CancellationToken token)
+    private static void Section(List<GitReviewRow> rows, CommitEntry entry,
+        (TextDiff? Diff, string? Note) result, TextDiff? working, CancellationToken token, bool staged)
     {
-        rows.Add(new(entry, GitReviewKind.Section, Loc.Get(label)));
+        // The same range can occur in both sections. Keep their rows distinct for list selection.
+        void Add(GitReviewKind kind, string text, int target = 1, long? oldLine = null, long? newLine = null, IReadOnlyList<WordSpan>? words = null) =>
+            rows.Add(new(entry, kind, text, target, oldLine, newLine, words, Staged: staged));
+
+        Add(GitReviewKind.Section, Loc.Get(staged ? K.CommitDiffStaged : K.CommitDiffUnstaged));
         if (result.Diff is not { Hunks.Count: > 0 } diff)
         {
-            rows.Add(new(entry, GitReviewKind.Note, result.Note ?? Loc.Get(K.GitReviewNoText)));
+            Add(GitReviewKind.Note, result.Note ?? Loc.Get(K.GitReviewNoText));
             return;
         }
-        if (!diff.Exact) rows.Add(new(entry, GitReviewKind.Note, Loc.Get(K.CompareApproximate)));
+        if (!diff.Exact) Add(GitReviewKind.Note, Loc.Get(K.CompareApproximate));
         long previous = 0;
         int remaining = PluginLimits.GitPeekMaxLines;
         for (int h = 0; h < diff.Hunks.Count; h++)
@@ -149,7 +155,10 @@ internal static class GitReviewFile
             var hunk = diff.Hunks[h];
             token.ThrowIfCancellationRequested();
             int target = Target(hunk.BStart, working);
-            rows.Add(new(entry, GitReviewKind.Hunk, $"@@ −{hunk.AStart + 1},{hunk.ACount} +{hunk.BStart + 1},{hunk.BCount} @@", target));
+            // A range of zero lines points at the line before the change, including 0 at the start of a file.
+            long oldStart = hunk.ACount == 0 ? hunk.AStart : hunk.AStart + 1;
+            long newStart = hunk.BCount == 0 ? hunk.BStart : hunk.BStart + 1;
+            Add(GitReviewKind.Hunk, $"@@ −{oldStart},{hunk.ACount} +{newStart},{hunk.BCount} @@", target);
             int first = (int)Math.Max(previous, hunk.BStart - Context);
             int before = (int)hunk.BStart - first;
             int left = (int)Math.Min(hunk.ACount, remaining);
@@ -159,7 +168,7 @@ internal static class GitReviewFile
             if (lines.Count > before + right && lines[^1].Length == 0 && first + lines.Count == diff.B.LineCount)
                 lines.RemoveAt(lines.Count - 1);
             for (int i = 0; i < before; i++)
-                rows.Add(new(entry, GitReviewKind.Context, lines[i], Target(first + i, working), hunk.AStart - before + i + 1, first + i + 1));
+                Add(GitReviewKind.Context, lines[i], Target(first + i, working), hunk.AStart - before + i + 1, first + i + 1);
             var words = new WordDiffResult[Math.Min(left, right)];
             for (int i = 0; i < words.Length; i++)
             {
@@ -167,21 +176,21 @@ internal static class GitReviewFile
                 words[i] = WordDiff.Compute(oldLines[i], lines[before + i], maxTokens: 160);
             }
             for (int i = 0; i < left; i++)
-                rows.Add(new(entry, GitReviewKind.Removed, oldLines[i], Target(hunk.BStart + Math.Min(i, Math.Max(0, right - 1)), working),
-                    hunk.AStart + i + 1, null, i < words.Length ? words[i].Old : null));
+                Add(GitReviewKind.Removed, oldLines[i], Target(hunk.BStart + Math.Min(i, Math.Max(0, right - 1)), working),
+                    hunk.AStart + i + 1, null, i < words.Length ? words[i].Old : null);
             for (int i = 0; i < right; i++)
-                rows.Add(new(entry, GitReviewKind.Added, lines[before + i], Target(hunk.BStart + i, working), null, hunk.BStart + i + 1, i < words.Length ? words[i].New : null));
+                Add(GitReviewKind.Added, lines[before + i], Target(hunk.BStart + i, working), null, hunk.BStart + i + 1, i < words.Length ? words[i].New : null);
             remaining -= Math.Max(left, right);
             if (left < hunk.ACount || right < hunk.BCount || remaining == 0 && hunk != diff.Hunks[^1])
             {
-                rows.Add(new(entry, GitReviewKind.Note, Loc.Get(K.GitReviewCut, ("limit", PluginLimits.GitPeekMaxLines)), target));
+                Add(GitReviewKind.Note, Loc.Get(K.GitReviewCut, ("limit", PluginLimits.GitPeekMaxLines)), target);
                 break;
             }
             previous = hunk.BStart + right;
             for (int i = before + right; i < lines.Count; i++)
             {
                 if (h + 1 < diff.Hunks.Count && diff.Hunks[h + 1].BStart <= previous) break;
-                rows.Add(new(entry, GitReviewKind.Context, lines[i], Target(previous, working), hunk.AStart + left + i - before - right + 1, previous + 1));
+                Add(GitReviewKind.Context, lines[i], Target(previous, working), hunk.AStart + left + i - before - right + 1, previous + 1);
                 previous++;
             }
         }

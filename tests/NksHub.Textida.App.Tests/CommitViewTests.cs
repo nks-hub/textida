@@ -133,6 +133,67 @@ public class CommitViewTests : IDisposable
         Assert.Empty(repo.Calls);
     }
 
+    [AvaloniaTheory]
+    [InlineData('R')]
+    [InlineData('C')]
+    public async Task A_work_tree_rename_or_copy_reads_the_original_index_path(char change)
+    {
+        var entry = new CommitEntry("new.txt", ' ', change, "old.txt", false);
+        var repo = new Fake(_temp.Path);
+        repo.Blobs[("old.txt", false)] = new CommitBlob(true, false, U("original\n"));
+        File.WriteAllText(Path.Combine(_temp.Path, entry.Path), "edited\n");
+        var rows = await GitReviewFile.ReadAsync(_temp.Path, entry, repo.Actions, default);
+        Assert.Equal("original", Assert.Single(rows, r => r.Kind == GitReviewKind.Removed).Text);
+        Assert.Equal("edited", Assert.Single(rows, r => r.Kind == GitReviewKind.Added).Text);
+
+        var hidden = await GitReviewFile.ReadAsync(_temp.Path, entry with { From = ".env" }, repo.Actions, default);
+        Assert.Equal(Loc.Get(K.GitReviewHidden), Assert.Single(hidden).Text);
+    }
+
+    [AvaloniaFact]
+    public async Task Refresh_keeps_the_selected_change_and_follows_its_file_when_staged()
+    {
+        var first = Entry("first.txt", '?', '?');
+        var second = Entry("second.txt", '?', '?');
+        var repo = new Fake(_temp.Path) { Entries = [first, second] };
+        File.WriteAllText(Path.Combine(_temp.Path, first.Path), "one\n");
+        File.WriteAllText(Path.Combine(_temp.Path, second.Path), "two\nthree\n");
+        using var review = new GitChangesView(_temp.Path, repo.Actions, (_, _) => Assert.Fail("Unexpected file open."));
+        await review.ReloadAsync();
+        review.List.SelectedItem = review.Rows.Single(r => r.Text == "three");
+        File.WriteAllText(Path.Combine(_temp.Path, first.Path), "one\nmore\n");
+        await review.ReloadAsync();
+        Assert.Equal("three", Assert.IsType<GitReviewRow>(review.List.SelectedItem).Text);
+
+        repo.Entries[1] = Entry(second.Path, 'A', ' ');
+        repo.Blobs[(second.Path, false)] = new CommitBlob(true, false, U("two\nthree\n"));
+        await review.ReloadAsync();
+        var staged = Assert.IsType<GitReviewRow>(review.List.SelectedItem);
+        Assert.Equal(repo.Entries[1], staged.Entry);
+        Assert.Equal(GitReviewKind.File, staged.Kind);
+        repo.Entries.RemoveAt(1);
+        await review.ReloadAsync();
+        Assert.Equal(first, Assert.IsType<GitReviewRow>(review.List.SelectedItem).Entry);
+    }
+
+    [AvaloniaFact]
+    public async Task Refresh_does_not_move_to_the_staged_hunk_at_the_same_position()
+    {
+        var entry = Entry("partial.txt", 'M', 'M');
+        var repo = new Fake(_temp.Path) { Entries = [entry] };
+        repo.Blobs[(entry.Path, true)] = new CommitBlob(true, false, U("original\n"));
+        repo.Blobs[(entry.Path, false)] = new CommitBlob(true, false, U("index\n"));
+        File.WriteAllText(Path.Combine(_temp.Path, entry.Path), "working\n");
+        using var review = new GitChangesView(_temp.Path, repo.Actions, (_, _) => Assert.Fail("Unexpected file open."));
+        await review.ReloadAsync();
+        var hunks = review.Rows.Where(r => r.Kind == GitReviewKind.Hunk).ToArray();
+        Assert.Equal(2, hunks.Length);
+        Assert.Equal(hunks[0].Text, hunks[1].Text);
+        review.List.SelectedItem = hunks[1];
+        await review.ReloadAsync();
+        Assert.Same(review.Rows.Last(r => r.Kind == GitReviewKind.Hunk), review.List.SelectedItem);
+    }
+
     [AvaloniaFact]
     public async Task A_staged_deletion_and_an_untracked_replacement_can_fold_independently()
     {
@@ -143,6 +204,13 @@ public class CommitViewTests : IDisposable
         File.WriteAllText(Path.Combine(_temp.Path, added.Path), "replacement\n");
         using var review = new GitChangesView(_temp.Path, repo.Actions, (_, _) => Assert.Fail("Unexpected file open."));
         await review.ReloadAsync();
+        Assert.Equal("@@ −1,1 +0,0 @@", Assert.Single(review.Rows, r => r.Kind == GitReviewKind.Hunk && r.Entry == deleted).Text);
+        Assert.Equal("@@ −0,0 +1,1 @@", Assert.Single(review.Rows, r => r.Kind == GitReviewKind.Hunk && r.Entry == added).Text);
+        review.List.SelectedItem = review.Rows.Single(r => r.Kind == GitReviewKind.Removed);
+        Assert.False(review.Source.IsEnabled);
+        review.Source.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        review.List.SelectedItem = review.Rows.Single(r => r.Kind == GitReviewKind.Added);
+        Assert.True(review.Source.IsEnabled);
         review.Toggle(deleted);
         Assert.DoesNotContain(review.Rows, r => r.Kind == GitReviewKind.Removed);
         Assert.Contains(review.Rows, r => r.Kind == GitReviewKind.Added && r.Text == "replacement");
