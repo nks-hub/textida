@@ -102,7 +102,8 @@ internal sealed partial class MainWindow
         var exclusions = _fileTree?.Exclusions ?? ProjectExclusions.None;
         var open = Tabs.Where(t => !exclusions.Hides(t.Path)).GroupBy(t => t.Doc).Select(g => g.First())
             .Select(t => new Candidate(t.Path is { } p ? Display(p) : t.Title, t.Path, t, 0)).ToList();
-        var openPaths = open.Where(c => c.Path is not null).Select(c => c.Path!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var comparer = OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+        var openPaths = open.Where(c => c.Path is not null).Select(c => c.Path!).ToHashSet(comparer);
         var recent = _app.Recent.Files.Where(p => !exclusions.Hides(p) && !openPaths.Contains(p)).Select(p => new Candidate(Display(p), p, null, 1)).ToList();
 
         var chosen = new List<(Candidate Item, int Score)>();
@@ -116,7 +117,7 @@ internal sealed partial class MainWindow
             var local = open.Concat(recent).ToList();
             foreach (var m in new PathIndex([.. local.Select(c => c.Display)]).Query(name, 60))
                 chosen.Add((local[m.Index], m.Score + (local[m.Index].Kind == 0 ? 40 : 20)));
-            var seen = local.Where(c => c.Path is not null).Select(c => c.Path!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seen = local.Where(c => c.Path is not null).Select(c => c.Path!).ToHashSet(comparer);
             if (_workspace is { Index: { } index } workspace)
                 foreach (var m in index.Query(name, 80))
                 {

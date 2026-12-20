@@ -110,6 +110,7 @@ internal sealed partial class DocTab
         Paged?.RefreshSecretsState();
         Hex?.RefreshSecretsState();
         if (Custom is GitChangesView review) _ = review.ReloadAsync();
+        if (Custom is SearchResultsView results) results.RefreshSecrets();
     }
 
     public string? Path => Doc.Path;

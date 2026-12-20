@@ -133,7 +133,7 @@ internal sealed partial class MainWindow
         menu.Opening += (_, _) =>
         {
             string? path = SelectedFileRow?.Entry.Path;
-            exclude.IsVisible = path is not null && _fileTree is { } tree && !tree.Roots.Contains(path);
+            exclude.IsVisible = path is not null && _fileTree is { } tree && (!tree.Roots.Contains(path) || _excludedPaths.Contains(path));
             exclude.Header = Loc.Get(path is not null && _excludedPaths.Contains(path) ? K.ResultsInclude : K.ResultsExclude);
         };
         exclude.Click += (_, _) => ToggleSelectedExclusion();

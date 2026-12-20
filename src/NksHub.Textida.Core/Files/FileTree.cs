@@ -245,6 +245,7 @@ public sealed class FileTree : IDisposable
         else
             foreach (var root in Roots)
             {
+                if (_exclusions.Hides(root)) continue;
                 bool open = _expanded.Contains(root);
                 rows.Add(new FileTreeRow(new DirectoryEntry(Path.GetFileName(root) is { Length: > 0 } name ? name : root, root, true, 0), 0, open));
                 if (open) Add(root, 1);

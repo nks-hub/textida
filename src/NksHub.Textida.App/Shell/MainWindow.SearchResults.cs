@@ -60,8 +60,7 @@ internal sealed partial class MainWindow
     private IReadOnlyList<LiveBuffer> OpenBuffers(string? folder, bool editableOnly, Core.Files.ProjectExclusions? exclusions = null) =>
         [.. _app.Windows.SelectMany(w => w.Documents).Where(d => !d.IsResults && exclusions?.Hides(d.Path) != true && (!editableOnly || !d.ReadOnly) && (folder is null || d.Path is null || IsUnder(folder, d.Path))).DistinctBy(d => d.Doc.Id).Select(d => LiveBuffer.Of(d.Doc, d.Title))];
 
-    private static bool IsUnder(string folder, string path) =>
-        System.IO.Path.GetRelativePath(folder, path) is var relative && !relative.StartsWith("..", StringComparison.Ordinal) && !System.IO.Path.IsPathRooted(relative);
+    private static bool IsUnder(string folder, string path) => PathMove.IsInside(path, folder);
 
     private Document? FindOpenDocument(Guid id) => _app.Windows.SelectMany(w => w.Documents).FirstOrDefault(d => d.Doc.Id == id)?.Doc;
 
@@ -212,9 +211,8 @@ internal sealed partial class MainWindow
 
     private static string DisplayPath(string folder, string path)
     {
-        if (folder.Length == 0 || !System.IO.Path.IsPathRooted(path)) return path;
-        var relative = System.IO.Path.GetRelativePath(folder, path);
-        return relative.StartsWith("..", StringComparison.Ordinal) || System.IO.Path.IsPathRooted(relative) ? path : relative.Replace('\\', '/');
+        if (folder.Length == 0 || !System.IO.Path.IsPathRooted(path) || !IsUnder(folder, path)) return path;
+        return System.IO.Path.GetRelativePath(folder, path).Replace('\\', '/');
     }
 
     // ---- opening a result ----
@@ -284,13 +282,13 @@ internal sealed partial class MainWindow
         }
         else
         {
-            if (!SearchResultContext.IsCurrentFile(source)) return false;
+            if (!SearchResultContext.IsCurrentHit(hit)) return false;
             existing = Tabs.FirstOrDefault(t => string.Equals(t.Path, source.Path, PathComparison) && (!beside || t.Group != results?.Group))
                 ?? Tabs.FirstOrDefault(t => string.Equals(t.Path, source.Path, PathComparison));
             if (existing?.Doc.Doc.IsModified == true) return false;
         }
         var tab = existing is null ? OpenFile(source.Path!, hit.Line) : SelectTab(existing);
-        if (!source.IsLive && (!SearchResultContext.IsCurrentFile(source) || tab.Doc.Doc.ByteLength != source.Length)) return false;
+        if (!source.IsLive && !SearchResultContext.IsCurrentHit(hit, tab.Doc.Doc.GetSnapshot())) return false;
         if (tab.Doc.Mode is ViewMode.Read || !SourceContentShown(tab.Doc))
         {
             if (!SetViewMode(tab.Doc, ViewMode.Text)) return false;
@@ -328,6 +326,11 @@ internal sealed partial class MainWindow
         if (_reviewTab is not null) return ApplyReview();
         if (_plan is not { } plan || _resultsView is not { } view) return null;
         var selection = new ChangeSelection();
+        // The visibility of excluded files can change while a replacement preview is open.
+        if (_planPattern is not null && _fileTree?.Exclusions is { IsEmpty: false } exclusions)
+            foreach (var file in plan.Files)
+                if (exclusions.Hides(file.Path) || file.DocumentId is Guid id && exclusions.Hides(FindOpenDocument(id)?.FilePath))
+                    selection.RejectFile(file);
         var byKey = plan.Files.ToDictionary(f => f.Key);
         foreach (var row in view.Rows)
         {
