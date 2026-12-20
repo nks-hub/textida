@@ -770,8 +770,8 @@ Lišta nástrojů je řada tlačítek pod nabídkou pro příkazy, které použ�
 ## [view.tabs] Přepínání karet
 commands: nks.view.nextTab, nks.view.previousTab
 1. Ctrl+Tab přepne na další kartu skupiny, Ctrl+Shift+Tab na předchozí.
-2. Po poslední kartě se pokračuje první.
-- Karty jde také přetahovat myší a seřadit.
+2. Po poslední kartě se pokračuje první. Režimy dokumentu jsou vpravo vedle karet. V úzkém okně je najdete pod názvem právě zvoleného režimu.
+- Karty jde také přetahovat myší a seřadit. V nabídce karty ji můžete připnout na začátek skupiny. Příkaz Zavřít ostatní připnuté karty ponechá. U stejně pojmenovaných souborů uvidíte také složku. Ve stavovém řádku otevře složka seznam sousedních souborů. Název souboru otevře rychlé hledání, u podporovaných jazyků rovnou seznam symbolů. Při posunu v kratším souboru se nahoře objeví poslední nadpis nebo symbol. Kliknutím se na něj vrátíte.
 
 ## [view.documents] Seznam otevřených dokumentů
 commands: nks.view.toggleDocumentList
@@ -783,7 +783,7 @@ commands: nks.view.toggleDocumentList
 ## [view.files] Panel Soubory
 commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 1. Ctrl+Shift+E otevře nebo zavře panel Soubory. Bez otevřené složky nabízí Otevřít složku.
-2. Šipky procházejí strom, Šipka doprava a doleva rozbalí a sbalí složku, Enter nebo dvojklik soubor otevře.
+2. Šipky procházejí strom, Šipka doprava a doleva rozbalí a sbalí složku, Enter nebo dvojklik soubor otevře. Kliknutí nebo mezerník otevře dočasnou kartu psanou kurzívou. Další náhled ji nahradí. Dvojklik, Enter nebo první úprava ji zachová.
 3. Pravé tlačítko nabízí operace se soubory (téma Operace se soubory). F2 přejmenuje, Delete smaže do koše, F5 obnoví.
 4. Zobrazit, Panely, Zobrazit skryté položky v panelu souborů skryje nebo ukáže položky, jejichž název začíná tečkou nebo které mají atribut skrytý.
 - Strom sleduje změny na disku sám.

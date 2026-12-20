@@ -770,8 +770,8 @@ The toolbar is a row of buttons under the menu bar for the commands you use most
 ## [view.tabs] Switching tabs
 commands: nks.view.nextTab, nks.view.previousTab
 1. Ctrl+Tab switches to the next tab of the group, Ctrl+Shift+Tab to the previous one.
-2. After the last tab it continues with the first.
-- Tabs can also be dragged with the mouse to reorder them.
+2. After the last tab it continues with the first. The view modes sit to the right of the tabs. In a narrow window select the current mode to open the list.
+- Tabs can also be dragged with the mouse to reorder them. Pin a tab from its menu to keep it at the start of the group. Close Others leaves pinned tabs open. Tabs with the same file name show the folder too. Choose a folder in the status bar to see nearby files. The file name opens quick search or the symbol list where available. In smaller files the last heading or symbol stays above the text as you scroll. Click it to go back to that line.
 
 ## [view.documents] List of open documents
 commands: nks.view.toggleDocumentList
@@ -783,7 +783,7 @@ commands: nks.view.toggleDocumentList
 ## [view.files] Files panel
 commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 1. Ctrl+Shift+E opens or closes the Files panel. Without an open folder it offers Open Folder.
-2. The arrows walk through the tree, Right and Left arrow expand and collapse a folder, Enter or a double click opens a file.
+2. The arrows walk through the tree, Right and Left arrow expand and collapse a folder, Enter or a double click opens a file. Click or press Space to preview a file in an italic tab. Another preview replaces it. Double-click, press Enter or edit the file to keep it.
 3. The right button offers file operations (topic File operations). F2 renames, Delete moves to the recycle bin or trash, F5 refreshes.
 4. View, Panels, Show Hidden Items in the Files Panel hides or shows the entries whose name starts with a dot or that have the hidden attribute.
 - The tree follows changes on disk by itself.

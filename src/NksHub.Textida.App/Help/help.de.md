@@ -770,8 +770,8 @@ Die Symbolleiste ist eine Reihe von Schaltflächen unter der Menüleiste für di
 ## [view.tabs] Tabs wechseln
 commands: nks.view.nextTab, nks.view.previousTab
 1. Strg+Tab wechselt zum nächsten Tab der Gruppe, Strg+Umschalt+Tab zum vorherigen.
-2. Nach dem letzten Tab geht es mit dem ersten weiter.
-- Tabs lassen sich auch mit der Maus ziehen und anordnen.
+2. Nach dem letzten Tab geht es mit dem ersten weiter. Die Ansichtsmodi stehen rechts neben den Tabs. In schmalen Fenstern öffnet der Name des aktuellen Modus die Liste.
+- Tabs lassen sich auch mit der Maus ziehen und anordnen. Über das Tabmenü können Sie einen Tab am Anfang der Gruppe anheften. Beim Schließen der anderen Tabs bleibt er erhalten. Bei gleichen Dateinamen steht der Ordner dabei. Ein Ordner in der Statusleiste zeigt die benachbarten Dateien. Der Dateiname öffnet die Schnellsuche oder, falls verfügbar, die Symbolliste. Bei kleineren Dateien bleibt die letzte Überschrift oder das letzte Symbol beim Scrollen oben stehen. Ein Klick springt zu dieser Zeile.
 
 ## [view.documents] Liste der geöffneten Dokumente
 commands: nks.view.toggleDocumentList
@@ -783,7 +783,7 @@ commands: nks.view.toggleDocumentList
 ## [view.files] Panel Dateien
 commands: nks.view.toggleFilePanel, nks.files.toggleHidden
 1. Strg+Umschalt+E öffnet oder schließt das Panel Dateien. Ohne geöffneten Ordner bietet es Ordner öffnen an.
-2. Die Pfeile gehen durch den Baum, Pfeil nach rechts und links klappen einen Ordner auf und zu, die Eingabetaste oder ein Doppelklick öffnet eine Datei.
+2. Die Pfeile gehen durch den Baum, Pfeil nach rechts und links klappen einen Ordner auf und zu, die Eingabetaste oder ein Doppelklick öffnet eine Datei. Ein Klick oder die Leertaste öffnet eine Vorschau mit kursivem Tabtitel. Die nächste Vorschau ersetzt diesen Tab. Ein Doppelklick, die Eingabetaste oder die erste Änderung behält ihn bei.
 3. Die rechte Maustaste bietet Dateivorgänge an (Thema Dateivorgänge). F2 benennt um, Entf verschiebt in den Papierkorb, F5 aktualisiert.
 4. Ansicht, Bereiche, Versteckte Elemente im Dateipanel anzeigen blendet die Einträge aus oder ein, deren Name mit einem Punkt beginnt oder die das Attribut „versteckt“ haben.
 - Der Baum folgt Änderungen auf dem Datenträger selbstständig.
