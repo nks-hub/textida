@@ -227,6 +227,7 @@
   "cmd.git.previousChange": "Git: předchozí změna",
   "cmd.git.showChange": "Git: ukázat změnu pod kurzorem",
   "cmd.git.revertHunk": "Git: vrátit změnu pod kurzorem",
+  "cmd.git.changes": "Git: všechny změny",
   "cmd.git.commit": "Git: commit",
   "cmd.git.fetch": "Git: stáhnout změny",
   "cmd.git.pull": "Git: aktualizovat",

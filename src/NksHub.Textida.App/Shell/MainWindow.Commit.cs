@@ -23,6 +23,7 @@ internal sealed partial class MainWindow
     private void ApplyCommitTexts()
     {
         foreach (var view in CommitViews) view.ApplyTexts();
+        foreach (var review in Tabs.Select(t => t.Custom).OfType<GitChangesView>()) review.ApplyTexts();
     }
 
     private void ReloadCommitViews()
@@ -37,6 +38,7 @@ internal sealed partial class MainWindow
     internal string? GitRepoPath()
     {
         if (_commitView is { } view && IsOpen(SidePanel.Commit) && _commitTool.IsKeyboardFocusWithin) return view.Root;
+        if (Active?.Custom is GitChangesView review) return review.Root;
         if (Active?.Path is { } file && PluginServices.InRepository(file)) return file;
         if (FileRootFolder is { } root && PluginServices.InRepositoryFolder(root)) return root;
         return _commitView?.Root;
@@ -50,6 +52,48 @@ internal sealed partial class MainWindow
         answer is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() ?? "" : "";
 
     private Task<JsonElement?> RepoAnswerAsync(string command, string path, string extra = "", bool notify = true) => _app.Plugins.RunGitRepoAsync(this, command, path, extra, notify);
+
+    internal CommandOutcome ShowGitChanges()
+    {
+        if (GitRepoPath() is { } path) _ = OpenGitChangesAsync(path);
+        else SetStatusMessage(Loc.Get(K.GitNoRepository));
+        return CommandOutcome.Handled;
+    }
+
+    /// <summary>The review uses its own snapshot and never changes the commit panel or stages a file.</summary>
+    internal async Task<GitChangesView?> OpenGitChangesAsync(string path)
+    {
+        var changes = CommitChanges.Parse(await RepoAnswerAsync("git.changes", path) ?? default);
+        if (!_app.Windows.Contains(this)) return null;
+        if (changes is null)
+        {
+            SetStatusMessage(Loc.Get(K.GitNoRepository));
+            return null;
+        }
+        foreach (var existing in Tabs)
+        {
+            if (existing.Custom is not GitChangesView review || !string.Equals(review.Root, changes.Root, PathComparison)) continue;
+            SelectTab(existing);
+            FocusView(existing);
+            await review.ReloadAsync(changes);
+            return review;
+        }
+        var view = new GitChangesView(changes.Root, CommitActionsOf(changes.Root), (file, line) => OpenFile(file, line));
+        var od = OpenDocument.NewResults();
+        od.TitleOverride = () => $"{Loc.Get(K.GitReviewTitle)} · {Path.GetFileName(changes.Root)}";
+        Adopt(od);
+        var tab = new DocTab(od, Options, view);
+        void OnClose(object? sender, EventArgs e) => view.Dispose();
+        Closed += OnClose;
+        tab.ViewClosed += () => { Closed -= OnClose; view.Dispose(); };
+        view.SummaryChanged += () => { if (Active?.Custom == view) UpdateStatus(); };
+        _activeGroup.Add(tab);
+        OnActiveTabChanged();
+        FocusView(tab);
+        _app.SessionChanged();
+        await view.ReloadAsync(changes);
+        return view;
+    }
 
     /// <summary>"Git: Commit" and the Commit button of the toolbar: the commit panel of the repository, with the keyboard in the box of the message.</summary>
     internal CommandOutcome ShowCommit()
@@ -81,6 +125,8 @@ internal sealed partial class MainWindow
             return shown;
         }
         var view = new CommitView(root, CommitActionsOf(root), () => Options);
+        view.ReviewButton.IsVisible = true;
+        view.ReviewButton.Click += (_, _) => _ = OpenGitChangesAsync(root);
         RememberCheck(view.SaveCheckBox, "git.commitSaveAll");
         RememberCheck(view.FormatCheckBox, "git.commitFormat");
         HostCommit(view);

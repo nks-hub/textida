@@ -342,6 +342,7 @@ internal static class AppCommands
         On("nks.git.revertHunk", w => w.RevertGitChangeAtCaret());
         // the commands on a repository need no document; the plugin asks its questions itself
         On("nks.git.commit", w => w.ShowCommit());
+        On("nks.git.changes", w => w.ShowGitChanges());
         On("nks.git.fetch", w => w.GitCommand("git.fetch"));
         On("nks.git.pull", w => w.GitPull());
         On("nks.git.push", w => w.GitCommand("git.push"));

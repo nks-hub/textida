@@ -227,7 +227,9 @@ public sealed class LineIndex
     }
 
     /// <summary>Decoded text of up to <paramref name="count"/> lines from <paramref name="first"/>; a very long line is cut for display.</summary>
-    public List<string> ReadLines(long first, int count)
+    public List<string> ReadLines(long first, int count) => ReadLines(first, count, markTruncation: false);
+
+    public List<string> ReadLines(long first, int count, bool markTruncation)
     {
         var lines = new List<string>(Math.Min(count, 256));
         if (first < 0 || first >= LineCount || count <= 0) return lines;
@@ -236,7 +238,9 @@ public sealed class LineIndex
         LineScan.Run(Source, _marks[(int)(first / Stride)], (_, content, _) =>
         {
             if (line++ < first) return true;
-            lines.Add(Source.Codec.GetString(content[..Math.Min(content.Length, DisplayBytes / w * w)]));
+            int length = Math.Min(content.Length, DisplayBytes / w * w);
+            string text = Source.Codec.GetString(content[..length]);
+            lines.Add(markTruncation && length < content.Length ? text + "…" : text);
             return lines.Count < count;
         }, 1 << 16);
         return lines;

@@ -227,6 +227,7 @@
   "cmd.git.previousChange": "Git: Vorherige Änderung",
   "cmd.git.showChange": "Git: Änderung am Cursor zeigen",
   "cmd.git.revertHunk": "Git: Änderung am Cursor zurücksetzen",
+  "cmd.git.changes": "Git: Alle Änderungen",
   "cmd.git.commit": "Git: Commit",
   "cmd.git.fetch": "Git: Fetch",
   "cmd.git.pull": "Git: Pull",
