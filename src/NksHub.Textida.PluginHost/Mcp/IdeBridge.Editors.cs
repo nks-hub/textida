@@ -148,7 +148,7 @@ public sealed partial class IdeBridge
     {
         if (_options.Scope is { } scope && !scope(document)) return false;
         McpPeer[] peers;
-        lock (_gate) peers = [.. _peers];
+        lock (_gate) peers = [.. _peers.Where(p => p.CanNotify)];
         if (peers.Length == 0) return false;
         var context = new McpToolContext(_options.Server, cancellation, _options.Scope);
         byte[] payload;

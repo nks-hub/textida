@@ -46,7 +46,7 @@ internal sealed partial class MainWindow
         var mcp = _app.Plugins.Mcp;
         bool bridgePage = panel.Page == AgentPage.Bridge;
         var bridge = mcp.IdeOf(this);
-        var agents = bridge?.Agents;
+        var agents = bridge?.ReadyAgents;
         bool connected = agents is { Count: > 0 };
         bool canShare = Active is { Custom: null } tab && !tab.Doc.IsResults;
         bool shared = Active is { } current && mcp.IsShared(current);
@@ -54,16 +54,18 @@ internal sealed partial class MainWindow
         panel.ShowConnectionActions(mcp.Enabled, bridge is not null);
         panel.Server.IsVisible = !bridgePage || !mcp.Enabled;
         panel.OpenBridge.IsVisible = bridgePage && mcp.Enabled;
-        panel.Disconnect.IsVisible = bridgePage && connected;
+        panel.Disconnect.IsVisible = bridgePage && bridge?.ConnectionCount > 0;
         panel.Clients.IsVisible = panel.Tools.IsVisible = !bridgePage;
         panel.CopyPath.IsVisible = !bridgePage && mcp.Enabled;
         panel.CurrentFile.IsVisible = panel.ShareMcp.IsVisible = mcp.Enabled;
         panel.ShareMcp.IsEnabled = canShare;
         panel.Excerpt.IsVisible = !bridgePage && mcp.Enabled;
-        panel.Excerpt.IsEnabled = canShare && Active?.Surface is not null;
         panel.Mention.IsVisible = bridgePage && connected;
-        panel.Mention.IsEnabled = shared;
+        bool hasPath = Active is { Custom: null } source && source.Doc.Doc.FilePath is not null;
+        panel.Mention.IsEnabled = connected && shared && hasPath;
+        ToolTip.SetTip(panel.Mention, hasPath ? null : Loc.Get(K.PanelNeedPath));
         panel.CurrentFile.Text = TabContext(shared, canShare);
+        if (bridgePage && connected && !hasPath) panel.CurrentFile.Text += " · " + Loc.Get(K.PanelNeedPath);
         ToolTip.SetTip(panel.CurrentFile, panel.CurrentFile.Text);
         AgentPanelView.Caption(panel.ShareMcp, Loc.Get(shared ? K.PanelUnshare : K.PanelShare));
         AgentPanelView.Caption(panel.Server, Loc.Get(mcp.Enabled ? K.PanelServerOff : K.PanelServerOn));
@@ -81,6 +83,7 @@ internal sealed partial class MainWindow
         else
         {
             panel.Connection.Text = bridge is null ? Loc.Get(K.PanelBridgeStopped)
+                : !connected && bridge.ConnectionCount > 0 ? Loc.Get(K.PanelConnecting)
                 : connected ? Loc.Get(K.IdeStatusConnected, ("agent", string.Join(", ", agents!.Select(IdeAgentName))))
                 : Loc.Get(K.PanelWaiting, ("port", bridge.Port));
             panel.Guidance.Text = Loc.Get(!mcp.Enabled ? K.PanelBridgeNeedsMcp

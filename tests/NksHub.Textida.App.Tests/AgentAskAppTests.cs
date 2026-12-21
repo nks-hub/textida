@@ -80,6 +80,12 @@ public class AgentAskAppTests : IDisposable
     {
         var tab = await OpenAndStartAsync("one\ntwo\nthree\nfour\n");
         tab.Editor!.Select(4, 9); // "two\nthree"
+        _w.ToggleAgentPanel(true);
+        var controls = _w.AgentPanelControl;
+        controls.Input.Text = "draft";
+        controls.Permissions.IsChecked = true;
+        _w.ToggleAgentPanel(true);
+        Assert.False(controls.Transcript.IsVisible);
         _dialogs.Prompts.Enqueue("make it shout");
         _dialogs.Answers.Enqueue(0); // send
         await _w.AskAgentAboutSelectionAsync();
@@ -90,6 +96,8 @@ public class AgentAskAppTests : IDisposable
         Assert.True(Acp.IsShared(tab));
         await Until(() => _w.AgentPanelText.Contains("echo:The user asks about lines 2-3 of the file " + tab.Path), "the message of the agent");
         string panel = _w.AgentPanelText;
+        Assert.True(controls.Transcript.IsVisible);
+        Assert.Equal("draft", controls.Input.Text);
         Assert.Contains("Task: make it shout", panel);
         Assert.Contains("two", panel);
         Assert.Contains("three", panel);

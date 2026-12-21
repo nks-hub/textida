@@ -196,7 +196,7 @@ internal sealed partial class MainWindow
         var bridge = _app.Plugins.Mcp.IdeOf(this);
         _ideItem.IsVisible = bridge is not null;
         if (bridge is null) return;
-        var agents = bridge.Agents;
+        var agents = bridge.ReadyAgents;
         string text = agents.Count == 0 ? Loc.Get(K.IdeStatusWaiting) : Loc.Get(K.IdeStatusConnected, ("agent", string.Join(", ", agents.Select(IdeAgentName))));
         string tip = Loc.Get(K.IdeStatusTip, ("port", bridge.Port));
         _ideItem.Content = text;
@@ -217,6 +217,8 @@ internal sealed partial class MainWindow
         var mcp = _app.Plugins.Mcp;
         if (!mcp.Enabled)
         {
+            if (!AgentPanelOpen) ToggleAgentPanel(true);
+            SelectAgentPage(AgentPage.Mcp);
             SetStatusMessage(Loc.Get(K.McpShareNeedServer));
             return;
         }
@@ -262,6 +264,8 @@ internal sealed partial class MainWindow
         var mcp = _app.Plugins.Mcp;
         if (!mcp.Enabled)
         {
+            if (!AgentPanelOpen) ToggleAgentPanel(true);
+            SelectAgentPage(AgentPage.Mcp);
             SetStatusMessage(Loc.Get(K.McpShareNeedServer));
             return;
         }

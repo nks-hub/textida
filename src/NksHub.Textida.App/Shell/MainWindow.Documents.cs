@@ -154,7 +154,13 @@ internal sealed partial class MainWindow
         if (tab.Surface is { } surface)
         {
             surface.TextArea.Caret.PositionChanged += (_, _) => { if (tab == Active) { UpdateStatus(); _app.Plugins.Mcp.SelectionChanged(tab); } };
-            surface.TextArea.SelectionChanged += (_, _) => { if (tab == Active) { UpdateStatus(); _app.Plugins.Mcp.SelectionChanged(tab); } };
+            surface.TextArea.SelectionChanged += (_, _) =>
+            {
+                if (tab != Active) return;
+                UpdateStatus();
+                _app.Plugins.Mcp.SelectionChanged(tab);
+                if (AgentPanelOpen) RefreshAgentSelection();
+            };
             surface.CaretsChanged += () => { if (tab == Active) UpdateStatus(); };
             surface.TextArea.TextEntered += (_, e) => AutoCorrectTyped(tab, e.Text ?? "");
             AttachMarkdownWriting(tab, surface);

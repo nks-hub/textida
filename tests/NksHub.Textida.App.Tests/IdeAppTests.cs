@@ -222,6 +222,29 @@ public class IdeAppTests : IDisposable
     // ---- switching on and off ----
 
     [AvaloniaFact]
+    public async Task A_file_link_needs_both_a_ready_client_and_a_saved_file()
+    {
+        await SwitchOnServerAsync();
+        await SwitchOnBridgeAsync(_w);
+        var tab = Open(_w, "sample.txt", "hello");
+        await ShareAsync(_w, tab);
+        var panel = _w.AgentPanelControl;
+        var agent = await ConnectAsync(_w, initialize: false);
+        await Until(() => panel.Disconnect.IsVisible, "socket awaiting initialization");
+        Assert.Equal(Loc.Get(K.PanelConnecting), panel.Connection.Text);
+        Assert.False(panel.Mention.IsEnabled);
+        Assert.False(await Pump(_app.Plugins.Mcp.MentionAsync(_w, tab), "no recipient yet"));
+        await Pump(agent.InitializeAsync("demo", "1.0"), "handshake");
+        await Until(() => panel.Mention.IsEnabled, "recipient ready");
+        var unsaved = _w.NewDocument();
+        await ShareAsync(_w, unsaved);
+        await Until(() => !panel.Mention.IsEnabled, "no path to send");
+        Assert.Contains(Loc.Get(K.PanelNeedPath), panel.CurrentFile.Text);
+        _w.SelectTab(tab);
+        await Until(() => panel.Mention.IsEnabled, "back to saved tab");
+    }
+
+    [AvaloniaFact]
     public async Task Changing_connection_pages_keeps_the_draft_and_tracks_the_window_without_granting_access()
     {
         static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -233,6 +256,9 @@ public class IdeAppTests : IDisposable
         Assert.Equal(AgentPage.Bridge, panel.Page);
         Assert.True(panel.Server.IsVisible);
         Assert.False(panel.OpenBridge.IsVisible);
+        Click(panel.Close);
+        await RunAsync(_w, "nks.agent.panel");
+        Assert.Equal(AgentPage.Bridge, panel.Page);
         _app.SetLanguage("de");
         Assert.Equal(Loc.Get(K.PanelBridge), panel.Bridge.Content);
         Assert.Equal(Loc.Get(K.PanelBridgeNeedsMcp), panel.Guidance.Text);

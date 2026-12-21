@@ -38,6 +38,7 @@ internal sealed partial class MainWindow
         if (!string.Equals(od.Path, _menuPathSeen, StringComparison.Ordinal) && Active?.Doc == od)
         {
             RefreshFolderHints();
+            if (AgentPanelOpen) OnAgentChanged();
             RefreshMenuIfContextChanged();
         }
     }

@@ -57,6 +57,8 @@ internal sealed class McpPeer(IReadOnlyList<McpToolDefinition> extraTools, Func<
         Identified?.Invoke();
     }
 
+    public bool CanNotify => _session is { IsInitialized: true };
+
     public void Ready() => Initialized?.Invoke();
 
     /// <summary>Cuts the connection; no closing handshake.</summary>
@@ -201,7 +203,16 @@ public sealed partial class IdeBridge : IAsyncDisposable
         }
     }
 
-    /// <summary>An agent connected, said who it is, or went away. Raised on a thread of the bridge.</summary>
+    /// <summary>Only these clients can receive a selection or a file reference.</summary>
+    public IReadOnlyList<IdeAgent> ReadyAgents
+    {
+        get
+        {
+            lock (_gate) return [.. _peers.Where(p => p.CanNotify).Select(p => new IdeAgent(Clean(p.ClientName), Clean(p.ClientVersion)))];
+        }
+    }
+
+    /// <summary>An agent connected, identified itself, initialized or went away. Raised on a thread of the bridge.</summary>
     public event Action? AgentsChanged;
 
     /// <summary>
@@ -476,7 +487,7 @@ public sealed partial class IdeBridge : IAsyncDisposable
         var outbound = new Pipe();
         var peer = new McpPeer(_tools, _options.Scope, socket.Abort);
         peer.Identified += RaiseAgentsChanged;
-        peer.Initialized += () => _ = PushActiveSelectionAsync(peer);
+        peer.Initialized += () => { RaiseAgentsChanged(); _ = PushActiveSelectionAsync(peer); };
         peer.Incompatible += ReportIncompatible;
         lock (_gate) _peers.Add(peer);
         RaiseAgentsChanged();

@@ -156,6 +156,34 @@ public class AcpAppTests : IDisposable
         Assert.Single(Acp.Lines(), line => line.Role == AgentRole.You);
     }
 
+    [AvaloniaFact]
+    public async Task First_save_updates_the_launch_folder_and_stop_never_hands_a_share_to_the_next_agent()
+    {
+        var tab = _w.NewDocument();
+        tab.Editor!.Document.Text = "draft";
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        Assert.Equal(Loc.Get(K.PanelFolder), panel.Start.Content);
+        _dialogs.SaveAs.Enqueue(new SaveAsChoice(Path.Combine(_temp.Path, "saved.txt"), tab.Doc.Doc.Codec));
+        Assert.True(await _w.SaveAsync(tab));
+        await Until(() => Equals(panel.Start.Content, Loc.Get(K.PanelChoose)), "saved file folder");
+        Assert.True(await StartAsync());
+        await Until(() => panel.Share.IsEnabled && panel.Share.IsVisible, "share available");
+        await ShareAsync(tab);
+        Assert.True(Acp.IsShared(tab));
+        panel.Input.Text = "keep this draft";
+        var stop = Acp.StopAsync();
+        _w.ShareTabWithAgent();
+        _w.SendAgentMessage();
+        Assert.Equal("keep this draft", panel.Input.Text);
+        await Until(() => stop.IsCompleted, "agent stopped");
+        await stop;
+        Assert.False(Acp.IsShared(tab));
+        Assert.True(await StartAsync());
+        Assert.False(Acp.IsShared(tab));
+        Assert.DoesNotContain(Acp.Lines(), line => line.Role == AgentRole.You);
+    }
+
     // ---- the conversation ----
 
     [AvaloniaFact]

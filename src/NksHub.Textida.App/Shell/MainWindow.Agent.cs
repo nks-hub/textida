@@ -139,7 +139,7 @@ internal sealed partial class MainWindow
         FollowAgent(show);
         if (show)
         {
-            SelectAgentPage(AgentPage.Chat);
+            SelectAgentPage(open is null ? _agentPanel.Page : AgentPage.Chat);
             Dispatcher.UIThread.Post(() => { if (AgentPanelOpen) _agentPanel.FocusPage(); }, DispatcherPriority.Input);
         }
         else if (Active is { } tab) FocusView(tab);
@@ -175,14 +175,15 @@ internal sealed partial class MainWindow
             AgentState.Starting => Loc.Get(K.AgentStatusStarting, ("agent", acp.AgentName)),
             AgentState.Ready => Loc.Get(K.AgentStatusReady, ("agent", acp.AgentName)),
             AgentState.Working => Loc.Get(K.AgentStatusWorking, ("agent", acp.AgentName)),
+            AgentState.Stopping => Loc.Get(K.PanelStopping),
             AgentState.Ended => Loc.Get(K.AgentStatusEnded, ("agent", acp.AgentName)),
             _ => Loc.Get(K.AgentStatusNone),
         };
         ToolTip.SetTip(panel.Status, panel.Status.Text);
         panel.BoundaryNow.Text = BoundaryText(acp);
         panel.ShowConversation(acp.IsRunning, transcript.Length != 0);
-        panel.Cancel.IsEnabled = acp.TurnRunning;
-        panel.Stop.IsEnabled = acp.IsRunning;
+        panel.Cancel.IsEnabled = acp.State == AgentState.Working && acp.TurnRunning;
+        panel.Stop.IsEnabled = acp.IsRunning && acp.State != AgentState.Stopping;
         RefreshAgentContext();
         RefreshAgentSubmit();
     }
@@ -191,6 +192,20 @@ internal sealed partial class MainWindow
     {
         _agentPanel.Submit.IsEnabled = _app.Plugins.Acp.State == AgentState.Ready &&
             !string.IsNullOrWhiteSpace(_agentPanel.Input.Text);
+    }
+
+    private void RefreshAgentSelection()
+    {
+        var panel = _agentPanel;
+        bool selected = Active is { Custom: null, OverlayShown: false, Surface.SelectionLength: > 0 } tab && !tab.Doc.IsResults;
+        if (panel.Page == AgentPage.Mcp)
+        {
+            panel.Excerpt.IsEnabled = selected;
+            ToolTip.SetTip(panel.Excerpt, selected ? null : Loc.Get(K.McpShareSelectionEmpty));
+        }
+        panel.Ask.IsEnabled = selected && _app.Plugins.Acp.State == AgentState.Ready &&
+            Active is { Doc.Doc.FilePath: not null, Hex: null, Paged: null, Surface: { IsMulti: false, IsBlockSelection: false } };
+        ToolTip.SetTip(panel.Ask, selected ? null : Loc.Get(K.AgentAskNoSelection));
     }
 
     private void RefreshAgentContext()
@@ -204,7 +219,7 @@ internal sealed partial class MainWindow
         bool shared = tab is not null && acp.IsShared(tab);
         panel.Share.IsVisible = panel.Ask.IsVisible = !acp.HostsPlugin;
         panel.Share.IsEnabled = canShare && acp.State is AgentState.Ready or AgentState.Working;
-        panel.Ask.IsEnabled = canShare && acp.State == AgentState.Ready && tab is { Hex: null, Paged: null, Surface: not null };
+        RefreshAgentSelection();
         AgentPanelView.Caption(panel.Share, Loc.Get(shared ? K.PanelUnshare : K.PanelShare));
         panel.Input.PlaceholderText = Loc.Get(acp.IsRunning ? K.AgentInputWatermark : K.PanelDraft);
         panel.Hint.Text = Loc.Get(folder is null ? K.PanelNeedFolder : K.AgentEmpty);
@@ -337,7 +352,7 @@ internal sealed partial class MainWindow
     {
         if (Active is not { } tab) return CommandOutcome.NotHandled;
         var acp = _app.Plugins.Acp;
-        if (!acp.IsRunning)
+        if (acp.State is not (AgentState.Ready or AgentState.Working) || acp.HostsPlugin)
         {
             SetStatusMessage(Loc.Get(K.AgentShareNeedAgent));
             return CommandOutcome.Handled;
@@ -383,9 +398,11 @@ internal sealed partial class MainWindow
             SetStatusMessage(Loc.Get(acp.State == AgentState.Working ? K.AgentBusy : K.AgentShareNeedAgent));
             return;
         }
+        var send = acp.SendAsync(text);
+        AgentTask = send;
+        if (send.IsCompletedSuccessfully && !send.Result) return;
         _agentPanel.Permissions.IsChecked = false;
         _agentPanel.Input.Text = "";
         _agentPanel.Input.Focus();
-        AgentTask = acp.SendAsync(text);
     }
 }

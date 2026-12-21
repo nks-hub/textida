@@ -15,7 +15,7 @@ using NksHub.Textida.Rpc;
 
 namespace NksHub.Textida.App.Services;
 
-internal enum AgentState { None, Starting, Ready, Working, Ended }
+internal enum AgentState { None, Starting, Ready, Working, Stopping, Ended }
 
 internal enum AgentRole { You, Agent, Tool, Note, Problem }
 
@@ -68,7 +68,8 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
     private AcpAdapter? _adapter;
     private CancellationTokenSource? _turn;
     private CancellationTokenSource? _starting;
-    private bool _stopping;
+    private volatile bool _stopping;
+    private Task _stopTask = Task.CompletedTask;
     private int _reads, _proposals, _applied;
 
     /// <summary>The text on both sides of the range a question was about: a write of the agent must leave both as they are (UI thread).</summary>
@@ -102,7 +103,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
     /// <summary>The conversation or the state changed. Raised on any thread; a view posts to the UI thread.</summary>
     public event Action? Changed;
 
-    public bool IsRunning => State is AgentState.Starting or AgentState.Ready or AgentState.Working;
+    public bool IsRunning => State is AgentState.Starting or AgentState.Ready or AgentState.Working or AgentState.Stopping;
 
     /// <summary>The id of the running agent process; null while there is none. Tests use it to end the agent from outside.</summary>
     internal int? AgentProcessId => _client?.ProcessId;
@@ -288,9 +289,9 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
         try
         {
             if (adapter is not null) await NoteVersionAsync(launch, adapter, starting.Token);
-            if (_stopping) return false;
-            var client = await AcpClient.StartAsync(launch, PluginLimits.Acp(), this);
-            if (_stopping)
+            if (starting.IsCancellationRequested) return false;
+            var client = await AcpClient.StartAsync(launch, PluginLimits.Acp(), this, ct: starting.Token);
+            if (starting.IsCancellationRequested)
             {
                 await client.DisposeAsync();
                 return false;
@@ -298,16 +299,23 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
             _client = client;
             client.Updated += OnUpdate;
             client.AgentExited += OnExited;
-            _session = await client.NewSessionAsync(launch.WorkingDirectory);
+            var session = await client.NewSessionAsync(launch.WorkingDirectory, starting.Token);
+            if (starting.IsCancellationRequested || State != AgentState.Starting) return false;
+            _session = session;
+        }
+        catch (Exception e) when (starting.IsCancellationRequested && e is AcpException or OperationCanceledException or ObjectDisposedException)
+        {
+            return false;
         }
         catch (AcpException e)
         {
             await DisposeClientAsync();
+            if (starting.IsCancellationRequested) return false;
             State = AgentState.Ended;
             Add(AgentRole.Problem, () => Loc.Get(K.AgentStartFailed, ("agent", name), ("reason", e.Message)));
             return false;
         }
-        finally { _starting = null; }
+        finally { if (ReferenceEquals(_starting, starting)) _starting = null; }
         State = AgentState.Ready;
         Add(AgentRole.Note, () => Loc.Get(K.AgentStarted, ("agent", name)));
         return true;
@@ -334,18 +342,27 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
     }
 
     /// <summary>Ends the agent (its input is closed, then the process is killed if it stays) and takes every shared tab back. Call on the UI thread.</summary>
-    public async Task StopAsync()
+    public Task StopAsync()
     {
-        if (State == AgentState.None) return;
+        if (State == AgentState.None) return Task.CompletedTask;
+        if (State == AgentState.Stopping) return _stopTask;
+        return _stopTask = StopCoreAsync();
+    }
+
+    private async Task StopCoreAsync()
+    {
+        bool wasRunning = IsRunning;
         _stopping = true;
+        State = AgentState.Stopping;
+        Changed?.Invoke();
         _turn?.Cancel();
         try { _starting?.Cancel(); }
         catch (ObjectDisposedException) { /* the start has just ended */ }
         EndAsked(_ => true, check: false);
         UnshareAll();
         await DisposeClientAsync();
-        bool wasRunning = IsRunning;
         State = AgentState.None;
+        if (_hostPlugin is null) _turn = null;
         if (_hostPlugin is { } host)
         {
             _hostPlugin = null;
@@ -369,6 +386,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
     /// <summary>Sends the user's message and waits for the end of the turn. False when no agent is ready for it.</summary>
     public async Task<bool> SendAsync(string text)
     {
+        if (_stopping) return false;
         if (State == AgentState.Ready && _hostPlugin is { } plugin)
         {
             State = AgentState.Working;
@@ -398,10 +416,13 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
         }
         finally
         {
-            _turn = null;
-            if (State == AgentState.Working) State = AgentState.Ready;
-            OnUi(() => EndAsked(_ => true, check: true)); // what the agent wrote before its turn ended is on disk now
-            Changed?.Invoke();
+            if (ReferenceEquals(_turn, turn))
+            {
+                _turn = null;
+                if (State == AgentState.Working) State = AgentState.Ready;
+                OnUi(() => EndAsked(_ => true, check: true));
+                Changed?.Invoke();
+            }
         }
         return true;
     }
@@ -439,6 +460,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
     /// <summary>Shows the tab to the agent: it can read it (secrets stay hidden) and propose changes. Call on the UI thread.</summary>
     public void Share(MainWindow window, DocTab tab)
     {
+        if (_stopping) return;
         var document = tab.Doc.Doc;
         if (IsShared(tab)) Unshare(document.Id);
         _plugins.RetainDocument(tab.Doc);
@@ -476,7 +498,7 @@ internal sealed class AcpService : IAcpHost, IAsyncDisposable
     /// </summary>
     public async Task<bool> AskRangeAsync(MainWindow window, DocTab tab, string text, int start, int end, string message)
     {
-        if (State != AgentState.Ready || _hostPlugin is not null) return false;
+        if (_stopping || State != AgentState.Ready || _hostPlugin is not null) return false;
         if (!IsShared(tab)) Share(window, tab);
         var id = tab.Doc.Doc.Id;
         lock (_gate) _guards[id] = new RangeGuard(text[..start], text[end..]);
