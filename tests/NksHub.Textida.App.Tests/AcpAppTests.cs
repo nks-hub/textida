@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -182,6 +183,29 @@ public class AcpAppTests : IDisposable
         Assert.True(await StartAsync());
         Assert.False(Acp.IsShared(tab));
         Assert.DoesNotContain(Acp.Lines(), line => line.Role == AgentRole.You);
+    }
+
+    [AvaloniaFact]
+    public async Task Chat_in_a_short_window_keeps_the_editor_and_the_next_panel_reachable()
+    {
+        _w.Width = 610;
+        _w.Height = 560;
+        var tab = Open("draft.txt", "a");
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        Assert.True(await StartAsync());
+        await Until(() => panel.Submit.IsVisible, "chat ready");
+        _w.ToggleOutput(true);
+        Settle();
+        _w.UpdateLayout();
+        var output = _w.OutputPanelControl;
+        Assert.True(panel.Bounds.Height > 100 && output.Bounds.Height > 60);
+        Assert.True(tab.Editor!.Bounds.Height > 30);
+        Assert.True(panel.TranslatePoint(new Point(0, panel.Bounds.Height), _w)!.Value.Y <= output.TranslatePoint(default, _w)!.Value.Y + 1);
+        _w.ToggleOutput(false);
+        Settle();
+        _w.UpdateLayout();
+        Assert.Equal(panel.Height, panel.Bounds.Height, 1);
     }
 
     // ---- the conversation ----

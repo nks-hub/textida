@@ -150,7 +150,16 @@ internal sealed partial class MainWindow : Window
         {
             var mark = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(5), Margin = new Thickness(12, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Child = new TextBlock { Text = Loc.Get(K.AppName)[..1], FontSize = 11, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
             mark.Classes.Add("mark");
-            var title = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), Height = 32 };
+            var title = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), RowDefinitions = new RowDefinitions("32,Auto") };
+            title.SizeChanged += (_, e) =>
+            {
+                // Keep the menu clear of the system buttons on small windows.
+                bool narrow = e.NewSize.Width < 710;
+                Grid.SetRow(_menuHost, narrow ? 1 : 0);
+                Grid.SetColumn(_menuHost, narrow ? 0 : 1);
+                Grid.SetColumnSpan(_menuHost, narrow ? 3 : 1);
+                title.Classes.Set("narrow", narrow);
+            };
             title.Classes.Add("titlestrip");
             Grid.SetColumn(_menuHost, 1);
             title.Children.Add(mark);
@@ -169,7 +178,7 @@ internal sealed partial class MainWindow : Window
         BuildPanelHosts(new DockPanel { Children = { Dock(_notices, Avalonia.Controls.Dock.Top), new Border { CornerRadius = new CornerRadius(8), ClipToBounds = true, Child = _groupsGrid, Classes = { "tabrow" } } } });
         ApplyPanelState(rebuildMenu: false);
 
-        var content = new Border { CornerRadius = new CornerRadius(8), ClipToBounds = true, Child = new ReadingDockPanel { Children = { Dock(BuildFindBar(), Avalonia.Controls.Dock.Bottom), Dock(BuildOutputPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildTerminalPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildAgentPanel(), Avalonia.Controls.Dock.Bottom), Dock(BuildPreviewPanel(), Avalonia.Controls.Dock.Bottom), new Panel { Children = { _body, BuildPalette() } } } } };
+        var content = new Border { CornerRadius = new CornerRadius(8), ClipToBounds = true, Child = BuildWorkspacePanels() };
         content.Classes.Add("content");
         var middle = WithStrips(content);
         middle.Margin = new Thickness(4, 3, 4, 0);

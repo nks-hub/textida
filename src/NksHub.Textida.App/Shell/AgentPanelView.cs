@@ -32,7 +32,7 @@ internal sealed class AgentPanelView : Border
     internal readonly TextBlock Connection = Label(wrap: true), Guidance = Label(wrap: true), CurrentFile = Label();
 
     private readonly StackPanel _info = new() { Spacing = 6, Margin = new Thickness(14, 8) };
-    private readonly ScrollViewer _connectionPage, _details;
+    private readonly ScrollViewer _connectionPage, _details, _chatScroll;
     private readonly Grid _conversation, _composer;
     private readonly WrapPanel _actions;
     internal AgentPage Page { get; private set; }
@@ -105,10 +105,17 @@ internal sealed class AgentPanelView : Border
             },
         });
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
-        Grid.SetRow(_conversation, 1);
+        _chatScroll = Scrollable(_conversation);
+        _chatScroll.SizeChanged += (_, e) =>
+        {
+            // In a short split pane let the user scroll to the actions and message box.
+            _conversation.Height = Math.Max(_actions.IsVisible ? 186 : 118, e.NewSize.Height);
+            if (e.NewSize.Height >= 186) _chatScroll.Offset = default;
+        };
+        Grid.SetRow(_chatScroll, 1);
         Grid.SetRow(_connectionPage, 1);
         layout.Children.Add(heading);
-        layout.Children.Add(_conversation);
+        layout.Children.Add(_chatScroll);
         layout.Children.Add(_connectionPage);
         Child = layout;
         AutomationProperties.SetLiveSetting(Status, AutomationLiveSetting.Polite);
@@ -148,7 +155,7 @@ internal sealed class AgentPanelView : Border
     {
         if (Page != page) _connectionPage.Offset = default;
         Page = page;
-        Chat.IsChecked = _conversation.IsVisible = page == AgentPage.Chat;
+        Chat.IsChecked = _chatScroll.IsVisible = page == AgentPage.Chat;
         Mcp.IsChecked = page == AgentPage.Mcp;
         Bridge.IsChecked = page == AgentPage.Bridge;
         Status.IsVisible = page == AgentPage.Chat;

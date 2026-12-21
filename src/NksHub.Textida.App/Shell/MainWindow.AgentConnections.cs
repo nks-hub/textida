@@ -78,9 +78,9 @@ internal sealed partial class MainWindow
             panel.Connection.Text = mcp.Enabled
                 ? Loc.Get(K.PanelServerRunning, ("count", mcp.Server.ConnectionCount))
                 : Loc.Get(K.PanelServerStopped);
-            panel.Guidance.Text = mcp.Enabled
-                ? Loc.Get(K.PanelMcpProgram, ("program", McpService.BridgeProgram))
-                : Loc.Get(K.PanelMcpHint);
+            panel.Guidance.Text = !mcp.Enabled ? Loc.Get(K.PanelMcpHint)
+                : mcp.Server.ConnectionCount == 0 ? Loc.Get(K.PanelMcpProgram, ("program", McpService.BridgeProgram))
+                : Loc.Get(shared ? K.PanelSharedHint : K.PanelMcpActive);
         }
         else
         {
@@ -90,6 +90,11 @@ internal sealed partial class MainWindow
                 : Loc.Get(K.PanelWaiting, ("port", bridge.Port));
             panel.Guidance.Text = Loc.Get(!mcp.Enabled ? K.PanelBridgeNeedsMcp
                 : bridge is null ? K.PanelBridgeHint : connected ? K.PanelConnected : K.PanelConnect);
+        }
+        if (mcp.Enabled && Active?.Doc.IsResults == true && ResultsView?.ApplyButton.IsVisible == true)
+        {
+            panel.Guidance.Text = Loc.Get(K.PanelReview);
+            panel.CurrentFile.IsVisible = panel.ShareMcp.IsVisible = panel.Excerpt.IsVisible = panel.Mention.IsVisible = false;
         }
     }
 }

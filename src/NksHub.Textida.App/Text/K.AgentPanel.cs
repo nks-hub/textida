@@ -10,6 +10,9 @@ public static partial class K
     public const string PanelNoAdapter = "agent.panel.noAdapter";
     public const string PanelCopyGuide = "agent.panel.copyGuide";
     public const string PanelGuideCopied = "agent.panel.guideCopied";
+    public const string PanelMcpActive = "agent.panel.mcpActive";
+    public const string PanelSharedHint = "agent.panel.sharedHint";
+    public const string PanelReview = "agent.panel.review";
     public const string PanelChat = "agent.panel.chat";
     public const string PanelAsk = "agent.panel.ask";
     public const string PanelPermissions = "agent.panel.permissions";

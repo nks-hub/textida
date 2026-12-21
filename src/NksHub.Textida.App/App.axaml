@@ -449,6 +449,9 @@
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="CornerRadius" Value="5" />
         </Style>
+        <Style Selector="Grid.titlestrip.narrow Menu > MenuItem">
+            <Setter Property="Padding" Value="5,3" />
+        </Style>
         <Style Selector="Grid.titlestrip">
             <Setter Property="Background" Value="{DynamicResource ChromeBg}" />
         </Style>
