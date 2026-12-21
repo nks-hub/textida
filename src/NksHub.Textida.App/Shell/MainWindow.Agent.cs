@@ -154,6 +154,7 @@ internal sealed partial class MainWindow
         var sb = new StringBuilder();
         foreach (var line in acp.Lines())
         {
+            if (sb.Length != 0) sb.Append('\n');
             sb.Append(line.Role switch
             {
                 AgentRole.You => Loc.Get(K.AgentLineYou, ("text", line.Text)),
@@ -161,7 +162,7 @@ internal sealed partial class MainWindow
                 AgentRole.Tool => Loc.Get(line.Outside ? K.AgentLineToolOutside : K.AgentLineTool, ("title", line.Text), ("status", ToolStatusText(line.Status))),
                 AgentRole.Note => Loc.Get(K.AgentLineNote, ("text", line.Text)),
                 _ => Loc.Get(K.AgentLineProblem, ("text", line.Text)),
-            }).Append('\n');
+            });
         }
         var panel = _agentPanel;
         var transcript = sb.ToString();

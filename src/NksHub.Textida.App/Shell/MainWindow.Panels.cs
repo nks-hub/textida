@@ -35,14 +35,14 @@ internal sealed partial class MainWindow
             double space = Math.Max(0, dock.Bounds.Height - (find.IsVisible ? find.Bounds.Height : 0));
             if (space <= 0) return;
             // Keep the editor reachable, even when the terminal is running below the chat.
-            double available = space - Math.Min(140, space * 0.3);
+            double available = space - Math.Min(140, space * 0.25);
             double requested = panels.Where(p => p.IsVisible).Sum(p => p.Height);
             double scale = AgentPanelOpen && requested > available ? available / requested : 1;
             double chat = _agentPanel.Height * scale;
             if (scale < 1 && requested > _agentPanel.Height)
             {
-                // Leave room for the draft, a row of buttons and a message when possible.
-                chat = Math.Max(chat, Math.Min(160, available * 0.68));
+                // Keep the last reply and its status in view together above the draft.
+                chat = Math.Max(chat, Math.Min(180, available * 0.72));
                 scale = (available - chat) / (requested - _agentPanel.Height);
             }
             foreach (var panel in panels)

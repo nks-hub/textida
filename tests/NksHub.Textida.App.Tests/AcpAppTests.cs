@@ -209,7 +209,8 @@ public class AcpAppTests : IDisposable
         _w.UpdateLayout();
         Assert.True(panel.Input.TranslatePoint(new Point(0, panel.Input.Bounds.Height), panel)!.Value.Y <= panel.Bounds.Height);
         Assert.True(panel.Submit.TranslatePoint(new Point(0, panel.Submit.Bounds.Height), panel)!.Value.Y <= panel.Bounds.Height);
-        Assert.True(panel.Transcript.TranslatePoint(new Point(0, 18), panel)!.Value.Y < panel.Input.TranslatePoint(default, panel)!.Value.Y);
+        Assert.True(panel.Transcript.Bounds.Height >= 2 * panel.Transcript.FontSize + panel.Transcript.Padding.Top + panel.Transcript.Padding.Bottom);
+        Assert.True(panel.Transcript.TranslatePoint(new Point(0, panel.Transcript.Bounds.Height), panel)!.Value.Y <= panel.Input.TranslatePoint(default, panel)!.Value.Y);
         _w.Height = 560;
         _w.ToggleOutput(false);
         Settle();
@@ -236,7 +237,7 @@ public class AcpAppTests : IDisposable
         Assert.Contains(Loc.Get(K.AgentLineYou, ("text", "hello")), text);
         Assert.Contains(Loc.Get(K.AgentLineAgent, ("agent", "Fake agent"), ("text", "Hello world")), text);
         await UntilPanelHas(Loc.Get(K.AgentLineTool, ("title", "Looking around"), ("status", Loc.Get(K.AgentToolCompleted))));
-        Assert.Contains(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.PanelReplyDone))), text);
+        Assert.EndsWith(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.PanelReplyDone))), text);
         Assert.Equal(AgentState.Ready, Acp.State);
         Assert.Equal(string.Empty, _w.AgentInputBox.Text);
     }

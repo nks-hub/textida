@@ -194,6 +194,7 @@ internal sealed class AgentPanelView : Border
     {
         bool compact = _chatScroll.Bounds.Height is > 0 and < 126;
         // Leave room for the reply when the terminal shares a short window.
+        Transcript.Padding = new Thickness(12, compact ? 1 : 6);
         Cancel.IsVisible = !compact || Cancel.IsEnabled;
         Ask.IsVisible = Share.IsVisible && (!compact || Ask.IsEnabled);
         double minimum = _actions.IsVisible ? _actions.Bounds.Height + 53 : 48;
