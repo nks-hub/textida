@@ -81,16 +81,14 @@ internal sealed class AgentPanelView : Border
         _info.Children.Add(Boundary);
         _info.Children.Add(BoundaryNow);
         _details = Scrollable(_info);
-        _conversation = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
+        _conversation = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*") };
         Grid.SetRow(_actions, 1);
         Grid.SetRow(Transcript, 2);
         Grid.SetRow(_details, 2);
-        Grid.SetRow(_composer, 3);
         _conversation.Children.Add(Context);
         _conversation.Children.Add(_actions);
         _conversation.Children.Add(Transcript);
         _conversation.Children.Add(_details);
-        _conversation.Children.Add(_composer);
 
         Connection.FontWeight = FontWeight.SemiBold;
         CurrentFile.Classes.Add("findcount");
@@ -104,18 +102,17 @@ internal sealed class AgentPanelView : Border
                 CurrentFile, new WrapPanel { Children = { ShareMcp, Excerpt, Mention } },
             },
         });
-        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        // The draft stays visible while the user scrolls through messages or permissions.
+        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         _chatScroll = Scrollable(_conversation);
-        _chatScroll.SizeChanged += (_, e) =>
-        {
-            // In a short split pane let the user scroll to the actions and message box.
-            _conversation.Height = Math.Max(_actions.IsVisible ? 186 : 118, e.NewSize.Height);
-            if (e.NewSize.Height >= 186) _chatScroll.Offset = default;
-        };
+        _chatScroll.SizeChanged += (_, _) => FitConversation();
+        layout.SizeChanged += (_, e) => Input.MaxHeight = Math.Clamp(e.NewSize.Height - 135, 32, 78);
         Grid.SetRow(_chatScroll, 1);
+        Grid.SetRow(_composer, 2);
         Grid.SetRow(_connectionPage, 1);
         layout.Children.Add(heading);
         layout.Children.Add(_chatScroll);
+        layout.Children.Add(_composer);
         layout.Children.Add(_connectionPage);
         Child = layout;
         AutomationProperties.SetLiveSetting(Status, AutomationLiveSetting.Polite);
@@ -155,7 +152,7 @@ internal sealed class AgentPanelView : Border
     {
         if (Page != page) _connectionPage.Offset = default;
         Page = page;
-        Chat.IsChecked = _chatScroll.IsVisible = page == AgentPage.Chat;
+        Chat.IsChecked = _composer.IsVisible = _chatScroll.IsVisible = page == AgentPage.Chat;
         Mcp.IsChecked = page == AgentPage.Mcp;
         Bridge.IsChecked = page == AgentPage.Bridge;
         Status.IsVisible = page == AgentPage.Chat;
@@ -188,12 +185,23 @@ internal sealed class AgentPanelView : Border
         Primary(OpenBridge, !bridgeOn);
     }
 
+    private void FitConversation()
+    {
+        double minimum = _actions.IsVisible ? 126 : 48;
+        _conversation.Height = Math.Max(minimum, _chatScroll.Bounds.Height);
+        if (_chatScroll.Bounds.Height >= minimum) _chatScroll.Offset = default;
+    }
+
     internal void ShowConversation(bool running, bool hasHistory)
     {
         if (Page == AgentPage.Chat) Height = running || hasHistory ? 280 : 184;
         Start.IsVisible = !running;
         Submit.IsVisible = running;
-        _actions.IsVisible = running;
+        if (_actions.IsVisible != running)
+        {
+            _actions.IsVisible = running;
+            FitConversation();
+        }
         if (!running) Permissions.IsChecked = false;
         bool details = running && Permissions.IsChecked == true;
         Hint.IsVisible = !running;

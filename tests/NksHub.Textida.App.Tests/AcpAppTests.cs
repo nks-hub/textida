@@ -202,6 +202,14 @@ public class AcpAppTests : IDisposable
         Assert.True(panel.Bounds.Height > 100 && output.Bounds.Height > 60);
         Assert.True(tab.Editor!.Bounds.Height > 30);
         Assert.True(panel.TranslatePoint(new Point(0, panel.Bounds.Height), _w)!.Value.Y <= output.TranslatePoint(default, _w)!.Value.Y + 1);
+        _w.Width = 520;
+        _w.Height = 460;
+        panel.Input.Text = "draft";
+        Settle();
+        _w.UpdateLayout();
+        Assert.True(panel.Input.TranslatePoint(new Point(0, panel.Input.Bounds.Height), panel)!.Value.Y <= panel.Bounds.Height);
+        Assert.True(panel.Submit.TranslatePoint(new Point(0, panel.Submit.Bounds.Height), panel)!.Value.Y <= panel.Bounds.Height);
+        _w.Height = 560;
         _w.ToggleOutput(false);
         Settle();
         _w.UpdateLayout();

@@ -38,8 +38,17 @@ internal sealed partial class MainWindow
             double available = space - Math.Min(140, space * 0.3);
             double requested = panels.Where(p => p.IsVisible).Sum(p => p.Height);
             double scale = AgentPanelOpen && requested > available ? available / requested : 1;
+            double chat = _agentPanel.Height * scale;
+            if (scale < 1 && requested > _agentPanel.Height)
+            {
+                // Leave room for the draft, a row of buttons and a message when possible.
+                chat = Math.Max(chat, Math.Min(160, available * 0.68));
+                scale = (available - chat) / (requested - _agentPanel.Height);
+            }
             foreach (var panel in panels)
-                panel.MaxHeight = scale < 1 && panel.IsVisible ? Math.Floor(panel.Height * scale) : double.PositiveInfinity;
+                panel.MaxHeight = scale < 1 && panel.IsVisible
+                    ? Math.Floor(panel == _agentPanel ? chat : panel.Height * scale)
+                    : double.PositiveInfinity;
         }
 
         dock.SizeChanged += (_, e) =>
