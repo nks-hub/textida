@@ -106,7 +106,12 @@ internal sealed class AgentPanelView : Border
         var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
         _chatScroll = Scrollable(_conversation);
         _chatScroll.SizeChanged += (_, _) => FitConversation();
-        layout.SizeChanged += (_, e) => Input.MaxHeight = Math.Clamp(e.NewSize.Height - 135, 32, 78);
+        _actions.SizeChanged += (_, _) => FitConversation();
+        layout.SizeChanged += (_, e) =>
+        {
+            Input.MaxHeight = Math.Clamp(e.NewSize.Height - 135, 32, 78);
+            _composer.Margin = e.NewSize.Height < 210 ? new Thickness(12, 3) : new Thickness(12, 6, 12, 10);
+        };
         Grid.SetRow(_chatScroll, 1);
         Grid.SetRow(_composer, 2);
         Grid.SetRow(_connectionPage, 1);
@@ -185,9 +190,13 @@ internal sealed class AgentPanelView : Border
         Primary(OpenBridge, !bridgeOn);
     }
 
-    private void FitConversation()
+    internal void FitConversation()
     {
-        double minimum = _actions.IsVisible ? 126 : 48;
+        bool compact = _chatScroll.Bounds.Height is > 0 and < 126;
+        // Leave room for the reply when the terminal shares a short window.
+        Cancel.IsVisible = !compact || Cancel.IsEnabled;
+        Ask.IsVisible = Share.IsVisible && (!compact || Ask.IsEnabled);
+        double minimum = _actions.IsVisible ? _actions.Bounds.Height + 53 : 48;
         _conversation.Height = Math.Max(minimum, _chatScroll.Bounds.Height);
         if (_chatScroll.Bounds.Height >= minimum) _chatScroll.Offset = default;
     }

@@ -206,6 +206,7 @@ internal sealed partial class MainWindow
         panel.Ask.IsEnabled = selected && _app.Plugins.Acp.State == AgentState.Ready &&
             Active is { Doc.Doc.FilePath: not null, Hex: null, Paged: null, Surface: { IsMulti: false, IsBlockSelection: false } };
         ToolTip.SetTip(panel.Ask, selected ? null : Loc.Get(K.AgentAskNoSelection));
+        panel.FitConversation();
     }
 
     private void RefreshAgentContext()
@@ -217,7 +218,7 @@ internal sealed partial class MainWindow
         var tab = Active;
         bool canShare = tab is { Custom: null } && !tab.Doc.IsResults && tab.Doc.Doc.FilePath is not null;
         bool shared = tab is not null && acp.IsShared(tab);
-        panel.Share.IsVisible = panel.Ask.IsVisible = !acp.HostsPlugin;
+        panel.Share.IsVisible = !acp.HostsPlugin;
         panel.Share.IsEnabled = canShare && acp.State is AgentState.Ready or AgentState.Working;
         RefreshAgentSelection();
         AgentPanelView.Caption(panel.Share, Loc.Get(shared ? K.PanelUnshare : K.PanelShare));
