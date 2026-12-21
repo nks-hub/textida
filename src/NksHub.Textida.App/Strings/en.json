@@ -1802,7 +1802,7 @@
   "agent.plugin.opened": "{agent} (a plugin) is using the agent panel. Your messages go to it.",
   "agent.start.found": "found in PATH",
   "agent.start.missingInPath": "not found in PATH",
-  "agent.start.missing": "{agent} cannot be started: {reason}\n\nInstall it from {repository} and check that \"{command}\" starts in a terminal. Textida does not install agents and stores no keys or passwords for them; the agent logs in by itself.",
+  "agent.start.missing": "The command “{command}” for {agent} was not found in PATH.\n\nSee {repository} for installation instructions. Check the command in a terminal, sign in through the program and restart Textida.",
   "agent.reach.files": "change files",
   "agent.reach.programs": "run programs",
   "agent.reach.network": "use the network",

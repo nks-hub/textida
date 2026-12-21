@@ -7,6 +7,9 @@ public static partial class K
     public const string PanelConnecting = "agent.panel.connecting";
     public const string PanelStopping = "agent.panel.stopping";
     public const string PanelNeedPath = "agent.panel.needPath";
+    public const string PanelNoAdapter = "agent.panel.noAdapter";
+    public const string PanelCopyGuide = "agent.panel.copyGuide";
+    public const string PanelGuideCopied = "agent.panel.guideCopied";
     public const string PanelChat = "agent.panel.chat";
     public const string PanelAsk = "agent.panel.ask";
     public const string PanelPermissions = "agent.panel.permissions";

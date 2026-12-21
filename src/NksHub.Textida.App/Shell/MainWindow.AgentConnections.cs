@@ -19,23 +19,25 @@ internal sealed partial class MainWindow
         panel.Disconnect.Click += (_, _) => DisconnectIdeAgent();
         panel.Tools.Click += (_, _) => ShowMcpTools();
         panel.Clients.Click += (_, _) => ShowMcpClients();
-        panel.CopyPath.Click += async (_, _) =>
+        panel.CopyPath.Click += async (_, _) => await CopyAgentTextAsync(McpService.BridgeProgram, K.PanelCopied);
+    }
+
+    private async Task CopyAgentTextAsync(string text, string confirmation)
+    {
+        try
         {
-            try
+            if (Clipboard is { } clipboard)
             {
-                if (Clipboard is { } clipboard)
-                {
-                    await clipboard.SetTextAsync(McpService.BridgeProgram);
-                    SetStatusMessage(Loc.Get(K.PanelCopied));
-                    return;
-                }
+                await clipboard.SetTextAsync(text);
+                SetStatusMessage(Loc.Get(confirmation));
+                return;
             }
-            catch (Exception e) when (e is ExternalException or InvalidOperationException or IOException or TimeoutException)
-            {
-                // A different program may hold the clipboard.
-            }
-            SetStatusMessage(Loc.Get(K.PanelCopyError));
-        };
+        }
+        catch (Exception e) when (e is ExternalException or InvalidOperationException or IOException or TimeoutException)
+        {
+            // A different program may hold the clipboard.
+        }
+        SetStatusMessage(Loc.Get(K.PanelCopyError));
     }
 
     private void RefreshAgentConnections()

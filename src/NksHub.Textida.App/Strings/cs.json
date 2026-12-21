@@ -1843,7 +1843,7 @@
   "agent.plugin.opened": "{agent} (doplněk) používá panel agenta. Vaše zprávy jdou jemu.",
   "agent.start.found": "nalezen v PATH",
   "agent.start.missingInPath": "není v PATH",
-  "agent.start.missing": "{agent} nelze spustit: {reason}\n\nNainstalujte jej z {repository} a ověřte, že se „{command}“ spustí v terminálu. Textida agenty neinstaluje a neukládá pro ně žádné klíče ani hesla; agent se přihlašuje sám.",
+  "agent.start.missing": "Pro {agent} chybí příkaz „{command}“ v PATH.\n\nNávod k instalaci najdete na {repository}. Potom ověřte příkaz v terminálu, přihlaste se v programu a znovu spusťte Textidu.",
   "agent.reach.files": "měnit soubory",
   "agent.reach.programs": "spouštět programy",
   "agent.reach.network": "používat síť",

@@ -699,7 +699,7 @@ public class AcpAppTests : IDisposable
     {
         Open("a.txt", "x"); // the agent works in the folder of the open file
         var missing = new AcpAdapter("gone", "Gone agent", "textida-no-such-agent-xyz", ["--acp"], "1.2.3", "https://example.invalid/gone");
-        _w.AgentAdapters = [FakeAdapter(), missing];
+        _w.AgentAdapters = [missing, FakeAdapter()];
         await _app.Workbench.Commands.ExecuteAsync("nks.agent.start", new ShellContext(_w, forMenu: false));
         await OpenChoiceAsync(2, "the list");
         Assert.Equal(["Fake agent", "Gone agent"], _w.QuickResults.Select(r => r.Title));
@@ -713,7 +713,8 @@ public class AcpAppTests : IDisposable
         var asked = Assert.Single(_dialogs.Asked);
         Assert.Equal(Loc.Get(K.AgentStartTitle, ("agent", "Gone agent")), asked.Title);
         Assert.Contains("textida-no-such-agent-xyz", asked.Message);
-        Assert.Contains("was not found in PATH", asked.Message);
+        Assert.Contains("PATH", asked.Message);
+        Assert.Contains(asked.Buttons, b => b.Label == Loc.Get(K.PanelCopyGuide));
         Assert.Contains("https://example.invalid/gone", asked.Message);
         Assert.Equal(AgentState.None, Acp.State);
     }

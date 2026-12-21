@@ -320,16 +320,21 @@ internal sealed partial class MainWindow
             return;
         }
         var adapters = AgentAdapters;
-        var items = adapters.Select(a => new PickItem(a.Id, a.Name, a.CommandLine + " · " + AgentInstallState(a))).ToList();
-        var chosen = await PluginPickAsync(new QuickPickRequest(Loc.Get(K.AgentTitle), Loc.Get(K.AgentStartWatermark), items), CancellationToken.None);
+        var choices = adapters.Select(a => (Adapter: a, Found: AcpLaunch.Find(a.Command).Path is not null))
+            .OrderByDescending(x => x.Found).ToList();
+        var items = choices.Select(x => new PickItem(x.Adapter.Id, x.Adapter.Name,
+            x.Adapter.CommandLine + " · " + AgentInstallState(x.Adapter, x.Found))).ToList();
+        var prompt = choices.Any(x => x.Found) ? K.AgentStartWatermark : K.PanelNoAdapter;
+        var chosen = await PluginPickAsync(new QuickPickRequest(Loc.Get(K.AgentTitle), Loc.Get(prompt), items), CancellationToken.None);
         if (chosen is null || adapters.FirstOrDefault(a => a.Id == chosen) is not { } adapter) return;
 
-        var (program, problem) = AcpLaunch.Find(adapter.Command);
+        var (program, _) = AcpLaunch.Find(adapter.Command);
         if (program is null)
         {
-            var ok = new[] { new DialogButton(Loc.Get(K.DialogOk), IsDefault: true, IsCancel: true) };
-            await _app.Dialogs.ChooseAsync(this, new ChoiceRequest(Loc.Get(K.AgentStartTitle, ("agent", adapter.Name)),
-                Loc.Get(K.AgentStartMissing, ("agent", adapter.Name), ("command", adapter.Command), ("reason", problem ?? ""), ("repository", adapter.Repository)), ok));
+            var buttonsMissing = new[] { new DialogButton(Loc.Get(K.DialogOk), IsDefault: true, IsCancel: true), new DialogButton(Loc.Get(K.PanelCopyGuide)) };
+            var result = await _app.Dialogs.ChooseAsync(this, new ChoiceRequest(Loc.Get(K.AgentStartTitle, ("agent", adapter.Name)),
+                Loc.Get(K.AgentStartMissing, ("agent", adapter.Name), ("command", adapter.Command), ("repository", adapter.Repository)), buttonsMissing));
+            if (result == 1) await CopyAgentTextAsync(adapter.Repository, K.PanelGuideCopied);
             return;
         }
         var launch = new AcpLaunch(program, adapter.Args, folder);
@@ -344,8 +349,8 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>The picker detail: whether the program is in PATH and, if it is, that no run of the test scenarios has passed for it.</summary>
-    private static string AgentInstallState(AcpAdapter adapter) =>
-        AcpLaunch.Find(adapter.Command).Path is null ? Loc.Get(K.AgentStartMissingInPath)
+    private static string AgentInstallState(AcpAdapter adapter, bool found) =>
+        !found ? Loc.Get(K.AgentStartMissingInPath)
         : Loc.Get(K.AgentStartFound) + (adapter.IsVerified ? "" : " · " + Loc.Get(K.AgentStartUnverified));
 
     internal CommandOutcome ShareTabWithAgent()
