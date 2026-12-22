@@ -147,9 +147,7 @@ public sealed partial class IdeBridge
     public async Task<bool> PublishAtMentionAsync(Guid document, long start, long end, CancellationToken cancellation = default)
     {
         if (_options.Scope is { } scope && !scope(document)) return false;
-        McpPeer[] peers;
-        lock (_gate) peers = [.. _peers];
-        if (peers.Length == 0) return false;
+        if (ReadyPeers().Length == 0) return false;
         var context = new McpToolContext(_options.Server, cancellation, _options.Scope);
         byte[] payload;
         try
@@ -174,8 +172,9 @@ public sealed partial class IdeBridge
             });
         }
         catch (RpcException) { return false; } // not shared, withdrawn or gone
-        await Task.WhenAll(peers.Select(p => p.NotifyAsync(AtMentionMethod, payload))).ConfigureAwait(false);
-        return true;
+        var ready = ReadyPeers();
+        await Task.WhenAll(ready.Select(p => p.NotifyAsync(AtMentionMethod, payload))).ConfigureAwait(false);
+        return ready.Length > 0;
     }
 
     private static async Task<(int Line, int Column)> PositionAsync(McpToolContext context, Guid document, long revision, long offset)

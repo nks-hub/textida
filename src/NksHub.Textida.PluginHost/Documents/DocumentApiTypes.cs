@@ -238,6 +238,8 @@ public interface IEditorTools
     bool Reveal(Guid document, ByteRange range);
     /// <summary>Puts these selections (bytes of the current revision) into the text view of the document.</summary>
     void PlaceSelections(Guid document, SelectionSet selections);
+    /// <summary>Whether the user types text in the view of the document; a view of its bytes has selections too, but takes no snippet.</summary>
+    bool HasTextView(Guid document) => true;
     /// <summary>The line break a new line of the document gets.</summary>
     string NewLine(Guid document);
     /// <summary>The path of the file the document is saved as; null for a document that is not saved.</summary>

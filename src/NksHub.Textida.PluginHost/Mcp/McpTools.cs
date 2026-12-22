@@ -187,7 +187,7 @@ internal static class McpTools
             Schema(DocumentProperty + $",\"start\":{{\"type\":\"integer\",\"minimum\":0}},\"length\":{{\"type\":\"integer\",\"minimum\":1,\"maximum\":{McpServer.MaxReadBytes}}},\"encoding\":{{\"type\":\"string\",\"enum\":[\"hex\",\"base64\"]}}," + RevisionProperty, "\"document\",\"start\",\"length\""),
             true, ReadBytes),
         new("editor_search_bytes", "Search for a byte pattern",
-            "Finds a byte pattern given as hex (for example '4D 5A ?? 90'; '?' stands for any nibble) and returns the offsets. Matches that touch a hidden .env value are left out.",
+            "Finds a byte pattern given as hex (for example '4D 5A ?? 90'; '?' stands for any nibble) and returns the offsets. Matches that touch a hidden .env value are left out. To continue a truncated search, pass 'next' as 'start' with the returned revision.",
             Schema(DocumentProperty + ",\"pattern\":{\"type\":\"string\",\"minLength\":1},\"start\":{\"type\":\"integer\",\"minimum\":0},\"end\":{\"type\":\"integer\",\"minimum\":0},\"maxResults\":{\"type\":\"integer\",\"minimum\":1}," + RevisionProperty, "\"document\",\"pattern\""),
             true, SearchBytes),
         new("editor_prepare_byte_changes", "Propose byte changes",
@@ -236,6 +236,10 @@ internal static class McpTools
         return r.GetProperty("offset").GetInt64();
     }
 
+    /// <summary>The line after the last one: the end, exclusive, of a read up to the last line, although no such line exists.</summary>
+    private static bool IsEndOfText(JsonElement info, long line) =>
+        info.GetProperty("lineIndex") is var index && index.GetProperty("complete").GetBoolean() && index.GetProperty("lines").GetInt64() == line;
+
     private static Task<string> ReadRange(McpToolContext c, JsonElement args)
     {
         var id = McpToolContext.Document(args);
@@ -247,7 +251,7 @@ internal static class McpTools
             if (McpToolContext.OptionalNumber(args, "startLine") is { } startLine)
             {
                 start = await OffsetOfLineAsync(c, id, revision, startLine);
-                wanted = McpToolContext.OptionalNumber(args, "endLine") is { } endLine ? await OffsetOfLineAsync(c, id, revision, endLine) : length;
+                wanted = McpToolContext.OptionalNumber(args, "endLine") is { } endLine && !IsEndOfText(info, endLine) ? await OffsetOfLineAsync(c, id, revision, endLine) : length;
             }
             else
             {
@@ -340,10 +344,16 @@ internal static class McpTools
             bool truncated = found.GetProperty("truncated").GetBoolean() || matches.GetArrayLength() > max;
             w.WriteBoolean("truncated", truncated);
             if (matches.GetArrayLength() > max) w.WriteNumber("next", matches[max].GetProperty("start").GetInt64());
-            else if (found.GetProperty("next") is { ValueKind: JsonValueKind.Number } next) w.WriteNumber("next", next.GetInt64());
-            else if (truncated && rows.Count > 0) w.WriteNumber("next", rows[^1].Start + 1);
-            else w.WriteNull("next");
+            else WriteNext(w, found, truncated && rows.Count > 0 ? rows[^1].Start : null);
         });
+    }
+
+    /// <summary>Where a truncated search goes on: where the scan stopped, or after the start of the last match given; null at the end.</summary>
+    private static void WriteNext(Utf8JsonWriter w, JsonElement found, long? lastStart)
+    {
+        if (found.GetProperty("next") is { ValueKind: JsonValueKind.Number } next) w.WriteNumber("next", next.GetInt64());
+        else if (lastStart is { } last) w.WriteNumber("next", last + 1);
+        else w.WriteNull("next");
     }
 
     private static void WriteMatches(Utf8JsonWriter w, List<(long Start, long End, int? Line, string Snippet)> rows)
@@ -564,6 +574,7 @@ internal static class McpTools
         int budget = c.Count(args, "maxResults");
         var list = await c.ListSharedAsync();
         var results = new List<(Guid Id, string? Title, JsonElement Path, long Revision, List<(long Start, long End, int? Line, string Snippet)> Rows)>();
+        var skipped = new List<(Guid Id, string Reason)>();
         bool truncated = false;
         foreach (var d in list.EnumerateArray())
         {
@@ -571,9 +582,11 @@ internal static class McpTools
             var id = d.GetProperty("id").GetGuid();
             var rows = new List<(long, long, int?, string)>();
             long usedRevision = 0;
-            await c.AtRevisionAsync(id, McpToolContext.NoArguments, async revision =>
+            bool more = false;
+            async Task<string> Search(long revision)
             {
                 rows.Clear();
+                more = false;
                 usedRevision = revision;
                 var info = await c.CallAsync(DocumentMethods.Info, id);
                 var codec = TextCodec.ByName(info.GetProperty("codec").GetString()!);
@@ -582,13 +595,20 @@ internal static class McpTools
                 var found = await c.CallAsync(DocumentMethods.Find, id, w => { w.WriteNumber("revision", revision); w.WriteString("text", text); });
                 foreach (var m in found.GetProperty("matches").EnumerateArray())
                 {
-                    if (rows.Count >= budget) { truncated = true; break; }
+                    if (rows.Count >= budget) { more = true; break; }
                     long start = m.GetProperty("start").GetInt64(), end = m.GetProperty("end").GetInt64();
                     rows.Add((start, end, await LineOfAsync(c, id, revision, start), await SnippetAsync(c, id, revision, length, start, end, bom)));
                 }
-                truncated |= found.GetProperty("truncated").GetBoolean();
+                more |= found.GetProperty("truncated").GetBoolean();
                 return "";
-            });
+            }
+            try { await c.AtRevisionAsync(id, McpToolContext.NoArguments, Search); }
+            catch (RpcException e) // closed, taken back or changed on disk meanwhile: the other documents still have an answer
+            {
+                skipped.Add((id, McpToolContext.Describe(e)));
+                continue;
+            }
+            truncated |= more;
             budget -= rows.Count;
             if (rows.Count > 0) results.Add((id, c.TitleOf(id, d), d.GetProperty("path"), usedRevision, rows));
         }
@@ -608,6 +628,18 @@ internal static class McpTools
                 w.WriteEndObject();
             }
             w.WriteEndArray();
+            if (skipped.Count > 0)
+            {
+                w.WriteStartArray("skipped");
+                foreach (var (id, reason) in skipped)
+                {
+                    w.WriteStartObject();
+                    WriteId(w, id);
+                    w.WriteString("reason", reason);
+                    w.WriteEndObject();
+                }
+                w.WriteEndArray();
+            }
             w.WriteBoolean("truncated", truncated);
         });
     }
@@ -824,8 +856,11 @@ internal static class McpTools
                 w.WriteNumber("revision", revision);
                 w.WriteNumber("length", found.GetProperty("length").GetInt32());
                 w.WritePropertyName("matches");
-                found.GetProperty("matches").WriteTo(w);
-                w.WriteBoolean("truncated", found.GetProperty("truncated").GetBoolean());
+                var matches = found.GetProperty("matches");
+                matches.WriteTo(w);
+                bool truncated = found.GetProperty("truncated").GetBoolean();
+                w.WriteBoolean("truncated", truncated);
+                WriteNext(w, found, truncated && matches.GetArrayLength() > 0 ? matches[matches.GetArrayLength() - 1].GetProperty("start").GetInt64() : null);
             });
         });
     }

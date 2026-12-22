@@ -94,6 +94,9 @@ public class IdeBridgeTests
 
     sealed class Rig : IAsyncDisposable
     {
+        /// <summary>The server handles <c>notifications/initialized</c> beside the requests, so an answered request does not tell that it was handled.</summary>
+        public Task AgentsReadyAsync() => T.Until(() => Bridge.ReadyPeers().Length == Bridge.ConnectionCount);
+
         readonly List<IdeBridge> _extra = [];
         readonly List<Document> _files = [];
 
@@ -239,11 +242,18 @@ public class IdeBridgeTests
             }
         }
 
-        public async Task InitializeAsync(string name = "fake-agent", string version = "1")
+        public async Task InitializeAsync(string name = "fake-agent", string version = "1", bool finish = true)
         {
             var reply = await RequestAsync("initialize", $"{{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{{}},\"clientInfo\":{{\"name\":\"{name}\",\"version\":\"{version}\"}}}}");
             Assert.False(reply.TryGetProperty("error", out _), reply.GetRawText());
+            if (finish) await FinishAsync();
+        }
+
+        /// <summary>Ends the handshake.</summary>
+        public async Task FinishAsync()
+        {
             await SendAsync("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
+            await RequestAsync("ping", "{}");
         }
 
         public async Task<(bool IsError, string Text)> ToolTextAsync(string name, string argumentsJson = "{}")
@@ -435,6 +445,7 @@ public class IdeBridgeTests
         Assert.Contains("in a", diagnostics.GetRawText());
         Assert.DoesNotContain("in b", diagnostics.GetRawText());
         Assert.False(await rig.Bridge.PublishSelectionAsync(b.Id, 0, 3));
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishSelectionAsync(a.Id, 0, 3));
 
         await using var agentB = await FakeAgent.ConnectAsync(rig.LockDirectory, port: otherWindow.Port);
@@ -689,6 +700,7 @@ public class IdeBridgeTests
         await agent.InitializeAsync();
 
         Assert.False(await rig.Bridge.PublishSelectionAsync(hidden.Id, 0, 6));
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishSelectionAsync(shared.Id, 6, 10));
         var update = await agent.NextNotificationAsync();
         Assert.Equal("selection_changed", IdeBridge.SelectionMethod);
@@ -705,6 +717,7 @@ public class IdeBridgeTests
         Assert.False(selection.GetProperty("isEmpty").GetBoolean());
 
         // a cursor without a selection is the open file as far as the agent is concerned
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishSelectionAsync(shared.Id, 3, 3));
         var cursor = (await agent.NextNotificationAsync()).GetProperty("params");
         Assert.Equal("", cursor.GetProperty("text").GetString());
@@ -733,6 +746,7 @@ public class IdeBridgeTests
         var doc = rig.Share(rig.FileDocument("API_KEY=hunter2\n", ".env"));
         await using var agent = await FakeAgent.ConnectAsync(rig.LockDirectory);
         await agent.InitializeAsync();
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishSelectionAsync(doc.Id, 0, 15));
         var text = (await agent.NextNotificationAsync()).GetProperty("params").GetProperty("text").GetString()!;
         Assert.DoesNotContain("hunter2", text);
@@ -747,6 +761,7 @@ public class IdeBridgeTests
         rig.Owner.Run(() => { rig.Api.PublishOwn(doc, "lint", doc.Revision, [new Diagnostic(DiagnosticSeverity.Warning, "key is set", "W1", new ByteRange(8, 15))]); return 0; });
         await using var agent = await FakeAgent.ConnectAsync(rig.LockDirectory);
         await agent.InitializeAsync();
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishSelectionAsync(doc.Id, 0, 15));
         var answers = new[]
         {
@@ -773,6 +788,7 @@ public class IdeBridgeTests
         Assert.Equal("No active editor found", none.GetProperty("message").GetString());
         Assert.Equal("No selection available", (await agent.ToolAsync("getLatestSelection")).GetProperty("message").GetString());
 
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishSelectionAsync(doc.Id, 6, 10));
         var current = await agent.ToolAsync("getCurrentSelection");
         Assert.True(current.GetProperty("success").GetBoolean());
@@ -843,6 +859,7 @@ public class IdeBridgeTests
         editors = [Editor(a, "a.txt"), Editor(hidden, "hidden.txt"), Editor(b, "b.md", dirty: true, language: "markdown"), new IdeEditor(untitled.Id, null, "new 1", "plaintext", true)];
         await using var agent = await FakeAgent.ConnectAsync(rig.LockDirectory);
         await agent.InitializeAsync();
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishSelectionAsync(b.Id, 0, 1));
 
         var tabs = (await agent.ToolAsync("getOpenEditors")).GetProperty("tabs").EnumerateArray().ToList();
@@ -1066,6 +1083,7 @@ public class IdeBridgeTests
         await using var agent = await FakeAgent.ConnectAsync(rig.LockDirectory);
         await agent.InitializeAsync();
 
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishAtMentionAsync(doc.Id, 6, 9));
         var inside = await agent.NextNotificationAsync();
         Assert.Equal("at_mentioned", IdeBridge.AtMentionMethod);
@@ -1076,11 +1094,13 @@ public class IdeBridgeTests
         Assert.Equal(1, p.GetProperty("lineEnd").GetInt32());
         Assert.DoesNotContain("beta", inside.GetRawText()); // the text is not part of it
 
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishAtMentionAsync(doc.Id, 6, 17)); // "beta\ngamma\n": the range ends where the next line begins, which is not part of it
         var lines = (await agent.NextNotificationAsync()).GetProperty("params");
         Assert.Equal(1, lines.GetProperty("lineStart").GetInt32());
         Assert.Equal(2, lines.GetProperty("lineEnd").GetInt32());
 
+        await rig.AgentsReadyAsync();
         Assert.True(await rig.Bridge.PublishAtMentionAsync(doc.Id, 7, 7)); // no selection: the file
         var file = (await agent.NextNotificationAsync()).GetProperty("params");
         Assert.Equal(doc.FilePath, file.GetProperty("filePath").GetString());
@@ -1091,6 +1111,22 @@ public class IdeBridgeTests
         Assert.False(await rig.Bridge.PublishAtMentionAsync(NewDocument("x").Id, 0, 1)); // not even known
         rig.Permissions.Revoke(McpServer.ClientId, DocumentPermissions.Read, GrantScope.OfDocument(doc.Id));
         Assert.False(await rig.Bridge.PublishAtMentionAsync(doc.Id, 6, 9)); // withdrawn
+    }
+
+    [Fact]
+    public async Task Nothing_is_reported_as_sent_to_an_agent_that_has_not_finished_connecting()
+    {
+        await using var rig = Rig.Create();
+        var doc = rig.Share(rig.FileDocument("alpha\nbeta\n"));
+        await using var agent = await FakeAgent.ConnectAsync(rig.LockDirectory);
+        await agent.InitializeAsync(finish: false);
+
+        Assert.False(await rig.Bridge.PublishAtMentionAsync(doc.Id, 0, 3));
+        Assert.False(await rig.Bridge.PublishSelectionAsync(doc.Id, 0, 3));
+
+        await agent.FinishAsync();
+        await rig.AgentsReadyAsync();
+        Assert.True(await rig.Bridge.PublishAtMentionAsync(doc.Id, 0, 3));
     }
 
     // ---- diffs ----

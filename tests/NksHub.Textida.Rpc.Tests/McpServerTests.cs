@@ -774,6 +774,63 @@ public class McpServerTests
     }
 
     [Fact]
+    public async Task Find_in_files_names_a_document_it_cannot_read_and_still_searches_the_others()
+    {
+        await using var rig = Rig.Create();
+        string path = Path.Combine(T.TempDir(), "changing.log");
+        File.WriteAllText(path, "needle on disk\n");
+        var changing = rig.Share(Document.Open(path, PagedBackendFactory.Instance));
+        var good = rig.Share(rig.NewDocument(Utf8("a needle here\n")));
+        File.AppendAllText(path, "written by another program\n");
+
+        var reply = await rig.ToolAsync("editor_find_in_files", """{"text":"needle"}""");
+
+        Assert.False(reply.IsError, reply.Text);
+        Assert.Equal(good.Id, Assert.Single(reply.Json.GetProperty("documents").EnumerateArray()).GetProperty("document").GetGuid());
+        Assert.Equal(changing.Id, Assert.Single(reply.Json.GetProperty("skipped").EnumerateArray()).GetProperty("document").GetGuid());
+        rig.Owner.Run(() => { rig.Api.Withdraw(changing); changing.Dispose(); return 0; });
+    }
+
+    [Fact]
+    public async Task The_line_after_the_last_one_ends_a_read_of_a_text_without_a_final_line_break()
+    {
+        await using var rig = Rig.Create();
+        var doc = rig.Share(rig.NewDocument(Utf8("one\ntwo")));
+
+        Assert.Equal("two", (await rig.ToolAsync("editor_read_range", rig.Args(doc, "\"startLine\":1,\"endLine\":2"))).Json.GetProperty("text").GetString());
+        Assert.True((await rig.ToolAsync("editor_read_range", rig.Args(doc, "\"startLine\":1,\"endLine\":3"))).IsError);
+    }
+
+    [Fact]
+    public async Task Search_does_not_match_the_second_byte_of_a_double_byte_character()
+    {
+        await using var rig = Rig.Create();
+        // in Shift-JIS the second byte of U+30A2 is 0x41, the letter A
+        var doc = rig.Share(rig.NewDocument([0x83, 0x41, 0x41], TextCodec.ByName("Shift-JIS")));
+
+        var match = Assert.Single((await rig.ToolAsync("editor_search", rig.Args(doc, "\"text\":\"A\""))).Json.GetProperty("matches").EnumerateArray());
+
+        Assert.Equal(2, match.GetProperty("start").GetInt64());
+    }
+
+    [Fact]
+    public async Task A_truncated_byte_search_says_where_to_go_on()
+    {
+        await using var rig = Rig.Create();
+        var doc = rig.Share(rig.NewDocument([1, 0, 1, 0, 1]));
+        var starts = new List<long>();
+        long? next = 0;
+        while (next is { } start && starts.Count < 10)
+        {
+            var found = (await rig.ToolAsync("editor_search_bytes", rig.Args(doc, $"\"pattern\":\"01\",\"maxResults\":1,\"start\":{start}"))).Json;
+            starts.AddRange(found.GetProperty("matches").EnumerateArray().Select(m => m.GetProperty("start").GetInt64()));
+            next = found.GetProperty("next") is { ValueKind: JsonValueKind.Number } n ? n.GetInt64() : null;
+        }
+
+        Assert.Equal([0L, 2L, 4L], starts);
+    }
+
+    [Fact]
     public async Task Log_query_returns_the_lines_of_a_level_and_says_where_to_go_on()
     {
         await using var rig = Rig.Create();

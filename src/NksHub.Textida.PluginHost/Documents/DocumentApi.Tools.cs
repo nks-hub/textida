@@ -241,7 +241,7 @@ public sealed partial class DocumentApi
             lease.Token.ThrowIfCancellationRequested();
             var d = e.Doc;
             CheckCurrent(d, revision);
-            var selections = e.Selections?.Invoke() ?? throw Fail(DocumentErrorCodes.NoTextView, "The document has no text view to take selections from.");
+            if (!_options.Tools.HasTextView(d.Id) || e.Selections?.Invoke() is not { } selections) throw Fail(DocumentErrorCodes.NoTextView, "The document has no text view to take selections from.");
             var newLine = _options.Tools.NewLine(d.Id);
             List<SnippetItem> items = explicitItems is null
                 ? [.. selections.Items.Select(s => template ? ExpandTemplate(d, s, text, newLine) : new SnippetItem(s.Start, s.End, text, carets))]

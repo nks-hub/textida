@@ -62,6 +62,9 @@ internal sealed class McpPeer(IReadOnlyList<McpToolDefinition> extraTools, Func<
     /// <summary>Cuts the connection; no closing handshake.</summary>
     public void Abort() => abort();
 
+    /// <summary>The client has finished the handshake, so notifications reach it.</summary>
+    public bool IsReady => _session is { IsInitialized: true };
+
     /// <summary>Sends a notification, but only after the client has initialized; before that nothing is sent.</summary>
     public Task NotifyAsync(string method, byte[] payload) =>
         _session is { IsInitialized: true } session ? session.SendNotificationAsync(method, payload) : Task.CompletedTask;
@@ -190,6 +193,12 @@ public sealed partial class IdeBridge : IAsyncDisposable
     public int ConnectionCount
     {
         get { lock (_gate) return _peers.Count; }
+    }
+
+    /// <summary>The agents that hear notifications now; one that is still connecting is not among them.</summary>
+    internal McpPeer[] ReadyPeers()
+    {
+        lock (_gate) return [.. _peers.Where(p => p.IsReady)];
     }
 
     /// <summary>The agents that are connected now.</summary>

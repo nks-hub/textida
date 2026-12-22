@@ -68,14 +68,12 @@ public sealed partial class IdeBridge
         try
         {
             if (mine != Interlocked.Read(ref _publishSequence)) return false;
-            McpPeer[] peers;
-            lock (_gate) peers = [.. _peers];
             var context = new McpToolContext(_options.Server, cancellation, _options.Scope);
             SelectionData? data = null;
             bool hasFile;
             try
             {
-                if (peers.Length == 0) hasFile = (await context.CallAsync(DocumentMethods.Info, document).ConfigureAwait(false)).GetProperty("path").ValueKind == JsonValueKind.String; // nobody to tell: only learn whether the tab may be remembered
+                if (ConnectionCount == 0) hasFile = (await context.CallAsync(DocumentMethods.Info, document).ConfigureAwait(false)).GetProperty("path").ValueKind == JsonValueKind.String; // nobody to tell: only learn whether the tab may be remembered
                 else hasFile = (data = await ReadSelectionAsync(context, document, start, end).ConfigureAwait(false)) is not null;
             }
             catch (RpcException) { return false; } // not shared, withdrawn, gone or the text moved on: the agent learns nothing
@@ -87,8 +85,9 @@ public sealed partial class IdeBridge
             }
             if (data is null) return false;
             var payload = SelectionParams(data);
-            await Task.WhenAll(peers.Select(p => p.NotifyAsync(SelectionMethod, payload))).ConfigureAwait(false);
-            return true;
+            var ready = ReadyPeers(); // taken after _active is set: an agent that becomes ready later is told by PushActiveSelectionAsync
+            await Task.WhenAll(ready.Select(p => p.NotifyAsync(SelectionMethod, payload))).ConfigureAwait(false);
+            return ready.Length > 0;
         }
         finally { _publishing.Release(); }
     }

@@ -37,10 +37,15 @@ public sealed class PluginPermissions
     /// <summary>A grant was removed; the argument is the plugin id.</summary>
     public event Action<string>? Revoked;
 
+    /// <summary>A grant was added; the arguments are the plugin id and the permission.</summary>
+    public event Action<string, string>? Granted;
+
     public void Grant(string pluginId, string permission, GrantScope scope)
     {
         if (scope.Kind == ScopeKind.Any) throw new ArgumentException("A grant cannot have the scope Any.", nameof(scope));
-        lock (_gate) _grants.Add(new PermissionGrant(pluginId, permission, scope));
+        lock (_gate)
+            if (!_grants.Add(new PermissionGrant(pluginId, permission, scope))) return;
+        Granted?.Invoke(pluginId, permission);
     }
 
     public bool Revoke(string pluginId, string permission, GrantScope scope) =>

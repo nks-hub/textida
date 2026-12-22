@@ -493,7 +493,7 @@ public sealed partial class DocumentApi : IPluginStateSource, IAsyncDisposable
                     long absolute = pos + at + i;
                     at += i + 1;
                     if (absolute >= scanEnd) { done = true; break; }
-                    if (absolute < t.Bom || (absolute - t.Bom) % alignment != 0) continue;
+                    if (absolute < t.Bom || (absolute - t.Bom) % alignment != 0 || !IsBoundary(t, absolute)) continue; // in Shift-JIS or Big5 the second byte of a character can look like a letter
                     if (t.Secrets is not null && SecretValues.Overlaps(t.Secrets, absolute, absolute + needle.Length)) continue; // a match that touches a hidden value would tell what it is
                     if (matches.Count == _options.MaxFindMatches) { truncated = true; break; }
                     matches.Add(absolute);
