@@ -85,6 +85,26 @@ public class McpShareLifetimeTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_proposal_made_for_a_document_that_was_reloaded_is_stale_although_the_revision_is_the_same()
+    {
+        string path = _temp.File("a.json", "{\"a\":1}");
+        var tab = _w.OpenFile(path, null);
+        Settle();
+        var before = tab.Doc.Doc;
+        var proposal = new EditProposal("test.plugin", before.Id, before.Revision, [new ByteEdit(new ByteRange(0, 7), Encoding.UTF8.GetBytes("{}"))], "Format");
+        File.WriteAllText(path, "{\"a\":1,\"b\":2}");
+        var reload = _w.ReloadAsync(tab);
+        await Until(() => reload.IsCompleted, "the reload");
+        Assert.NotEqual(before.Id, tab.Doc.Doc.Id);
+        Assert.Equal(proposal.Revision, tab.Doc.Doc.Revision);
+
+        using var withdraw = new CancellationTokenSource(TimeSpan.FromSeconds(5)); // an open review would wait for the user
+        var decision = await Pump(_w.ReviewPluginProposalAsync(proposal, tab, "p1", withdraw.Token));
+
+        Assert.Equal(ProposalOutcome.Stale, decision.Outcome);
+    }
+
+    [AvaloniaFact]
     public void Diagnostics_are_underlined_in_every_view_of_a_split_editor()
     {
         var left = _w.OpenFile(_temp.File("a.txt", "alpha beta\n"), null);

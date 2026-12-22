@@ -534,7 +534,7 @@ internal sealed partial class MainWindow
         int total = proposal.Edits.Count;
         string title = proposal.Title ?? proposal.PluginId;
         if (cancellation.IsCancellationRequested) return new ProposalDecision(id, ProposalOutcome.Rejected, 0, total); // withdrawn before it was shown
-        if (doc.Revision != proposal.Revision)
+        if (doc.Id != proposal.DocumentId || doc.Revision != proposal.Revision) // a file read again is another document, whose revisions start from 0
         {
             SetStatusMessage(Loc.Get(K.StatusChangeConflict));
             return new ProposalDecision(id, ProposalOutcome.Stale, 0, total);
