@@ -459,7 +459,7 @@ internal static class McpTools
                 if (edit.TryGetProperty("start", out _) || edit.TryGetProperty("end", out _)) throw new ToolArgumentException($"edits[{index}] has both 'find' and a range.");
                 var found = await c.CallAsync(DocumentMethods.Find, id, w => { w.WriteNumber("revision", revision); w.WriteString("text", find); });
                 var matches = found.GetProperty("matches");
-                if (found.GetProperty("truncated").GetBoolean())
+                if (found.GetProperty("truncated").GetBoolean() && matches.GetArrayLength() < 2)
                     throw new ToolFailure($"edits[{index}]: the search was truncated. A unique match cannot be verified. Give start and end instead.");
                 if (matches.GetArrayLength() != 1)
                     throw new ToolFailure($"edits[{index}]: the text to find occurs {matches.GetArrayLength()} times; it must occur exactly once. Add surrounding text or give start and end.");

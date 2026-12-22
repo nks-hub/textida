@@ -282,6 +282,21 @@ public class McpServerTests
     }
 
     [Fact]
+    public async Task A_client_whose_initialized_overtook_its_initialize_still_gets_notifications()
+    {
+        await using var rig = Rig.Create();
+        await rig.SendAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+        await rig.RequestAsync("ping", "{}");
+        await rig.RequestAsync("initialize", """{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"editor","version":"1"}}""");
+
+        await T.Until(() =>
+        {
+            rig.Server.ClientsChanged();
+            lock (rig.Notifications) return rig.Notifications.Any(n => n.GetProperty("method").GetString() == "notifications/tools/list_changed");
+        }, timeoutMs: 3000);
+    }
+
+    [Fact]
     public async Task A_legacy_client_hears_about_tools_becoming_available_after_approval()
     {
         bool allowed = false;
@@ -294,10 +309,10 @@ public class McpServerTests
         await rig.SendAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
         Assert.Empty((await rig.RequestAsync("tools/list", "{}")).Result.GetProperty("tools").EnumerateArray());
         allowed = true;
-        rig.Server.ClientsChanged();
         Assert.NotEmpty((await rig.RequestAsync("tools/list", "{}")).Result.GetProperty("tools").EnumerateArray());
         await T.Until(() =>
         {
+            rig.Server.ClientsChanged();
             lock (rig.Notifications) return rig.Notifications.Any(n => n.GetProperty("method").GetString() == "notifications/tools/list_changed");
         }, timeoutMs: 3000);
     }

@@ -24,6 +24,7 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
     private JsonRpcDispatcher? _rpc;
     private volatile bool _legacy;
     private volatile bool _initialized;
+    private bool _confirmed;
     private volatile string? _clientName;
 
     /// <summary>The name the client gave in <c>clientInfo</c> (at <c>initialize</c>, or in the <c>_meta</c> of a request of the current protocol); null before it said any.</summary>
@@ -73,12 +74,23 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
 
     public ValueTask HandleNotificationAsync(string method, JsonElement parameters)
     {
-        if (method == "notifications/initialized" && _legacy)
+        if (method == "notifications/initialized")
         {
-            _initialized = true;
-            peer?.Ready();
+            lock (_gate) _confirmed = true;
+            FinishHandshake();
         }
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>Requests and notifications are handled side by side, so <c>notifications/initialized</c> can overtake the <c>initialize</c> it belongs to; whichever comes second ends the handshake.</summary>
+    private void FinishHandshake()
+    {
+        lock (_gate)
+        {
+            if (!_legacy || !_confirmed || _initialized) return;
+            _initialized = true;
+        }
+        peer?.Ready();
     }
 
     // ---- eras ----
@@ -147,7 +159,6 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
     {
         if (p.ValueKind != JsonValueKind.Object || !p.TryGetProperty("protocolVersion", out var v) || v.ValueKind != JsonValueKind.String)
             throw InvalidParams("initialize needs a protocolVersion. This server also speaks " + McpServer.ModernVersion + ", where every request carries its version in _meta.");
-        _legacy = true;
         string? name = null, version = null;
         if (p.TryGetProperty("clientInfo", out var info) && info.ValueKind == JsonValueKind.Object)
         {
@@ -155,6 +166,8 @@ internal sealed class McpSession(McpServer server, McpPeer? peer = null) : IRpcH
             if (info.TryGetProperty("version", out var clientVersion) && clientVersion.ValueKind == JsonValueKind.String) version = clientVersion.GetString();
         }
         peer?.Identify(name, version);
+        _legacy = true;
+        FinishHandshake();
         return DocumentApi.Obj(w =>
         {
             w.WriteString("protocolVersion", McpServer.LegacyVersion);
