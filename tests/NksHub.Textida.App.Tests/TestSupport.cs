@@ -234,8 +234,20 @@ internal static class TestApp
         }
         app.Journal.Dispose();
         // plugin processes and the MCP listener of this run must not outlive it: their callbacks would land in the next test
-        Task.Run(() => app.Plugins.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(15));
+        Finish(Task.Run(() => app.Plugins.DisposeAsync().AsTask()), TimeSpan.FromSeconds(15));
         Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>Waits for <paramref name="task"/> while the UI thread keeps working: stopping an agent continues there, and a plain Wait would hold it until the limit. A failed task does not fail the cleanup.</summary>
+    public static void Finish(Task task, TimeSpan limit)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (!task.IsCompleted && sw.Elapsed < limit)
+        {
+            Dispatcher.UIThread.RunJobs();
+            Thread.Sleep(5);
+        }
+        _ = task.Exception;
     }
 
     /// <summary>The window frame of Windows 11: the menu is drawn inside the window. On macOS the default look puts it into the system menu bar.</summary>

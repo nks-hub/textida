@@ -44,7 +44,7 @@ public class AcpRealAgentsTests : IDisposable
 
     public void Dispose()
     {
-        try { Acp.StopAsync().Wait(TimeSpan.FromSeconds(15)); } catch (Exception e) when (e is AggregateException or TimeoutException) { }
+        TestApp.Finish(Acp.StopAsync(), TimeSpan.FromSeconds(15));
         TestApp.Cleanup(_app);
         Loc.SetLanguage(Loc.DefaultLanguage);
         _temp.Dispose();
