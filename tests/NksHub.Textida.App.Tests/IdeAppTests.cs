@@ -222,6 +222,78 @@ public class IdeAppTests : IDisposable
     // ---- switching on and off ----
 
     [AvaloniaFact]
+    public async Task A_file_link_needs_both_a_ready_client_and_a_saved_file()
+    {
+        await SwitchOnServerAsync();
+        await SwitchOnBridgeAsync(_w);
+        var tab = Open(_w, "sample.txt", "hello");
+        await ShareAsync(_w, tab);
+        var panel = _w.AgentPanelControl;
+        var agent = await ConnectAsync(_w, initialize: false);
+        await Until(() => panel.Disconnect.IsVisible, "socket awaiting initialization");
+        Assert.Equal(Loc.Get(K.PanelConnecting), panel.Connection.Text);
+        Assert.False(panel.Mention.IsEnabled);
+        Assert.False(await Pump(_app.Plugins.Mcp.MentionAsync(_w, tab), "no recipient yet"));
+        await Pump(agent.InitializeAsync("demo", "1.0"), "handshake");
+        await Until(() => panel.Mention.IsEnabled, "recipient ready");
+        var unsaved = _w.NewDocument();
+        await ShareAsync(_w, unsaved);
+        await Until(() => !panel.Mention.IsEnabled, "no path to send");
+        Assert.Contains(Loc.Get(K.PanelNeedPath), panel.CurrentFile.Text);
+        _w.SelectTab(tab);
+        await Until(() => panel.Mention.IsEnabled, "back to saved tab");
+    }
+
+    [AvaloniaFact]
+    public async Task Changing_connection_pages_keeps_the_draft_and_tracks_the_window_without_granting_access()
+    {
+        static void Click(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var tab = Open(_w, "notes.txt", "local");
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        panel.Input.Text = "draft";
+        Click(panel.Bridge);
+        Assert.Equal(AgentPage.Bridge, panel.Page);
+        Assert.True(panel.Server.IsVisible);
+        Assert.False(panel.OpenBridge.IsVisible);
+        Click(panel.Close);
+        await RunAsync(_w, "nks.agent.panel");
+        Assert.Equal(AgentPage.Bridge, panel.Page);
+        _app.SetLanguage("de");
+        Assert.Equal(Loc.Get(K.PanelBridge), panel.Bridge.Content);
+        Assert.Equal(Loc.Get(K.PanelBridgeNeedsMcp), panel.Guidance.Text);
+        _app.SetLanguage("cs");
+        Assert.Empty(_dialogs.Asked);
+        Assert.False(_app.Plugins.Mcp.Enabled);
+        _dialogs.Answers.Enqueue(0);
+        Click(panel.Server);
+        await Until(() => panel.OpenBridge.IsVisible, "server on");
+        Assert.Empty(LockFiles());
+        _dialogs.Answers.Enqueue(0);
+        Click(panel.OpenBridge);
+        await Until(() => panel.Disconnect.IsVisible == false && _app.Plugins.Mcp.IdeEnabled(_w)
+            && panel.Connection.Text!.Contains(_app.Plugins.Mcp.IdeOf(_w)!.Port.ToString()), "waiting");
+        Assert.False(_app.Plugins.Acp.IsRunning);
+        Assert.False(_app.Plugins.Mcp.IsShared(tab));
+        await ConnectAsync(_w, "demo", "1.0");
+        await Until(() => panel.Disconnect.IsVisible && panel.Connection.Text!.Contains("demo"), "connected");
+        Assert.False(panel.Mention.IsEnabled);
+        Click(panel.ShareMcp);
+        await Until(() => panel.Mention.IsEnabled, "mention available");
+        Click(panel.Mcp);
+        Assert.Equal(Loc.Get(K.PanelUnshare), panel.ShareMcp.Content);
+        Click(panel.Server);
+        await Until(() => !_app.Plugins.Mcp.Enabled && !_app.Plugins.Mcp.IsShared(tab), "server off");
+        await _w.McpTask;
+        Click(panel.Bridge);
+        Assert.True(panel.Server.IsVisible);
+        Assert.False(panel.Disconnect.IsVisible);
+        Click(panel.Chat);
+        Assert.Equal("draft", panel.Input.Text);
+        Assert.False(_app.Plugins.Acp.IsRunning);
+    }
+
+    [AvaloniaFact]
     public async Task The_bridge_needs_the_server_and_the_users_yes_and_its_lock_file_and_status_item_follow_the_switch()
     {
         await RunAsync(_w, "nks.tools.ideBridge"); // the MCP server is off: nothing is opened and nobody is asked

@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using NksHub.Textida.Acp;
 using NksHub.Textida.App.Editing;
@@ -105,6 +107,117 @@ public class AcpAppTests : IDisposable
 
     private async Task UntilPanelHas(string text) => await Until(() => Panel(_w).Contains(text), "the panel to show: " + text);
 
+    [AvaloniaFact]
+    public async Task Starting_from_a_draft_asks_before_launch_and_never_submits_or_shares_automatically()
+    {
+        _w.NewDocument();
+        _w.Width = 560;
+        _w.AgentAdapters = [FakeAdapter()];
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        Settle();
+        Assert.Equal(Loc.Get(K.PanelFolder), panel.Start.Content);
+        panel.Input.Focus();
+        TestApp.Press(_w, Key.Enter, RawInputModifiers.Shift);
+        Assert.Contains("\n", panel.Input.Text);
+        Assert.Empty(_dialogs.Asked);
+        panel.Input.Text = "hello";
+        var tab = Open("notes.txt", "a");
+        Assert.Equal(Loc.Get(K.PanelChoose), panel.Start.Content);
+        Assert.True(panel.Start.IsVisible && !panel.Submit.IsVisible);
+        Assert.True(panel.Input.Bounds.Width > 100);
+        panel.Input.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await OpenChoiceAsync(1, "the agent picker");
+        _dialogs.Answers.Enqueue(1);
+        _w.RunPaletteSelection();
+        await Until(() => _w.AgentTask.IsCompleted, "cancelled launch");
+        Assert.Equal("hello", panel.Input.Text);
+        Assert.False(Acp.IsRunning);
+
+        panel.Start.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await OpenChoiceAsync(1, "the agent picker again");
+        _dialogs.Answers.Enqueue(0);
+        _w.RunPaletteSelection();
+        await Until(() => _w.AgentTask.IsCompleted && panel.Submit.IsEnabled, "ready to send");
+        Assert.Equal("hello", panel.Input.Text);
+        Assert.DoesNotContain(Acp.Lines(), line => line.Role == AgentRole.You);
+        Assert.False(Acp.IsShared(tab));
+        panel.Share.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await Until(() => Equals(panel.Share.Content, Loc.Get(K.PanelUnshare)), "share changed");
+        Assert.True(Acp.IsShared(tab));
+        var other = Open("other.txt", "b");
+        Assert.False(Acp.IsShared(other));
+        Assert.Equal(Loc.Get(K.PanelShare), panel.Share.Content);
+        panel.Input.Focus();
+        TestApp.Press(_w, Key.Enter);
+        await UntilPanelHas("Hello world");
+        Assert.Single(Acp.Lines(), line => line.Role == AgentRole.You);
+    }
+
+    [AvaloniaFact]
+    public async Task First_save_updates_the_launch_folder_and_stop_never_hands_a_share_to_the_next_agent()
+    {
+        var tab = _w.NewDocument();
+        tab.Editor!.Document.Text = "draft";
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        Assert.Equal(Loc.Get(K.PanelFolder), panel.Start.Content);
+        _dialogs.SaveAs.Enqueue(new SaveAsChoice(Path.Combine(_temp.Path, "saved.txt"), tab.Doc.Doc.Codec));
+        Assert.True(await _w.SaveAsync(tab));
+        await Until(() => Equals(panel.Start.Content, Loc.Get(K.PanelChoose)), "saved file folder");
+        Assert.True(await StartAsync());
+        await Until(() => panel.Share.IsEnabled && panel.Share.IsVisible, "share available");
+        await ShareAsync(tab);
+        Assert.True(Acp.IsShared(tab));
+        panel.Input.Text = "keep this draft";
+        var stop = Acp.StopAsync();
+        _w.ShareTabWithAgent();
+        _w.SendAgentMessage();
+        Assert.Equal("keep this draft", panel.Input.Text);
+        await Until(() => stop.IsCompleted, "agent stopped");
+        await stop;
+        Assert.False(Acp.IsShared(tab));
+        Assert.True(await StartAsync());
+        Assert.False(Acp.IsShared(tab));
+        Assert.DoesNotContain(Acp.Lines(), line => line.Role == AgentRole.You);
+    }
+
+    [AvaloniaFact]
+    public async Task Chat_in_a_short_window_keeps_the_editor_and_the_next_panel_reachable()
+    {
+        _w.Width = 610;
+        _w.Height = 560;
+        var tab = Open("draft.txt", "a");
+        _w.ToggleAgentPanel(true);
+        var panel = _w.AgentPanelControl;
+        Assert.True(await StartAsync());
+        await Until(() => panel.Submit.IsVisible, "chat ready");
+        _w.ToggleOutput(true);
+        Settle();
+        _w.UpdateLayout();
+        var output = _w.OutputPanelControl;
+        Assert.True(panel.Bounds.Height > 100 && output.Bounds.Height > 60);
+        Assert.True(tab.Editor!.Bounds.Height > 30);
+        Assert.True(panel.TranslatePoint(new Point(0, panel.Bounds.Height), _w)!.Value.Y <= output.TranslatePoint(default, _w)!.Value.Y + 1);
+        _w.Width = 520;
+        _w.Height = 460;
+        panel.Input.Text = "draft";
+        Settle();
+        _w.UpdateLayout();
+        Assert.True(panel.Input.TranslatePoint(new Point(0, panel.Input.Bounds.Height), panel)!.Value.Y <= panel.Bounds.Height);
+        Assert.True(panel.Submit.TranslatePoint(new Point(0, panel.Submit.Bounds.Height), panel)!.Value.Y <= panel.Bounds.Height);
+        Assert.True(panel.Transcript.Bounds.Height >= 2 * panel.Transcript.FontSize + panel.Transcript.Padding.Top + panel.Transcript.Padding.Bottom);
+        Assert.True(panel.Transcript.TranslatePoint(new Point(0, panel.Transcript.Bounds.Height), panel)!.Value.Y <= panel.Input.TranslatePoint(default, panel)!.Value.Y);
+        _w.Height = 560;
+        _w.ToggleOutput(false);
+        Settle();
+        _w.UpdateLayout();
+        Assert.Equal(panel.Height, panel.Bounds.Height, 1);
+    }
+
     // ---- the conversation ----
 
     [AvaloniaFact]
@@ -124,7 +237,7 @@ public class AcpAppTests : IDisposable
         Assert.Contains(Loc.Get(K.AgentLineYou, ("text", "hello")), text);
         Assert.Contains(Loc.Get(K.AgentLineAgent, ("agent", "Fake agent"), ("text", "Hello world")), text);
         await UntilPanelHas(Loc.Get(K.AgentLineTool, ("title", "Looking around"), ("status", Loc.Get(K.AgentToolCompleted))));
-        Assert.Contains(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.AgentTurnDone, ("reason", "end_turn")))), text);
+        Assert.EndsWith(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.PanelReplyDone))), text);
         Assert.Equal(AgentState.Ready, Acp.State);
         Assert.Equal(string.Empty, _w.AgentInputBox.Text);
     }
@@ -141,7 +254,7 @@ public class AcpAppTests : IDisposable
         Assert.Equal(AgentState.Working, Acp.State);
         await RunAsync("nks.agent.cancel");
         await Until(() => _w.AgentTask.IsCompleted, "the turn to end");
-        await UntilPanelHas(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.AgentTurnDone, ("reason", "cancelled")))));
+        await UntilPanelHas(Loc.Get(K.AgentLineNote, ("text", Loc.Get(K.PanelReplyCancelled))));
         Assert.Equal(AgentState.Ready, Acp.State);
         await SayAsync("again");
         await UntilPanelHas("echo:again");
@@ -620,7 +733,7 @@ public class AcpAppTests : IDisposable
     {
         Open("a.txt", "x"); // the agent works in the folder of the open file
         var missing = new AcpAdapter("gone", "Gone agent", "textida-no-such-agent-xyz", ["--acp"], "1.2.3", "https://example.invalid/gone");
-        _w.AgentAdapters = [FakeAdapter(), missing];
+        _w.AgentAdapters = [missing, FakeAdapter()];
         await _app.Workbench.Commands.ExecuteAsync("nks.agent.start", new ShellContext(_w, forMenu: false));
         await OpenChoiceAsync(2, "the list");
         Assert.Equal(["Fake agent", "Gone agent"], _w.QuickResults.Select(r => r.Title));
@@ -634,7 +747,8 @@ public class AcpAppTests : IDisposable
         var asked = Assert.Single(_dialogs.Asked);
         Assert.Equal(Loc.Get(K.AgentStartTitle, ("agent", "Gone agent")), asked.Title);
         Assert.Contains("textida-no-such-agent-xyz", asked.Message);
-        Assert.Contains("was not found in PATH", asked.Message);
+        Assert.Contains("PATH", asked.Message);
+        Assert.Contains(asked.Buttons, b => b.Label == Loc.Get(K.PanelCopyGuide));
         Assert.Contains("https://example.invalid/gone", asked.Message);
         Assert.Equal(AgentState.None, Acp.State);
     }

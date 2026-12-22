@@ -41,7 +41,7 @@ internal sealed partial class MainWindow
         if (_hosts[PanelDock.Right].IsVisible) panes.Add((_hosts[PanelDock.Right], () => FocusSidePanel(PanelDock.Right)));
         if (_hosts[PanelDock.Bottom].IsVisible) panes.Add((_hosts[PanelDock.Bottom], () => FocusSidePanel(PanelDock.Bottom)));
         if (_previewPanel.IsVisible) panes.Add((_previewPanel, () => _previewScroll.Focus()));
-        if (_agentPanel.IsVisible) panes.Add((_agentPanel, () => _agentInput.Focus()));
+        if (_agentPanel.IsVisible) panes.Add((_agentPanel, () => _agentPanel.FocusPage()));
         if (_outputPanel.IsVisible) panes.Add((_outputPanel, () => _outputText.Focus()));
         if (_terminalPanel.IsVisible) panes.Add((_terminalPanel, () => _terminalView.Focus()));
         if (_find.IsVisible) panes.Add((_find, () => _find.FindBox.Focus()));

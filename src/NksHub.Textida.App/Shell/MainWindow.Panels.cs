@@ -20,6 +20,52 @@ namespace NksHub.Textida.App.Shell;
 /// </summary>
 internal sealed partial class MainWindow
 {
+    private Control BuildWorkspacePanels()
+    {
+        var panels = new[] { BuildOutputPanel(), BuildTerminalPanel(), BuildAgentPanel(), BuildPreviewPanel() };
+        var find = BuildFindBar();
+        var dock = new ReadingDockPanel();
+        dock.Children.Add(Dock(find, Avalonia.Controls.Dock.Bottom));
+        foreach (var panel in panels) dock.Children.Add(Dock(panel, Avalonia.Controls.Dock.Bottom));
+        dock.Children.Add(_body);
+        var workspace = new Panel { Children = { dock, BuildPalette() } };
+
+        void ResizePanels()
+        {
+            double space = Math.Max(0, dock.Bounds.Height - (find.IsVisible ? find.Bounds.Height : 0));
+            if (space <= 0) return;
+            // Keep the editor reachable, even when the terminal is running below the chat.
+            double available = space - Math.Min(140, space * 0.25);
+            double requested = panels.Where(p => p.IsVisible).Sum(p => p.Height);
+            double scale = AgentPanelOpen && requested > available ? available / requested : 1;
+            double chat = _agentPanel.Height * scale;
+            if (scale < 1 && requested > _agentPanel.Height)
+            {
+                // Keep the last reply and its status in view together above the draft.
+                chat = Math.Max(chat, Math.Min(180, available * 0.72));
+                scale = (available - chat) / (requested - _agentPanel.Height);
+            }
+            foreach (var panel in panels)
+                panel.MaxHeight = scale < 1 && panel.IsVisible
+                    ? Math.Floor(panel == _agentPanel ? chat : panel.Height * scale)
+                    : double.PositiveInfinity;
+        }
+
+        dock.SizeChanged += (_, e) =>
+        {
+            _palette.Width = Math.Min(640, Math.Max(0, e.NewSize.Width - 16));
+            _paletteList.MaxHeight = Math.Clamp(e.NewSize.Height - 90, 60, 380);
+            ResizePanels();
+        };
+        find.SizeChanged += (_, _) => ResizePanels();
+        foreach (var child in panels.Append(find))
+            child.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == IsVisibleProperty || e.Property == HeightProperty) ResizePanels();
+            };
+        return workspace;
+    }
+
     private static readonly FontFamily OutputFont = new("Cascadia Mono, Consolas, Menlo, monospace");
 
     private readonly Border _outputPanel = new() { IsVisible = false, Height = 200 };

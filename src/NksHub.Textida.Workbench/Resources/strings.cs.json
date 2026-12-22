@@ -746,7 +746,7 @@
   "cmd.agent.start": "Spustit agenta...",
   "cmd.agent.panel": "Panel agenta",
   "cmd.agent.shareTab": "Sdílet kartu s agentem",
-  "cmd.agent.cancel": "Zrušit tah agenta",
+  "cmd.agent.cancel": "Přerušit odpověď agenta",
   "cmd.agent.stop": "Zastavit agenta",
   "cmd.agent.hooks": "Upravit hooky agenta...",
   "cmd.agent.transcript": "Otevřít přepis agenta...",

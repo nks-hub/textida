@@ -746,7 +746,7 @@
   "cmd.agent.start": "启动智能体...",
   "cmd.agent.panel": "智能体面板",
   "cmd.agent.shareTab": "与智能体共享此标签页",
-  "cmd.agent.cancel": "取消智能体的本轮操作",
+  "cmd.agent.cancel": "停止智能体回复",
   "cmd.agent.stop": "停止智能体",
   "cmd.agent.hooks": "编辑智能体钩子...",
   "cmd.agent.transcript": "打开智能体对话记录...",

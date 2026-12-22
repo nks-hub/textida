@@ -62,6 +62,7 @@ internal sealed partial class MainWindow
             [new DialogButton(Loc.Get(K.AgentAskSend), IsDefault: true), new DialogButton(Loc.Get(K.DialogCancel), IsCancel: true)], details, "tools.agent");
         if (await _app.Dialogs.ChooseAsync(this, confirm) != 0) return;
 
+        _agentPanel.Permissions.IsChecked = false;
         ToggleAgentPanel(true);
         if (!await acp.AskRangeAsync(this, tab, text, start, end, AskMessage(path, firstLine, lastLine, asked.Trim(), selected)))
             SetStatusMessage(Loc.Get(K.AgentAskNeedAgent));

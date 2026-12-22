@@ -219,6 +219,7 @@ internal sealed partial class MainWindow
     {
         _fileTree?.Dispose();
         _fileTree = tree;
+        if (AgentPanelOpen) OnAgentChanged();
         _gitFiles = [];
         tree.ShowHidden = ShowHiddenFiles;
         _showExcluded.IsChecked = false;

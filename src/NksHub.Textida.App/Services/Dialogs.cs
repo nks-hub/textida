@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -126,7 +128,12 @@ internal sealed partial class AvaloniaDialogs : IDialogs
         panel.Children.Add(new TextBlock { Text = request.Message, TextWrapping = TextWrapping.Wrap });
         if (request.Details is { Count: > 0 } details)
         {
-            var list = new ListBox { ItemsSource = details, MaxHeight = 220, Background = Brushes.Transparent };
+            var list = new ListBox
+            {
+                ItemsSource = details, MaxHeight = 220, Background = Brushes.Transparent,
+                ItemTemplate = new FuncDataTemplate<string>((text, _) => new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }),
+            };
+            ScrollViewer.SetHorizontalScrollBarVisibility(list, ScrollBarVisibility.Disabled);
             AutomationProperties.SetName(list, request.Title);
             panel.Children.Add(list);
         }

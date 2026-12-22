@@ -120,6 +120,7 @@ internal sealed partial class MainWindow
     {
         _fileTree?.Dispose();
         _fileTree = null;
+        if (AgentPanelOpen) OnAgentChanged();
         StopFolderReview();
         InvalidateWorkspaceIndex();
     }

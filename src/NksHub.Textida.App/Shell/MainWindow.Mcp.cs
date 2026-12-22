@@ -52,6 +52,11 @@ internal sealed partial class MainWindow
 
     internal CommandOutcome ToggleIdeBridge()
     {
+        if (!_app.Plugins.Mcp.IdeEnabled(this))
+        {
+            if (!AgentPanelOpen) ToggleAgentPanel(true);
+            SelectAgentPage(AgentPage.Bridge);
+        }
         McpTask = ToggleIdeBridgeAsync();
         return CommandOutcome.Handled;
     }
@@ -80,7 +85,6 @@ internal sealed partial class MainWindow
             SetStatusMessage(Loc.Get(K.IdeFailed, ("reason", e.Message)));
             return;
         }
-        RefreshIdeItem();
         SetStatusMessage(Loc.Get(K.IdeOnStatus, ("port", mcp.IdeOf(this)!.Port)));
     }
 
@@ -175,7 +179,9 @@ internal sealed partial class MainWindow
 
     private void OnIdeChanged(MainWindow window)
     {
-        if (ReferenceEquals(window, this)) RefreshIdeItem();
+        if (!ReferenceEquals(window, this)) return;
+        RefreshIdeItem();
+        if (AgentPanelOpen) OnAgentChanged();
     }
 
     private void OnIdeIncompatible(MainWindow window, string reason)
@@ -190,7 +196,7 @@ internal sealed partial class MainWindow
         var bridge = _app.Plugins.Mcp.IdeOf(this);
         _ideItem.IsVisible = bridge is not null;
         if (bridge is null) return;
-        var agents = bridge.Agents;
+        var agents = bridge.ReadyAgents;
         string text = agents.Count == 0 ? Loc.Get(K.IdeStatusWaiting) : Loc.Get(K.IdeStatusConnected, ("agent", string.Join(", ", agents.Select(IdeAgentName))));
         string tip = Loc.Get(K.IdeStatusTip, ("port", bridge.Port));
         _ideItem.Content = text;
@@ -211,6 +217,8 @@ internal sealed partial class MainWindow
         var mcp = _app.Plugins.Mcp;
         if (!mcp.Enabled)
         {
+            if (!AgentPanelOpen) ToggleAgentPanel(true);
+            SelectAgentPage(AgentPage.Mcp);
             SetStatusMessage(Loc.Get(K.McpShareNeedServer));
             return;
         }
@@ -256,6 +264,8 @@ internal sealed partial class MainWindow
         var mcp = _app.Plugins.Mcp;
         if (!mcp.Enabled)
         {
+            if (!AgentPanelOpen) ToggleAgentPanel(true);
+            SelectAgentPage(AgentPage.Mcp);
             SetStatusMessage(Loc.Get(K.McpShareNeedServer));
             return;
         }
