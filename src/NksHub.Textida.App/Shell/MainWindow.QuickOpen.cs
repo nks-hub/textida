@@ -234,7 +234,7 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>A preview or a list shows the values of a secrets file as the placeholder, whatever the tab does; the palette is no place to show them.</summary>
-    private static string HideSecrets(string? path, string text) => SecretValues.IsSecretFile(path) ? SecretValues.Mask(text, SecretValues.Find(text)) : text;
+    private static string HideSecrets(string? path, string text) => SecretValues.IsSecretFile(path) ? SecretValues.Mask(text, SecretValues.FindInFile(text)) : text;
 
     private static string FirstLines(string text)
     {

@@ -190,7 +190,7 @@ public abstract class DocumentTextSurface : ITextAutomationSurface, IDisposable
         if (MaskSecrets)
         {
             var revealed = RevealedSecret;
-            _masked = SecretValues.Find(real).Where(s => s != revealed).ToList();
+            _masked = SecretValues.FindInFile(real).Where(s => s != revealed).ToList();
         }
         if (_masked.Count == 0)
         {

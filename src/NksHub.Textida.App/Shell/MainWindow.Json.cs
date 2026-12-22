@@ -16,7 +16,7 @@ internal sealed partial class MainWindow
     private string _lastJsonKey = "";
 
     internal JsonPrettyView? ActiveJson => Active is { JsonShown: true } tab ? tab.Json : null;
-    internal bool CanShowJsonPretty => Active is { Custom: null, Hex: null } tab && !tab.Doc.IsResults && !tab.Doc.IsHex;
+    internal bool CanShowJsonPretty => Active is { Custom: null, Hex: null } tab && !tab.Doc.IsResults && !tab.Doc.IsHex && (tab.JsonShown || !tab.SecretsHidden); // the formatted text would show the hidden values
     internal bool CanReadJsonStructure => Active is { } tab && JsonOutline.Supports(tab.Doc.Doc.Codec)
         && (!tab.JsonShown || tab.Json?.SourceCodec == tab.Doc.Doc.Codec);
 

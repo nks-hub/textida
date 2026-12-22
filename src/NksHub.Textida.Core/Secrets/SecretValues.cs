@@ -73,44 +73,104 @@ public static class SecretValues
         while (i < text.Length)
         {
             int lineEnd = LineEnd(text, i);
-            int p = i;
-            while (p < lineEnd && Blank(text[p])) p++;
-            if (p >= lineEnd || text[p] == '#') { i = NextLine(text, lineEnd); continue; }
-            if (text[p..lineEnd].StartsWith("export", StringComparison.Ordinal) && p + 6 < lineEnd && Blank(text[p + 6]))
-            {
-                p += 6;
-                while (p < lineEnd && Blank(text[p])) p++;
-            }
-            int eq = text[p..lineEnd].IndexOf('=');
-            if (eq < 0) { i = NextLine(text, lineEnd); continue; }
-            int start = p + eq + 1;
-            while (start < lineEnd && Blank(text[start])) start++;
-            int end;
-            if (start < lineEnd && text[start] is '"' or '\'' or '`')
-            {
-                char quote = text[start];
-                int k = start + 1;
-                while (k < text.Length && text[k] != quote) k += quote == '"' && text[k] == '\\' && k + 1 < text.Length ? 2 : 1;
-                end = k < text.Length ? k + 1 : text.Length;
-            }
-            else
-            {
-                end = start;
-                for (int k = start; k < lineEnd; k++)
-                {
-                    if (text[k] == '#' && k > start && Blank(text[k - 1])) break;
-                    if (!Blank(text[k])) end = k + 1;
-                }
-            }
-            if (end > start) spans.Add(new SecretSpan(start, end - start));
-            i = NextLine(text, LineEnd(text, end));
+            int p = SkipBlanks(text, i, lineEnd);
+            int eq = p >= lineEnd || text[p] == '#' ? -1 : text[p..lineEnd].IndexOf('=');
+            i = eq < 0 ? NextLine(text, lineEnd) : AddValue(text, p + eq + 1, lineEnd, spans);
         }
         return spans;
     }
 
     /// <summary>
+    /// What is hidden in a secrets file. Next to the values <see cref="Find"/> returns, a line that is neither a variable nor a comment is hidden whole, and in a file that does not start
+    /// with a variable (<c>.env.json</c>, <c>.env.yaml</c>) every line is, because nothing tells there which part of a line is the secret.
+    /// </summary>
+    /// <param name="typedAt">An offset in the line the user is typing: a name there that has no <c>=</c> yet is not hidden. Negative for none.</param>
+    public static List<SecretSpan> FindInFile(ReadOnlySpan<char> text, int typedAt = -1)
+    {
+        var spans = new List<SecretSpan>();
+        bool variables = StartsWithVariable(text, typedAt);
+        int i = 0;
+        while (i < text.Length)
+        {
+            int lineEnd = LineEnd(text, i);
+            int p = SkipBlanks(text, i, lineEnd);
+            if (p >= lineEnd || (variables && text[p] == '#') || IsTypedName(text[p..lineEnd], i, lineEnd, typedAt)) i = NextLine(text, lineEnd);
+            else if (variables && VariableLength(text[p..lineEnd]) is > 0 and var name) i = AddValue(text, p + name, lineEnd, spans);
+            else
+            {
+                spans.Add(new SecretSpan(p, text[p..lineEnd].TrimEnd(" \t").Length));
+                i = NextLine(text, lineEnd);
+            }
+        }
+        return spans;
+    }
+
+    private static bool StartsWithVariable(ReadOnlySpan<char> text, int typedAt)
+    {
+        for (int i = 0; i < text.Length;)
+        {
+            int lineEnd = LineEnd(text, i);
+            int p = SkipBlanks(text, i, lineEnd);
+            if (p < lineEnd && text[p] != '#' && !IsTypedName(text[p..lineEnd], i, lineEnd, typedAt)) return VariableLength(text[p..lineEnd]) > 0;
+            i = NextLine(text, lineEnd);
+        }
+        return true;
+    }
+
+    private static bool IsTypedName(ReadOnlySpan<char> line, int lineStart, int lineEnd, int typedAt) =>
+        typedAt >= lineStart && typedAt <= lineEnd && NameLength(line) == line.TrimEnd(" \t").Length;
+
+    /// <summary>The length of <c>KEY=</c> or <c>export KEY=</c> at the start of a line; 0 when it does not start with a variable.</summary>
+    private static int VariableLength(ReadOnlySpan<char> line)
+    {
+        int p = NameLength(line);
+        if (p == 0) return 0;
+        p = SkipBlanks(line, p, line.Length);
+        return p < line.Length && line[p] == '=' ? p + 1 : 0;
+    }
+
+    private static int NameLength(ReadOnlySpan<char> line)
+    {
+        int start = line.StartsWith("export", StringComparison.Ordinal) && line.Length > 6 && Blank(line[6]) ? SkipBlanks(line, 6, line.Length) : 0;
+        int p = start;
+        while (p < line.Length && (char.IsAsciiLetterOrDigit(line[p]) || line[p] is '_' or '.' or '-')) p++;
+        return p > start ? p : 0;
+    }
+
+    private static int SkipBlanks(ReadOnlySpan<char> text, int from, int end)
+    {
+        while (from < end && Blank(text[from])) from++;
+        return from;
+    }
+
+    /// <summary>Adds the value that starts after the <c>=</c> at <paramref name="start"/>, if there is one, and returns the start of the line after it.</summary>
+    private static int AddValue(ReadOnlySpan<char> text, int start, int lineEnd, List<SecretSpan> spans)
+    {
+        start = SkipBlanks(text, start, lineEnd);
+        int end;
+        if (start < lineEnd && text[start] is '"' or '\'' or '`')
+        {
+            char quote = text[start];
+            int k = start + 1;
+            while (k < text.Length && text[k] != quote) k += quote == '"' && text[k] == '\\' && k + 1 < text.Length ? 2 : 1;
+            end = k < text.Length ? k + 1 : text.Length;
+        }
+        else
+        {
+            end = start;
+            for (int k = start; k < lineEnd; k++)
+            {
+                if (text[k] == '#' && k > start && Blank(text[k - 1])) break;
+                if (!Blank(text[k])) end = k + 1;
+            }
+        }
+        if (end > start) spans.Add(new SecretSpan(start, end - start));
+        return NextLine(text, LineEnd(text, end));
+    }
+
+    /// <summary>
     /// <paramref name="text"/> is the part of the whole text that starts at <paramref name="offset"/>; every part of a secret that lies in it becomes one
-    /// <see cref="Placeholder"/>. <paramref name="spans"/> are sorted, as <see cref="Find"/> returns them.
+    /// <see cref="Placeholder"/>. <paramref name="spans"/> are sorted, as <see cref="FindInFile"/> returns them.
     /// </summary>
     public static string Mask(string text, IReadOnlyList<SecretSpan> spans, int offset = 0)
     {
@@ -132,14 +192,13 @@ public static class SecretValues
 
     /// <summary>
     /// A single line of a secrets file seen without the text around it (a list of recent edits): the value of a variable is hidden, a comment and a blank line stay,
-    /// and a line without <c>=</c> may be the rest of a value that spans lines, so it is hidden whole.
+    /// and any other line may be the rest of a value that spans lines, so it is hidden whole.
     /// </summary>
     public static string MaskLine(string line)
     {
         var trimmed = line.AsSpan().TrimStart();
         if (trimmed.IsEmpty || trimmed[0] == '#') return line;
-        var spans = Find(line);
-        return spans.Count > 0 ? Mask(line, spans) : line.Contains('=') ? line : Placeholder;
+        return Mask(line, FindInFile(line));
     }
 
     /// <summary>The first span that contains <paramref name="offset"/>, or null.</summary>
@@ -168,7 +227,7 @@ public static class SecretValues
     public static List<ByteRange> ByteRanges(DocumentSnapshot snapshot, int bomLength)
     {
         var decoded = snapshot.Codec.WithBom(false).Decode(snapshot.ReadBytes(new ByteRange(bomLength, snapshot.ByteLength)));
-        return [.. Find(decoded.Text).Select(s => new ByteRange(bomLength + decoded.ByteOffsetOf(s.Start), bomLength + decoded.ByteOffsetOf(s.End)))];
+        return [.. FindInFile(decoded.Text).Select(s => new ByteRange(bomLength + decoded.ByteOffsetOf(s.Start), bomLength + decoded.ByteOffsetOf(s.End)))];
     }
 
     /// <summary>

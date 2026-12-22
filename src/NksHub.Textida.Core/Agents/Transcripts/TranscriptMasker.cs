@@ -71,9 +71,19 @@ public sealed class TranscriptMasker(int minValueLength)
     public string MaskSecretFile(string text)
     {
         var spans = SecretValues.Find(text);
-        if (spans.Count == 0) return Mask(text);
         foreach (var span in spans) Learn(ValueOf(text, span));
-        return Mask(SecretValues.Mask(text, spans));
+        return Mask(string.Join('\n', SecretValues.Mask(text, spans).Split('\n').Select(MaskLine)));
+    }
+
+    /// <summary>A line that is no variable (JSON, YAML, the rest of a value) is hidden whole, after the line number a tool puts before it.</summary>
+    private static string MaskLine(string line)
+    {
+        int text = 0;
+        while (text < line.Length && (line[text] == ' ' || char.IsAsciiDigit(line[text]))) text++;
+        if (text >= line.Length || line[text] is not ('\t' or '→' or ':') || text == 0) text = 0;
+        else text++;
+        string rest = line[text..].TrimEnd('\r');
+        return line[..text] + SecretValues.MaskLine(rest) + line[(text + rest.Length)..];
     }
 
     /// <summary>Hides every learned value in <paramref name="text"/>; JSON text is masked the same way, the escaped form of a value is learned with the value.</summary>

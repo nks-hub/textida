@@ -57,7 +57,7 @@ internal sealed partial class EditorSurface
         var version = Document.Version;
         if (_secretVersion is null || !version.BelongsToSameDocumentAs(_secretVersion) || version.CompareAge(_secretVersion) != 0)
         {
-            _secretSpans = SecretValues.Find(Document.Text);
+            _secretSpans = SecretValues.FindInFile(Document.Text, _secretVersion is null ? -1 : CaretOffset); // after an edit the caret is where the user types
             _secretVersion = version;
         }
         return _secretSpans;

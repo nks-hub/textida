@@ -288,7 +288,7 @@ internal static class ContentScanner
         int lastChar = 0, cursor = 0;
         long lastByte = baseOffset + skip, lines = st.LinesBefore;
         long seen = 0;
-        var secrets = st.MaskSecrets ? SecretValues.Find(text) : null;
+        var secrets = st.MaskSecrets ? SecretValues.FindInFile(text) : null;
         foreach (var m in q.Regex.EnumerateMatches(text))
         {
             if ((m.Length == 0 && !s.IncludeEmpty) || SplitsPair(text, m.Index) || SplitsPair(text, m.Index + m.Length)) continue;

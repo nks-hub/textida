@@ -4,7 +4,7 @@ using NksHub.Textida.Core.Secrets;
 namespace NksHub.Textida.AvaloniaEditAdapter;
 
 /// <summary>
-/// Draws <see cref="SecretValues.Placeholder"/> in place of every secret of the document (see <see cref="SecretValues.Find"/>). Only the picture changes:
+/// Draws <see cref="SecretValues.Placeholder"/> in place of every secret of the document (see <see cref="SecretValues.FindInFile"/>). Only the picture changes:
 /// the text, the offsets and the bytes stay, so saving, searching and editing behave as without it. A secret that spans lines is drawn as one placeholder per line.
 /// </summary>
 /// <param name="spans">The secrets in order of position, or null while nothing is hidden. Read for every visual line that is built.</param>

@@ -253,6 +253,15 @@ public class TranscriptTests
     }
 
     [Fact]
+    public void A_secrets_file_of_another_format_is_hidden_line_by_line_behind_the_line_numbers()
+    {
+        var masker = new TranscriptMasker(6);
+        Assert.Equal("1\t••••\n2\t  ••••\n3\t••••", masker.MaskSecretFile("1\t{\n2\t  \"password\": \"hunter2\"\n3\t}"));
+        Assert.Equal("     1→K=••••\n     2→# note", masker.MaskSecretFile("     1→K=hunter2\n     2→# note"));
+        Assert.Equal("••••\r\n", masker.MaskSecretFile("password: a=b\r\n"));
+    }
+
+    [Fact]
     public void The_raw_line_the_title_and_the_results_of_a_search_never_show_the_value()
     {
         using var file = Write(Session);

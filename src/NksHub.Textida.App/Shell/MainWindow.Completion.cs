@@ -45,7 +45,7 @@ internal sealed partial class MainWindow
             if (other.IsSecretFile && !(current && other.SecretsRevealed))
             {
                 string text = other.Document.Text;
-                var spans = SecretValues.Find(text);
+                var spans = SecretValues.FindInFile(text);
                 if (current && SecretValues.SpanAt(spans, caret) is not null) return null;
                 text = SecretValues.Mask(text, spans);
                 sources.Add(new CompletionSource(text));

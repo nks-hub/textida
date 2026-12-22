@@ -149,6 +149,33 @@ public class SecretValuesTests
         Assert.Equal("••••", SecretValues.MaskLine("lines hunter2\""));
     }
 
+    private static string Hidden(string text, int typedAt = -1) => SecretValues.Mask(text, SecretValues.FindInFile(text, typedAt));
+
+    [Fact]
+    public void A_line_of_a_variable_file_that_is_no_variable_is_hidden_whole()
+    {
+        Assert.Equal("# note\nK=••••\n••••\n\nexport L = ••••\n", Hidden("# note\nK=v # trailing\nhunter2\n\nexport L = 'x'\n").Replace(" # trailing", ""));
+        Assert.Equal("K=••••\n  ••••\n", Hidden("K=v\n  token: abc=def\n"));
+        Assert.Equal("# only\n# notes\n", Hidden("# only\n# notes\n"));
+        Assert.Equal("EMPTY=\nK=••••", Hidden("EMPTY=\nK=v"));
+    }
+
+    [Theory]
+    [InlineData("{\n  \"password\": \"hunter2\"\n}\n", "••••\n  ••••\n••••\n")]
+    [InlineData("{ \"url\": \"a?b=hunter2\" }", "••••")]
+    [InlineData("# old: hunter2\npassword: hunter2\r\nother: a=b\r\n", "••••\n••••\r\n••••\r\n")]
+    [InlineData("[db]\npassword=hunter2\n", "••••\n••••\n")]
+    public void A_secrets_file_that_does_not_hold_variables_is_hidden_line_by_line(string text, string shown) => Assert.Equal(shown, Hidden(text));
+
+    [Fact]
+    public void A_name_that_is_being_typed_stays_readable_until_it_has_a_value()
+    {
+        Assert.Equal("# db\nDB_HO", Hidden("# db\nDB_HO", typedAt: 10));
+        Assert.Equal("A=••••\nexport DB\nB=••••", Hidden("A=1\nexport DB\nB=2", typedAt: 13));
+        Assert.Equal("A=••••\n••••\nDB", Hidden("A=1\nhunter2\nDB", typedAt: 14)); // only in the line of the caret
+        Assert.Equal("••••", Hidden("password: x", typedAt: 11));
+    }
+
     [Fact]
     public void Overlap_counts_a_touch_but_not_the_boundary_of_a_value()
     {
