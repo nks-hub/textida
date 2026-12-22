@@ -2,13 +2,15 @@
 
 The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15, the macOS app has a Developer ID signature and Apple notarization.
 
-## [Unreleased]
+## [0.1.21] - 2026-12-22
 
+- The Agent Panel has separate tabs for a chat in the editor, for sharing over MCP and for Claude Code in a terminal. In Chat, open a folder and choose an agent. Your draft stays unsent until you press Enter; Shift+Enter inserts a line break. **Stop response** ends the current answer.
 - Values in `.env` files written as JSON or YAML, such as `.env.json`, stay hidden from an assistant, in the editor and in agent transcripts. A selection shared from such a file stays hidden too, even when it starts in the middle of a value.
 - Sharing with an assistant ends when you close the window of the tab, or when a decompiled .NET assembly is switched to its bytes. You can stop sharing a tab in any view.
 - In a split editor, Git and other plugin commands work with the view you ran them in. Underlined errors appear in every view.
 - A tab dragged to another window belongs to that window. Closing the first window no longer affects it.
 - An assistant searching shared tabs learns which ones could not be searched and why. A truncated byte search returns the `next` offset, and a failed plugin tool returns the reason.
+- If a file is reloaded while a plugin prepares a preview of its changes, the outdated preview is refused. Before, accepting it could damage the new text.
 - Textida no longer asks again in the background to reveal hidden values after you refuse.
 
 ## [0.1.20] - 2026-12-20
