@@ -98,6 +98,9 @@ internal sealed class OpenDocument : IDisposable
         LogLevelsChanged?.Invoke();
     }
 
+    /// <summary>The view the user was in last; the first one when none was active yet.</summary>
+    public DocTab? LastView => Views.MaxBy(v => v.ActivatedAt);
+
     /// <summary>How the encoding was chosen when the file was read; null for new documents and after an explicit choice.</summary>
     public EncodingGuess? Guess { get; private set; }
     public Guid? JournalId { get; set; }
@@ -236,6 +239,9 @@ internal sealed class OpenDocument : IDisposable
         od.TitleOverride = () => od.Mode == ViewMode.Decompiled ? Loc.Get(K.AssemblyTitle, ("name", name)) : name;
         return od;
     }
+
+    /// <summary>The document on screen and, for an assembly, the one behind its other modes.</summary>
+    internal IEnumerable<Document> Documents => new[] { _doc, _assemblySource, _assemblyBytes }.OfType<Document>().Distinct();
 
     private void ChooseAssemblyMode(ViewMode mode)
     {

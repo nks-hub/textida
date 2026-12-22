@@ -27,7 +27,7 @@ internal sealed partial class PluginServices
     /// <summary>The status bar is drawn for this tab: once the caret has rested, asks for the key path under it, when the tab is a YAML or JSON text. Any other tab clears it.</summary>
     public void TrackKeyPath(MainWindow window, DocTab? tab)
     {
-        if (tab is not { Surface: not null } || KeySyntax(tab.Doc.Language.Id) is null)
+        if (tab is not { Surface: not null, IsSecretFile: false } || KeySyntax(tab.Doc.Language.Id) is null)
         {
             _keyPathWanted = null;
             ShowKeyPath(null);
@@ -40,6 +40,7 @@ internal sealed partial class PluginServices
             _keyPathTimer.Tick += (_, _) =>
             {
                 _keyPathTimer.Stop();
+                if (_keyPathWanted is { Tab.Closed.Task.IsCompleted: true }) _keyPathWanted = null;
                 if (_keyPathWanted is { } wanted) _ = QueryKeyPathAsync(wanted.Window, wanted.Tab, background: true);
             };
         }

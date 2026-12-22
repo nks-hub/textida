@@ -45,6 +45,15 @@ internal sealed partial class PluginServices
         return node.ToJsonString();
     }
 
+    private string _mcpToolsTold = "";
+
+    /// <summary>Tells the connected assistants when the tools on offer are no longer the ones they were told about: a plugin came, went, changed or got or lost the permission.</summary>
+    internal void McpToolsMayHaveChanged()
+    {
+        string now = string.Join('\n', McpPluginTools().Select(t => $"{t.Name} {t.Title} {t.Description} {t.InputSchema} {t.ReadOnly}"));
+        if (Interlocked.Exchange(ref _mcpToolsTold, now) != now) Mcp.Server.ClientsChanged();
+    }
+
     private async Task<string> RunMcpToolAsync(DeclaredMcpTool declared, JsonElement arguments, CancellationToken cancellation)
     {
         string plugin = declared.PluginId, command = declared.Tool.Command;
@@ -66,8 +75,10 @@ internal sealed partial class PluginServices
         {
             if (document is { } shared)
             {
-                if (!Mcp.IsSharedDocument(shared) || TabOf(shared) is not var (window, tab)) throw new McpToolRefusedException("This document is not shared with the assistant.");
-                var outcome = await Dispatcher.UIThread.InvokeAsync(() => ExecuteAsync(window, tab, plugin, "onCommand:" + command, declared.PluginName, command, ",\"arguments\":" + argumentsJson)).ConfigureAwait(false);
+                var outcome = await Dispatcher.UIThread.InvokeAsync(() => Mcp.IsSharedDocument(shared) && TabOf(shared) is var (window, tab)
+                    ? ExecuteAsync(window, tab, plugin, "onCommand:" + command, declared.PluginName, command, ",\"arguments\":" + argumentsJson, keepHidden: !Permissions.IsGranted(McpServer.ClientId, DocumentPermissions.SecretsReveal, GrantScope.OfDocument(shared)))
+                    : throw new McpToolRefusedException("This document is not shared with the assistant.")).ConfigureAwait(false);
+                if (outcome.Failure is { } reason) throw Failed(reason);
                 return outcome.Started ? outcome.Result.GetRawText() : throw new McpToolRefusedException("The plugin could not run the command on this document now (it is busy there, or it did not start).");
             }
             await _host.ActivateAsync("onCommand:" + command).ConfigureAwait(false);
@@ -77,7 +88,9 @@ internal sealed partial class PluginServices
         }
         catch (Exception e) when (e is PluginCrashedException or PluginHandshakeException or PluginUnavailableException or RpcException)
         {
-            throw new McpToolRefusedException($"The plugin '{declared.PluginName}' could not run the command: {e.Message}");
+            throw Failed(e.Message);
         }
+
+        McpToolRefusedException Failed(string reason) => new($"The plugin '{declared.PluginName}' could not run the command: {reason}");
     }
 }

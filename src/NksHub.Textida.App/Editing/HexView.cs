@@ -493,6 +493,8 @@ internal sealed partial class HexView : Grid
         RaiseViewChanged();
     }
 
+    internal SelectionSet ByteSelections() => SelectionSet.Single(new TextSelection(Editor.Anchor, Editor.Caret));
+
     /// <summary>Selects a range with the caret at its end and shows it.</summary>
     public void Select(long anchor, long caret)
     {

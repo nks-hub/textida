@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using NksHub.Textida.App.Services;
 using NksHub.Textida.App.Shell;
+using NksHub.Textida.Core.Documents;
 using NksHub.Textida.App.Text;
 using NksHub.Textida.AvaloniaEditAdapter;
 using NksHub.Textida.Workbench.Commands;
@@ -108,6 +109,38 @@ public class EmmetAppTests : IDisposable
         _w.Undo();
         Assert.Equal("<body>\n  ul>li*3", Text(tab));
         Assert.False(tab.Editor.InSnippet);
+    }
+
+    [AvaloniaFact]
+    public async Task In_a_split_editor_Tab_puts_the_caret_and_the_stops_into_the_view_it_was_pressed_in()
+    {
+        var left = Open("s.html", "ul>li*3", caret: 0);
+        var right = _w.SplitView()!;
+        _w.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        _w.SelectTab(right);
+        right.Editor!.TextArea.Focus();
+        right.Editor.CaretOffset = right.Editor.Document.TextLength;
+
+        await TabAsync();
+
+        Assert.True(right.Editor.InSnippet);
+        Assert.False(left.Editor!.InSnippet);
+        Assert.Equal(ItemCarets(right)[0], right.Editor.CaretOffset);
+    }
+
+    [AvaloniaFact]
+    public async Task Tab_does_not_indent_after_a_plugin_that_used_the_key_but_answered_too_late()
+    {
+        var tab = Open("late.html", "plain words ");
+        var run = _app.Workbench.Commands.ExecuteAsync("nks.edit.tab", new ShellContext(_w, forMenu: false)).AsTask();
+        Assert.False(run.IsCompleted);
+        var document = tab.Doc.Doc;
+        Assert.True(document.Apply([new ByteEdit(new ByteRange(document.ByteLength, document.ByteLength), "expanded"u8.ToArray())], new EditOptions { BaseRevision = document.Revision, Source = "plugin:late" }).Applied);
+
+        await Until(() => run.IsCompleted, "the Tab command");
+
+        Assert.Equal("plain words expanded", Text(tab));
     }
 
     [AvaloniaFact]

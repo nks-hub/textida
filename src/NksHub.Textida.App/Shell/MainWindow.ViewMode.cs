@@ -273,7 +273,7 @@ internal sealed partial class MainWindow
         var (anchor, caret) = CaptureOffsets(from);
         double? top = TopLineOf(from);
         bool switchSource = od.Mode == ViewMode.Decompiled || mode == ViewMode.Decompiled;
-        var slots = views.Select(v => (Group: v.Group!, Index: v.Group!.Tabs.ToList().IndexOf(v), Active: v == Active, Source: v == from, v.IsPinned)).ToList();
+        var slots = views.Select(v => (Group: v.Group!, Index: v.Group!.Tabs.ToList().IndexOf(v), Active: v == Active, Source: v == from, v.IsPinned, v.ActivatedAt)).ToList();
         foreach (var v in views)
         {
             v.Group!.Remove(v);
@@ -284,6 +284,7 @@ internal sealed partial class MainWindow
         Core.TypingTrace.End("hex.switch.close", t);
         t = Core.TypingTrace.Begin();
         Exception? failure = null;
+        if (switchSource) _app.Plugins.EndShares(od.Doc); // the tab is about to show another document, which the user has not shared
         try
         {
             od.ChooseMode(mode);
@@ -302,7 +303,7 @@ internal sealed partial class MainWindow
         Core.TypingTrace.End("hex.switch.enter", t);
         t = Core.TypingTrace.Begin();
         DocTab? activeTab = null, source = null;
-        foreach (var slot in slots)
+        foreach (var slot in slots.OrderBy(s => s.ActivatedAt)) // each new view becomes active, so the one used last comes last
         {
             var fresh = AddView(od, slot.Group, slot.Index, slot.IsPinned);
             if (slot.Active) activeTab = fresh;

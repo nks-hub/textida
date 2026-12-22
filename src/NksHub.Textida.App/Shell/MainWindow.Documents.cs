@@ -307,13 +307,19 @@ internal sealed partial class MainWindow
             if (untrack) _app.Journal.Untrack(od);
             _docs.Remove(od);
             od.Closed.TrySetResult();
-            _app.Plugins.Forget(od.Doc);
+            ForgetInPlugins(od);
             od.Dispose();
         }
         RemoveGroupIfEmpty(group);
         if (!_groups.Contains(_activeGroup)) _activeGroup = _groups[0];
         OnActiveTabChanged();
         _app.SessionChanged();
+    }
+
+    /// <summary>Plugins, assistants and agents stop seeing the document. Before it is disposed.</summary>
+    private void ForgetInPlugins(OpenDocument od)
+    {
+        foreach (var document in od.Documents) _app.Plugins.Forget(document);
     }
 
     public async Task<bool> CloseOthersAsync(DocTab keep)
@@ -345,6 +351,23 @@ internal sealed partial class MainWindow
         MoveTab(tab, target, target.Tabs.Count);
     }
 
+    /// <summary>A tab was dropped on a group of this window. One from another window brings its document along.</summary>
+    private void TakeDroppedTab(DocTab tab, TabGroup target, int index)
+    {
+        if (_docs.Contains(tab.Doc))
+        {
+            MoveTab(tab, target, index);
+            return;
+        }
+        if (_app.Windows.FirstOrDefault(w => w._docs.Contains(tab.Doc)) is not { } owner) return; // closed while it was dragged
+        if (!owner.CanHandOver(tab) || tab.Path is { } path && Tabs.Any(t => string.Equals(t.Path, path, PathComparison)))
+        {
+            SetStatusMessage(Loc.Get(K.StatusMoveToWindowRefused, ("title", tab.Title)));
+            return;
+        }
+        MoveTab(owner.HandOver(tab, this), target, index);
+    }
+
     public void MoveTab(DocTab tab, TabGroup target, int index)
     {
         KeepTab(tab);
@@ -372,14 +395,16 @@ internal sealed partial class MainWindow
     /// <summary>The document is a file or a new text shown as it is: not the results, a comparison, a fragment, a plugin's view, nor a file that came through a converter or a plugin source.</summary>
     private static bool IsPlainDocument(OpenDocument od) => od is { IsResults: false, IsVirtual: false, TitleOverride: null, Converted: null, Source: null };
 
+    /// <summary>True for a tab <see cref="CanHandOver"/> allows whose document is not the only one here (the new window would only replace this one).</summary>
+    internal bool CanMoveToNewWindow(DocTab tab) => _docs.Count > 1 && CanHandOver(tab);
+
     /// <summary>
-    /// True when the document of the tab can go to a new window as it is: a plain document that is not being saved or sent to its server, that no comparison, fragment or change review of this window reads,
-    /// and that is not the only document here (the new window would only replace this one).
+    /// True when the document of the tab can go to another window as it is: a plain document that is not being saved or sent to its server and that no comparison, fragment or change review of this window reads.
     /// </summary>
-    internal bool CanMoveToNewWindow(DocTab tab)
+    private bool CanHandOver(DocTab tab)
     {
         var od = tab.Doc;
-        return _docs.Count > 1 && IsPlainDocument(od) && !od.Doc.IsSaving && !od.SaveInFlight && od.BackgroundSave is not { IsCompleted: false }
+        return IsPlainDocument(od) && !od.Doc.IsSaving && !od.SaveInFlight && od.BackgroundSave is not { IsCompleted: false }
             && !(od.RemoteCopy is not null && _remoteTransfer is not null) // a transfer of this window may be sending it
             && !_docs.Any(d => ReferenceEquals(d.FragmentParent, od))
             && !CompareViews.Any(v => ReferenceEquals(v.Session.Left.Document, od) || ReferenceEquals(v.Session.Right.Document, od))
@@ -387,9 +412,7 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Moves the document of the tab to a new window. It is the same document there, with its unsaved changes, undo history, bookmarks, journal record, lock and file watch, so nothing is read
-    /// and nothing is written. Every view of it here closes and the new window shows one, with the caret, the selection and the place of <paramref name="tab"/>.
-    /// Null, with the reason in the status bar, when the document has to stay.
+    /// Moves the document of the tab to a new window (<see cref="HandOver"/>). Null, with the reason in the status bar, when the document has to stay.
     /// </summary>
     internal DocTab? MoveToNewWindow(DocTab tab)
     {
@@ -398,11 +421,19 @@ internal sealed partial class MainWindow
             SetStatusMessage(Loc.Get(K.StatusMoveToWindowRefused, ("title", tab.Title)));
             return null;
         }
+        return HandOver(tab, _app.NewWindow(this)); // the window comes first: when it cannot be made, the tab is still here
+    }
+
+    /// <summary>
+    /// Gives the document of the tab to <paramref name="target"/>. It is the same document there, with its unsaved changes, undo history, bookmarks, journal record, lock and file watch, so nothing is read
+    /// and nothing is written. Every view of it here closes and the other window shows one, with the caret, the selection and the place of <paramref name="tab"/>.
+    /// </summary>
+    private DocTab HandOver(DocTab tab, MainWindow target)
+    {
         var od = tab.Doc;
         var (anchor, caret) = CaptureOffsets(tab);
         double? top = TopLineOf(tab);
         bool changedOnDisk = od.Views.Any(v => v.Bar is { } bar && Help.HelpContext.Of(bar) == ExternalChangeTopic);
-        var target = _app.NewWindow(this); // made first: when it cannot be made, the tab is still here
         foreach (var view in od.Views.ToList())
         {
             var group = view.Group!;
@@ -421,7 +452,7 @@ internal sealed partial class MainWindow
         if (_heatJobs.Remove(od, out var heat)) heat.Cancel();
         _acceptedServerVersion.Remove(od);
         _docs.Remove(od);
-        _app.Plugins.Forget(od.Doc);
+        ForgetInPlugins(od);
         od.Autosave?.Dispose(); // it saves through this window
         od.Autosave = null;
         if (!_groups.Contains(_activeGroup)) _activeGroup = _groups[0];

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using NksHub.Textida.Core.Csv;
 using NksHub.Textida.Core.Documents;
+using NksHub.Textida.Core.Secrets;
 using NksHub.Textida.App.Editing;
 using NksHub.Textida.App.Text;
 
@@ -69,6 +70,16 @@ internal sealed partial class DocTab
     /// <summary>The syntax colors of the view (null for tabs that show no document text); <see cref="SyntaxFeeder.Pending"/> tells that they are not complete yet.</summary>
     public SyntaxFeeder? Syntax => Surface?.Syntax ?? Paged?.Syntax;
 
+    /// <summary>Grows with every activation of a tab; 0 for one that was never active.</summary>
+    public long ActivatedAt { get; private set; }
+
+    private static long s_activations;
+
+    public void MarkActive() => ActivatedAt = ++s_activations;
+
+    /// <summary>The selections as bytes of the document, in a text, paged or hex view; null in a view that has none.</summary>
+    public SelectionSet? ByteSelections() => Surface?.ByteSelections() ?? Paged?.AllCarets() ?? Hex?.ByteSelections();
+
     public OpenDocument Doc { get; }
     public EditorSurface? Surface { get; }
     public PagedTextView? Paged { get; }
@@ -87,6 +98,9 @@ internal sealed partial class DocTab
 
     /// <summary>Header state last drawn, so a keystroke does not rebuild the strip.</summary>
     public string HeaderState { get; set; } = "";
+
+    /// <summary>The values in the file are secrets, whether or not this view shows them.</summary>
+    public bool IsSecretFile => SecretValues.IsSecretFile(Doc.Doc.SecretsPath);
 
     /// <summary>The values of a secrets file are hidden in this tab, in the text, the paged or the hex view.</summary>
     public bool SecretsHidden => Surface?.SecretsHidden ?? Paged?.SecretsHidden ?? Hex?.SecretsHidden ?? false;

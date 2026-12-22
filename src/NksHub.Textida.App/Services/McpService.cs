@@ -27,7 +27,7 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
     /// <param name="Withdrawn">Fires when the share ends; a proposal still waiting for the user is then withdrawn from the change review.</param>
     private sealed record Shared(MainWindow Window, OpenDocument Open, Document Document, Action Replaced, CancellationTokenSource Withdrawn)
     {
-        public DocTab? Tab => Open.Doc != Document ? null : Window.Active is { } active && active.Doc == Open ? active : Open.Views.FirstOrDefault();
+        public DocTab? Tab => Open.Doc == Document ? Open.LastView : null;
     }
 
     private readonly PluginServices _plugins;
@@ -367,13 +367,13 @@ internal sealed class McpService : IProposalReviewer, IAsyncDisposable
         lock (_gate) return _shared.TryGetValue(document, out var shared) ? shared.Open.LogLevels : null;
     }
 
-    private async Task EnsureOutlineAsync(Guid document, CancellationToken cancellation)
+    internal async Task EnsureOutlineAsync(Guid document, CancellationToken cancellation)
     {
         Shared? shared;
         lock (_gate) _shared.TryGetValue(document, out shared);
         if (shared is null) return;
         await Dispatcher.UIThread.InvokeAsync(() => shared.Tab is { } tab && !shared.Withdrawn.IsCancellationRequested
-            ? _plugins.IndexSymbolsAsync(shared.Window, tab, reveal: false) : Task.FromResult(false)).WaitAsync(cancellation);
+            ? _plugins.IndexSymbolsAsync(shared.Window, tab, reveal: false, keep: false) : Task.FromResult(false)).WaitAsync(cancellation);
     }
 
     /// <summary>

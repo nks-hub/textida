@@ -286,22 +286,20 @@ internal sealed partial class MainWindow
             SetStatusMessage(Loc.Get(K.AgentShareNeedAgent));
             return CommandOutcome.Handled;
         }
+        if (acp.IsShared(tab))
+        {
+            acp.Unshare(tab.Doc.Doc.Id);
+            SetStatusMessage(Loc.Get(K.AgentShareOff, ("name", tab.Title)));
+            return CommandOutcome.Handled;
+        }
         // an agent names a file by its path, so a tab without a file cannot be shared
         if (tab.Custom is not null || tab.Doc.IsResults || tab.Doc.Doc.FilePath is null)
         {
             SetStatusMessage(Loc.Get(K.AgentShareUnavailable));
             return CommandOutcome.Handled;
         }
-        if (acp.IsShared(tab))
-        {
-            acp.Unshare(tab.Doc.Doc.Id);
-            SetStatusMessage(Loc.Get(K.AgentShareOff, ("name", tab.Title)));
-        }
-        else
-        {
-            acp.Share(this, tab);
-            SetStatusMessage(Loc.Get(K.AgentShareOn, ("name", tab.Title)));
-        }
+        acp.Share(this, tab);
+        SetStatusMessage(Loc.Get(K.AgentShareOn, ("name", tab.Title)));
         return CommandOutcome.Handled;
     }
 

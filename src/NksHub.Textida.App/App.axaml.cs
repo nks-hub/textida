@@ -270,6 +270,7 @@ public sealed partial class App : Application
         Clips.Load();
         LanguageModes.UseUserGrammars(Clips.Grammars);
         AppCommands.BindClips(this);
+        Plugins.McpToolsMayHaveChanged();
     }
 
     /// <summary>

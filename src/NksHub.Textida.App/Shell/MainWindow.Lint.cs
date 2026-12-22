@@ -83,6 +83,11 @@ internal sealed partial class MainWindow
         if (replaced || !Tabs.Contains(tab)) return;
 
         string name = linter.Title;
+        if (tab.Doc.Doc != document) // reloaded while the program ran: the places it found belong to the text before
+        {
+            if (outcome.Findings.Count > 0) ReportLint(linter, Loc.Get(K.LintStale, ("number", outcome.Findings.Count)), manual);
+            return;
+        }
         switch (outcome.State)
         {
             case LintState.Done:

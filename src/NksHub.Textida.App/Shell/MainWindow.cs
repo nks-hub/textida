@@ -202,7 +202,7 @@ internal sealed partial class MainWindow : Window
         group.Focused += g => { if (_activeGroup != g) { _activeGroup = g; OnActiveTabChanged(); } };
         group.KeepRequested += KeepTab;
         group.CloseRequested += tab => _ = CloseTabAsync(tab);
-        group.TabDropped += (target, tab, at) => MoveTab(tab, target, at);
+        group.TabDropped += (target, tab, at) => TakeDroppedTab(tab, target, at);
         group.FilesDropped += (target, paths) => OpenDropped(target, paths);
         _groups.Insert(Math.Clamp(index ?? _groups.Count, 0, _groups.Count), group);
         _activeGroup ??= group;
@@ -266,6 +266,7 @@ internal sealed partial class MainWindow : Window
         RefreshTitle();
         _menuModel = BuildMenuModel();
         var tab = Active;
+        tab?.MarkActive();
         if (_stripButtons.Count > 0) RefreshStrips(); // the headings panel offers itself for a Markdown file
         ScheduleGitGutter(tab);
         _app.Plugins.Mcp.ActiveTabChanged(this, tab);
@@ -466,6 +467,7 @@ internal sealed partial class MainWindow : Window
             // work in a closed window stays in the journal (hot exit); a document without changes only when the whole app ends
             if (others && !doc.HasUnsavedWork) _app.Journal.Untrack(doc);
             doc.Closed.TrySetResult();
+            ForgetInPlugins(doc);
             doc.Dispose();
         }
         _docs.Clear();

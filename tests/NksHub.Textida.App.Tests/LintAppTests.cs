@@ -189,6 +189,26 @@ public class LintAppTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Findings_of_a_file_that_was_reloaded_while_the_linter_ran_are_not_shown_in_the_new_text()
+    {
+        Configure(60);
+        Say("#delay 1500\n" + Found);
+        Approve();
+        var tab = _w.OpenFile(_php, null);
+
+        await SaveEditedAsync(tab, "\n");
+        await Until(() => File.Exists(_tool + ".runs"), "the linter to start");
+        File.WriteAllText(_php, "<?php\n\n\nbar();\nbaz();\n", new UTF8Encoding(false));
+        var before = tab.Doc.Doc;
+        var reload = _w.ReloadAsync(tab);
+        await Until(() => reload.IsCompleted, "the reload");
+        Assert.NotSame(before, tab.Doc.Doc);
+        await Until(() => _w.StatusMessageText == Loc.Get(K.LintStale, ("number", 1)), "the report that the finding is stale");
+
+        Assert.Empty(_w.Active!.Surface!.Diagnostics);
+    }
+
+    [AvaloniaFact]
     public async Task A_finding_whose_text_was_changed_while_the_linter_ran_is_dropped_and_the_report_says_so()
     {
         Configure(60);

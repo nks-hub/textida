@@ -60,11 +60,11 @@ public class McpPluginToolTests : IDisposable
         return await task;
     }
 
-    private string Zip(string[] permissions, string tools)
+    private string Zip(string[] permissions, string tools, params string[] options)
     {
         var host = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
         var executable = host ?? Path.Combine(AppContext.BaseDirectory, "NksHub.Textida.PluginHost.TestPlugin" + (OperatingSystem.IsWindows() ? ".exe" : ""));
-        string args = host is null ? "[]" : JsonSerializer.Serialize(new[] { Path.Combine(AppContext.BaseDirectory, "NksHub.Textida.PluginHost.TestPlugin.dll") });
+        string args = JsonSerializer.Serialize(host is null ? options : [Path.Combine(AppContext.BaseDirectory, "NksHub.Textida.PluginHost.TestPlugin.dll"), .. options]);
         var path = Path.Combine(_temp.Path, Guid.NewGuid().ToString("N") + ".zip");
         using (var zip = new ZipArchive(File.Create(path), ZipArchiveMode.Create))
         using (var writer = new StreamWriter(zip.CreateEntry(PluginManifest.FileName).Open()))
@@ -100,6 +100,10 @@ public class McpPluginToolTests : IDisposable
             await _write.WriteLineAsync($"{{\"jsonrpc\":\"2.0\",\"id\":{++_next},\"method\":\"{method}\",\"params\":{paramsJson}}}");
             return JsonDocument.Parse((await _read.ReadLineAsync())!).RootElement.Clone();
         }
+
+        public Task NotifyAsync(string method) => _write.WriteLineAsync($"{{\"jsonrpc\":\"2.0\",\"method\":\"{method}\"}}");
+
+        public async Task<JsonElement> NextAsync() => JsonDocument.Parse((await _read.ReadLineAsync())!).RootElement.Clone();
 
         public async ValueTask DisposeAsync()
         {
@@ -196,6 +200,67 @@ public class McpPluginToolTests : IDisposable
         _app.Plugins.Permissions.Grant(Plugin, DocumentPermissions.McpTool, GrantScope.All);
         Assert.Contains("plugin_count", NamesOf(await Pump(client.RequestAsync("tools/list", "{" + Meta + "}"))));
         mcp.ClientDecided("probe-client", false);
+    }
+
+    private static string Call(string document) => "{" + Meta + ",\"name\":\"plugin_count\",\"arguments\":{\"text\":\"x\",\"document\":\"" + document + "\"}}";
+
+    [AvaloniaFact]
+    public async Task An_assistant_reads_why_a_plugin_could_not_work_on_a_document()
+    {
+        _dialogs.Answers.Enqueue(0);
+        Assert.True(await Pump(_w.InstallPluginAsync(Zip([DocumentPermissions.McpTool, DocumentPermissions.Read], CountTool, "--crash-on-start", "3"))));
+        var mcp = _app.Plugins.Mcp;
+        mcp.ClientDecided("probe-client", true);
+        var tab = _w.NewDocument();
+        mcp.Share(_w, tab, revealSecrets: false);
+        await using var client = new Client(mcp.Server);
+
+        var result = (await Pump(client.RequestAsync("tools/call", Call(tab.Doc.Doc.Id.ToString())))).GetProperty("result");
+
+        Assert.True(result.GetProperty("isError").GetBoolean());
+        Assert.StartsWith("The plugin 'Acme assist' could not run the command: ", result.GetProperty("content")[0].GetProperty("text").GetString());
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_plugin_an_assistant_calls_reads_hidden_values_only_when_the_share_shows_them(bool reveal)
+    {
+        _dialogs.Answers.Enqueue(0);
+        Assert.True(await Pump(_w.InstallPluginAsync(Zip([DocumentPermissions.McpTool, DocumentPermissions.Read], CountTool, "--on-command",
+            "{\"method\":\"document/readText\",\"params\":{\"document\":\"$document\",\"revision\":$revision,\"start\":0,\"end\":9}}"))));
+        var mcp = _app.Plugins.Mcp;
+        mcp.ClientDecided("probe-client", true);
+        var tab = _w.OpenFile(_temp.File(".env", "K=hunter2\n"), null);
+        mcp.Share(_w, tab, revealSecrets: reveal);
+        int asked = _dialogs.Asked.Count;
+        if (reveal) _dialogs.Answers.Enqueue(0);
+        await using var client = new Client(mcp.Server);
+
+        await Pump(client.RequestAsync("tools/call", Call(tab.Doc.Doc.Id.ToString())));
+
+        var read = (await Pump(CommandsOfPluginAsync())).EnumerateArray().Last().GetProperty("answer").GetProperty("text").GetString();
+        Assert.Equal(reveal ? "K=hunter2" : "K=*******", read);
+        Assert.Equal(reveal ? asked + 1 : asked, _dialogs.Asked.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task A_connected_assistant_hears_when_a_plugin_brings_a_tool_and_when_it_goes()
+    {
+        var mcp = _app.Plugins.Mcp;
+        mcp.ClientDecided("probe-client", true);
+        await using var client = new Client(mcp.Server);
+        await Pump(client.RequestAsync("initialize", "{\"protocolVersion\":\"2025-06-18\",\"capabilities\":{},\"clientInfo\":{\"name\":\"probe-client\",\"version\":\"1\"}}"));
+        await client.NotifyAsync("notifications/initialized");
+        await Pump(client.RequestAsync("ping", "{}"));
+        await Until(() => mcp.Server.ConnectedClients().Contains("probe-client"), "the client");
+
+        _dialogs.Answers.Enqueue(0);
+        Assert.True(await Pump(_w.InstallPluginAsync(Zip([DocumentPermissions.McpTool], CountTool))));
+        Assert.Equal("notifications/tools/list_changed", (await Pump(client.NextAsync())).GetProperty("method").GetString());
+
+        _app.Plugins.Permissions.Revoke(Plugin, DocumentPermissions.McpTool, GrantScope.All);
+        Assert.Equal("notifications/tools/list_changed", (await Pump(client.NextAsync())).GetProperty("method").GetString());
     }
 
     private async Task<JsonElement> CommandsOfPluginAsync() =>

@@ -126,6 +126,8 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         permissions.Grant(JsonPluginId, PluginPermissionNames.Network, GrantScope.All);
         Documents = new DocumentApi(PluginLimits.Documents(this, this, permissions, new PluginCallLog(PluginLimits.CallLogCapacity), id => Mcp?.LogRulesOf(id), WorkspaceEdits(), new PluginPreviewPanel(app), new PluginAgentPanel(this, app)), this, paced, request);
         Mcp = new McpService(this, App.Startup.Channel, app.ProfileDirectory);
+        Permissions.Granted += (_, permission) => { if (permission == DocumentPermissions.McpTool) Dispatcher.UIThread.Post(McpToolsMayHaveChanged); };
+        Permissions.Revoked += _ => Dispatcher.UIThread.Post(McpToolsMayHaveChanged);
         Mcp.ClientAsked += name => _app.ActiveWindow?.AskMcpClient(name);
         Acp = new AcpService(this, app);
         UiApi = new UiApi(PluginLimits.Ui(), Ui, send);
@@ -773,13 +775,14 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
 
     /// <summary>
     /// Reads the keys of a YAML or JSON tab through the web data plugin and publishes them as the symbols of the document: the outline lists them and Go to Anything
-    /// (<c>@</c>) jumps to them, both to the same bytes of the key. The document stays visible to plugins until its tab closes. <paramref name="reveal"/> opens the outline.
+    /// (<c>@</c>) jumps to them, both to the same bytes of the key. The document stays visible to plugins until its tab closes. <paramref name="reveal"/> opens the outline;
+    /// without <paramref name="keep"/> the document stays visible only while something else shows it.
     /// </summary>
-    public async Task<bool> IndexKeysAsync(MainWindow window, DocTab tab, bool reveal)
+    public async Task<bool> IndexKeysAsync(MainWindow window, DocTab tab, bool reveal, bool keep = true)
     {
-        if (tab.Surface is null || KeySyntax(tab.Doc.Language.Id) is not { } syntax) return false;
+        if ((tab.Surface is null && (tab.Hex is null || tab.Doc.IsLarge)) || KeySyntax(tab.Doc.Language.Id) is not { } syntax) return false;
         _revealOutline = _revealAlways = reveal;
-        try { return (await ExecuteAsync(window, tab, WebDataPluginId, WebDataActivation, "Web data", "keypath.index", $",\"syntax\":\"{syntax}\"", keep: true)).Started; }
+        try { return (await ExecuteAsync(window, tab, WebDataPluginId, WebDataActivation, "Web data", "keypath.index", $",\"syntax\":\"{syntax}\"", keep: keep)).Started; }
         finally { _revealOutline = true; _revealAlways = false; }
     }
 
@@ -797,18 +800,18 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     /// Reads the symbols of the tab (keys, or the code outline) through their plugin and publishes them: the outline lists them and Go to Anything (<c>@</c>) jumps to them,
     /// both to the same bytes. <paramref name="reveal"/> opens the outline. False when the language has no symbols or nothing was started.
     /// </summary>
-    public Task<bool> IndexSymbolsAsync(MainWindow window, DocTab tab, bool reveal) =>
+    public Task<bool> IndexSymbolsAsync(MainWindow window, DocTab tab, bool reveal, bool keep = true) =>
         SymbolSourceOf(tab) == LspPluginId ? RunLspAsync(window, tab, "lsp.documentSymbols")
-        : SymbolPlugin(tab.Doc.Language.Id) == CodeExplorerPluginId ? IndexOutlineAsync(window, tab, reveal, notify: reveal) : IndexKeysAsync(window, tab, reveal);
+        : SymbolPlugin(tab.Doc.Language.Id) == CodeExplorerPluginId ? IndexOutlineAsync(window, tab, reveal, notify: reveal, keep: keep) : IndexKeysAsync(window, tab, reveal, keep);
 
     /// <summary>The plugin whose symbols the outline and <c>@</c> use for the tab: the language server when it has published the symbols of the document (Language Server: Outline), else the plugin for the language mode.</summary>
     internal string? SymbolSourceOf(DocTab tab) =>
         Documents.SymbolsOf(LspPluginId, tab.Doc.Doc.Id, out _).Count > 0 ? LspPluginId : SymbolPlugin(tab.Doc.Language.Id);
 
-    internal async Task<bool> IndexOutlineAsync(MainWindow window, DocTab tab, bool reveal, bool notify, bool passive = false)
+    internal async Task<bool> IndexOutlineAsync(MainWindow window, DocTab tab, bool reveal, bool notify, bool passive = false, bool keep = true)
     {
-        if ((tab.Surface is null && tab.Paged is null && tab.Custom is not MarkdownPreview) || SymbolPlugin(tab.Doc.Language.Id) != CodeExplorerPluginId) return false;
-        bool paged = tab.Paged is not null; // a large file: read from its start up to the limit, in the background
+        if ((tab.Surface is null && tab.Paged is null && (tab.Hex is null || passive) && tab.Custom is not MarkdownPreview) || SymbolPlugin(tab.Doc.Language.Id) != CodeExplorerPluginId) return false;
+        bool paged = tab.Paged is not null || (tab.Hex is not null && tab.Doc.IsLarge); // a large file: read from its start up to the limit, in the background
         _outlineWanted.Add(tab.Doc.Doc.Id);
         _revealOutline = _revealAlways = reveal;
         var document = tab.Doc.Doc;
@@ -816,7 +819,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         try
         {
             bool started = (await ExecuteAsync(window, tab, CodeExplorerPluginId, CodeExplorerActivation, "Code Explorer", "outline.index",
-                $",\"outlineLanguage\":\"{tab.Doc.Language.Id}\",\"notify\":{(notify ? "true" : "false")},\"partial\":{(paged ? "true" : "false")}", keep: true, notify: notify, background: paged || passive, keepHidden: passive)).Started;
+                $",\"outlineLanguage\":\"{tab.Doc.Language.Id}\",\"notify\":{(notify ? "true" : "false")},\"partial\":{(paged ? "true" : "false")}", keep: keep, notify: notify, background: paged || passive, keepHidden: passive)).Started;
             if (started && ReferenceEquals(tab.Doc.Doc, document) && document.Revision != revision) _ = RefreshOutlineAsync(document.Id); // typed while the plugin read
             return started;
         }
@@ -920,7 +923,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
                 Documents.SymbolsOf(CodeExplorerPluginId, document, out bool current);
                 if (current) break;
                 long revision = found.Tab.Doc.Doc.Revision;
-                if (!await IndexOutlineAsync(found.Window, found.Tab, reveal: false, notify: false, passive: true) || found.Tab.Doc.Doc.Revision == revision) break;
+                if (!await IndexOutlineAsync(found.Window, found.Tab, reveal: false, notify: false, passive: true, keep: _kept.ContainsKey(document)) || found.Tab.Doc.Doc.Revision == revision) break;
             }
         }
         finally { _outlineRefreshing.Remove(document); }
@@ -947,8 +950,8 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     private async Task<bool> RunCommandAsync(MainWindow window, DocTab tab, string pluginId, string activation, string name, string command, string extra = "") =>
         (await ExecuteAsync(window, tab, pluginId, activation, name, command, extra)).Started;
 
-    /// <summary>The answer of a plugin command: whether it was started at all (not when it is already running on the document or the user refused), and what the plugin said.</summary>
-    private readonly record struct Outcome(bool Started, JsonElement Result);
+    /// <summary>The answer of a plugin command: whether it was started at all (not when it is already running on the document or the user refused), what the plugin said, and why it failed (null when it did not).</summary>
+    private readonly record struct Outcome(bool Started, JsonElement Result, string? Failure = null);
 
     /// <summary>
     /// Runs one plugin command on the tab. The document (and <paramref name="other"/>, when a command compares two) is visible to plugins only meanwhile, unless
@@ -982,6 +985,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         RetainDocument(tab.Doc);
         if (other is not null) RetainDocument(other.Doc);
         JsonElement result = default;
+        string? failure = null;
         try
         {
             await _host.ActivateAsync(activation);
@@ -990,6 +994,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         }
         catch (Exception e) when (e is PluginCrashedException or PluginHandshakeException or PluginUnavailableException or NksHub.Textida.Rpc.RpcException)
         {
+            failure = e.Message;
             // a crash has its own notice (ReportCrash), whether a command was running or not
             if (notify && e is not PluginCrashedException)
                 window.ShowNotice("plugin:" + pluginId, tooLarge is not null && e is NksHub.Textida.Rpc.RpcException { Code: NksHub.Textida.Rpc.RpcErrorCodes.MessageTooLarge } ? tooLarge : Loc.Get(K.PluginUnavailable, ("name", name), ("reason", e.Message)), [], warning: true);
@@ -1006,7 +1011,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
             done.TrySetResult();
             if (reveal) Permissions.Revoke(pluginId, DocumentPermissions.SecretsReveal, GrantScope.OfDocument(document.Id));
         }
-        return new Outcome(true, result);
+        return new Outcome(true, result, failure);
     }
 
     // ---- documents that stay exposed for their outline ----
@@ -1030,8 +1035,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     /// <summary>The document is going away (its last tab closed): plugins stop seeing it and its symbols go. Call on the UI thread, before the document is disposed.</summary>
     public void Forget(Document document)
     {
-        Mcp.Closed(document);
-        Acp.Closed(document);
+        EndShares(document);
         _outlineWanted.Remove(document.Id);
         _schemaChecked.Remove(document.Id);
         _activatedFor.RemoveWhere(x => x.Document == document.Id);
@@ -1041,6 +1045,13 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
         // a running command withdraws it when it ends instead of keeping it for its outline
         if (_running.ContainsKey(document.Id)) _closedWhileRunning.Add(document.Id);
         else if (!_documentUsers.ContainsKey(document.Id)) Documents.Withdraw(document);
+    }
+
+    /// <summary>No assistant or agent sees the document any more. Call on the UI thread.</summary>
+    internal void EndShares(Document document)
+    {
+        Mcp.Closed(document);
+        Acp.Closed(document);
     }
 
     private readonly HashSet<Guid> _closedWhileRunning = [];
@@ -1062,11 +1073,12 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
 
     // ---- early tools: outline, reveal, snippets, Tab ----
 
+    /// <summary>The window of a document and the view of it that <see cref="CurrentView"/> picks. Call on the UI thread.</summary>
     private (MainWindow Window, DocTab Tab)? TabOf(Guid document)
     {
         foreach (var window in _app.Windows)
             foreach (var tab in window.Tabs)
-                if (tab.Doc.Doc.Id == document) return (window, tab);
+                if (tab.Doc.Doc.Id == document) return (window, CurrentView(tab.Doc) ?? tab);
         return null;
     }
 
@@ -1097,6 +1109,8 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     });
 
     public bool Reveal(Guid document, ByteRange range) => TabOf(document) is { } found && found.Window.RevealBytes(found.Tab, range);
+
+    public bool HasTextView(Guid document) => TabOf(document) is { Tab.Surface: not null };
 
     public void PlaceSelections(Guid document, SelectionSet selections)
     {
@@ -1206,18 +1220,18 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     /// <summary>Draws the diagnostics of a document again: byte ranges of the current revision become the underlined text offsets of its tab.</summary>
     public void DiagnosticsChanged(Guid document) => OnUi(() =>
     {
-        if (TabOf(document) is not { } found || found.Tab.Surface is not { } surface || found.Tab.Doc.TextBackend is not { } backend) return;
+        if (TabOf(document) is not { } found || found.Tab.Doc.TextBackend is not { } backend) return;
         var marks = new List<DiagnosticMark>();
         foreach (var d in Documents.DiagnosticsOf(document))
             if (backend.TryToCharOffset(d.Range.Start, out int start) && backend.TryToCharOffset(d.Range.End, out int end))
                 marks.Add(new DiagnosticMark(start, end, d.Severity, d.Message));
-        surface.SetDiagnostics(marks);
+        foreach (var view in found.Tab.Doc.Views) view.Surface?.SetDiagnostics(marks);
     });
 
     /// <summary>Draws the decorations of a document again: inlay hints between characters and semantic token colours, at the text offsets of the tab.</summary>
     public void DecorationsChanged(Guid document) => OnUi(() =>
     {
-        if (TabOf(document) is not { } found || found.Tab.Surface is not { } surface || found.Tab.Doc.TextBackend is not { } backend) return;
+        if (TabOf(document) is not { } found || found.Tab.Doc.TextBackend is not { } backend) return;
         var hints = new List<(int, string)>();
         var tokens = new List<(int, int, string)>();
         foreach (var d in Documents.DecorationsOf(document))
@@ -1226,8 +1240,11 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
             if (d.Kind == DecorationKinds.Inlay) hints.Add((start, d.Text));
             else tokens.Add((start, end, d.Text));
         }
-        surface.SetInlayHints(hints);
-        surface.SetSemanticTokens(tokens);
+        foreach (var view in found.Tab.Doc.Views)
+        {
+            view.Surface?.SetInlayHints(hints);
+            view.Surface?.SetSemanticTokens(tokens);
+        }
     });
 
     /// <summary>Publishes what the editor found itself (a linter run) for a tab through the store plugins publish to; the document is exposed and stays so, as for an outline. Call on the UI thread.</summary>
@@ -1279,7 +1296,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
     /// </summary>
     public void TrackSchema(MainWindow window, DocTab? tab)
     {
-        if (tab is null || !(IsSchemaFile(tab) || IsManifestFile(tab)))
+        if (tab is null || tab.IsSecretFile || !(IsSchemaFile(tab) || IsManifestFile(tab))) // reading a secrets file needs a question, which nothing in the background may ask
         {
             _schemaWanted = null;
             ShowSchema(null);
@@ -1301,6 +1318,7 @@ internal sealed partial class PluginServices : IEditProposals, IWorkspaceEdits, 
             _schemaTimer.Tick += (_, _) =>
             {
                 _schemaTimer.Stop();
+                if (_schemaWanted is { Tab.Closed.Task.IsCompleted: true }) _schemaWanted = null;
                 if (_schemaWanted is { } wanted) _ = CheckSchemaAsync(wanted.Window, wanted.Tab);
             };
         }

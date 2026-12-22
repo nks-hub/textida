@@ -15,18 +15,14 @@ internal sealed partial class PluginServices
         if (!_documentUsers.TryGetValue(document.Id, out int users))
         {
             if (Documents.IsExposed(document.Id)) return; // the provider owns a virtual document until it closes
-            Documents.Expose(document, () => open.Doc == document ? CurrentView(open)?.Surface?.ByteSelections() : null);
+            Documents.Expose(document, () => open.Doc == document ? CurrentView(open)?.ByteSelections() : null);
         }
         _documentUsers[document.Id] = users + 1;
     }
 
-    private DocTab? CurrentView(OpenDocument open)
-    {
-        if (open.Views.Count > 1)
-            foreach (var window in _app.Windows)
-                if (window.Active is { } tab && tab.Doc == open) return tab;
-        return open.Views.FirstOrDefault();
-    }
+    /// <summary>The view a plugin works in: the one the user ran the command in, else the one used last. A command may open a tab of its own meanwhile, so the active tab does not tell.</summary>
+    private DocTab? CurrentView(OpenDocument open) =>
+        _running.TryGetValue(open.Doc.Id, out var run) && !run.Background && open.Views.Contains(run.Tab) ? run.Tab : open.LastView;
 
     internal void ReleaseDocument(Document document, bool closed = false)
     {

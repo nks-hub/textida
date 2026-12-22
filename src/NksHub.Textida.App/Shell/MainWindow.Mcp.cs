@@ -214,15 +214,15 @@ internal sealed partial class MainWindow
             SetStatusMessage(Loc.Get(K.McpShareNeedServer));
             return;
         }
-        if (tab.Custom is not null || tab.Doc.IsResults)
-        {
-            SetStatusMessage(Loc.Get(K.McpShareUnavailable));
-            return;
-        }
         if (mcp.IsShared(tab))
         {
             mcp.Unshare(tab.Doc.Doc.Id);
             SetStatusMessage(Loc.Get(K.McpShareOff, ("name", tab.Title)));
+            return;
+        }
+        if (tab.Custom is not null || tab.Doc.IsResults)
+        {
+            SetStatusMessage(Loc.Get(K.McpShareUnavailable));
             return;
         }
         if (await AskRevealSecretsAsync(tab) is not { } reveal) return;
@@ -279,7 +279,11 @@ internal sealed partial class MainWindow
         }
         var source = tab.Doc.Doc;
         var name = source.SecretsPath is { } path ? System.IO.Path.GetFileName(path) : tab.Title;
-        var excerpt = Document.CreateVirtual(name, source.ReadBytes(selection.ToRange()), AvaloniaEditBackendFactory.Instance, source.Codec.WithBom(false));
+        var bytes = source.ReadBytes(selection.ToRange());
+        // hidden in the whole file: a part of it need not look like a variable any more
+        if (!reveal && tab.IsSecretFile)
+            SecretValues.MaskBytes(bytes, selection.Start, SecretValues.HiddenRanges(source.GetSnapshot(), source.BomLength, PluginLimits.SecretScanMaxBytes), source.Codec);
+        var excerpt = Document.CreateVirtual(name, bytes, AvaloniaEditBackendFactory.Instance, source.Codec.WithBom(false));
         var opened = OpenVirtualDocument(excerpt, Loc.Get(K.McpSelectionTab, ("name", tab.Title)));
         mcp.Share(this, opened, reveal);
         SetStatusMessage(Loc.Get(K.McpShareSelectionOn, ("name", tab.Title), ("bytes", selection.Length)));

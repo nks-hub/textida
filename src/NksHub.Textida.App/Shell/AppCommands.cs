@@ -4,6 +4,7 @@ using NksHub.Textida.App.Editing;
 using NksHub.Textida.App.Services;
 using NksHub.Textida.App.Text;
 using NksHub.Textida.AvaloniaEditAdapter;
+using NksHub.Textida.Core.Documents;
 using NksHub.Textida.Core.Encodings;
 using NksHub.Textida.Workbench.Commands;
 using NksHub.Textida.Workbench.Contributions;
@@ -36,14 +37,22 @@ internal static class AppCommands
         // (the command itself, then its fallback) right here on the UI thread. If the user left the tab meanwhile, the key is dropped.
         async ValueTask<CommandOutcome> OfferTab(MainWindow w, DocTab tab, IWhenContext context)
         {
-            if (await app.Plugins.OfferTabAsync(tab)) return CommandOutcome.Handled;
-            return await Dispatcher.UIThread.InvokeAsync(async () =>
+            var document = tab.Doc.Doc;
+            bool written = false; // a plugin that answers after the time limit may have used the key already
+            void Watch(object? sender, DocumentChangedEventArgs e) => written |= e.Change.Source?.StartsWith("plugin:", StringComparison.Ordinal) == true;
+            document.Changed += Watch;
+            try
             {
-                if (!ReferenceEquals(w.Active, tab)) return CommandOutcome.Handled;
-                var outcome = w.Tab(outdent: false);
-                if (outcome == CommandOutcome.Handled || !registry.TryGet("nks.edit.tab", out var self) || self.FallbackId is not { } fallback) return outcome;
-                return await registry.ExecuteAsync(fallback, context);
-            });
+                if (await app.Plugins.OfferTabAsync(tab)) return CommandOutcome.Handled;
+                return await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    if (written || !ReferenceEquals(w.Active, tab)) return CommandOutcome.Handled;
+                    var outcome = w.Tab(outdent: false);
+                    if (outcome == CommandOutcome.Handled || !registry.TryGet("nks.edit.tab", out var self) || self.FallbackId is not { } fallback) return outcome;
+                    return await registry.ExecuteAsync(fallback, context);
+                });
+            }
+            finally { document.Changed -= Watch; }
         }
 
         void Surface(string id, Action<EditorSurface> run) =>
