@@ -109,7 +109,7 @@ The corpus with the 10 GiB and 50 GiB files needs about 130 GB of free disk spac
 
 ### Share a tab with an assistant
 
-Turn on **MCP Server** under **Tools → Agents and AI**. Configure your assistant to run `mcp/textida-mcp` (`mcp\textida-mcp.exe` on Windows) from the Textida installation folder. In the command palette, choose **Share This Tab with MCP**. The assistant can search unsaved text and propose edits. You review the changes and choose which ones to apply. Run the same command again to stop sharing.
+Turn on **MCP Server** under **Tools → Agents and AI**. Configure your assistant to run `mcp/textida-mcp` (`mcp\textida-mcp.exe` on Windows) from the Textida installation folder; on macOS it is `Textida.app/Contents/Resources/mcp/textida-mcp`. In the command palette, choose **Share This Tab with MCP**. The assistant can search unsaved text and propose edits. You review the changes and choose which ones to apply. Run the same command again to stop sharing.
 
 To share only an excerpt, select the text and choose **Share Selection with MCP**. This creates a read-only copy. Close its tab to stop sharing it.
 

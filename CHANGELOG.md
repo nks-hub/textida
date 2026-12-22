@@ -2,6 +2,15 @@
 
 The first regular release was 0.1.5. Windows packages are unsigned. Since 0.1.15, the macOS app has a Developer ID signature and Apple notarization.
 
+## [Unreleased]
+
+- Values in `.env` files written as JSON or YAML, such as `.env.json`, stay hidden from an assistant, in the editor and in agent transcripts. A selection shared from such a file stays hidden too, even when it starts in the middle of a value.
+- Sharing with an assistant ends when you close the window of the tab, or when a decompiled .NET assembly is switched to its bytes. You can stop sharing a tab in any view.
+- In a split editor, Git and other plugin commands work with the view you ran them in. Underlined errors appear in every view.
+- A tab dragged to another window belongs to that window. Closing the first window no longer affects it.
+- An assistant searching shared tabs learns which ones could not be searched and why. A truncated byte search returns the `next` offset, and a failed plugin tool returns the reason.
+- Textida no longer asks again in the background to reveal hidden values after you refuse.
+
 ## [0.1.20] - 2026-12-20
 
 - Click a file in the project tree to preview it. Press Enter or start editing to keep the tab. Pin tabs to keep them open when you close the others. If the tab strip fills up, the list button shows every open tab in the group.
